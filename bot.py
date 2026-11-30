@@ -1072,6 +1072,10 @@ def load_faction_system():
     return state
 
 
+def save_faction_system(state):
+    kset("faction_system", json.dumps(state, ensure_ascii=False))
+
+
 def faction_action(uid, player, action, body):
     code = str((player or {}).get("c") or "").strip().upper()
     if not code or code not in COUNTRIES:
