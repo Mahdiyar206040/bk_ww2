@@ -1476,7 +1476,24 @@
 .intel-section-panel{min-width:0;overflow:hidden}
 
 .intelligence-agency-photo{background:#101820!important;border-color:rgba(255,255,255,.22)!important}.intelligence-agency-photo.image-missing:after{content:none!important}
-</style>
+
+    .faction-page{display:flex;flex-direction:column;gap:14px;min-width:0}
+    .faction-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:17px;border:1px solid rgba(148,163,184,.2);border-radius:16px;background:linear-gradient(135deg,rgba(23,39,62,.98),rgba(8,15,27,.98))}
+    .faction-intro>div:first-child{min-width:0}.faction-intro small{color:#d5b66d;font-size:10px;font-weight:800}.faction-intro h3{margin:5px 0;color:#f8fafc;font-size:19px}.faction-intro p{margin:0;color:#aab8ca;font-size:12px;line-height:1.9}
+    .faction-current{flex:0 0 auto;min-width:105px;padding:10px;border:1px solid rgba(215,168,75,.22);border-radius:11px;background:rgba(0,0,0,.18);text-align:center}.faction-current small,.faction-current span{display:block;color:#9eacc0;font-size:9px}.faction-current strong{display:block;color:#f3d28b;font-size:19px;margin:3px 0}.faction-current span{max-width:160px}
+    .faction-notice{padding:10px 12px;border:1px solid rgba(59,130,246,.25);border-radius:10px;background:rgba(59,130,246,.08);color:#bfdbfe;font-size:12px;line-height:1.8}
+    .faction-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+    .faction-card{min-width:0;overflow:hidden;padding:14px;border:1px solid color-mix(in srgb,var(--faction-color) 38%,transparent);border-radius:15px;background:linear-gradient(155deg,rgba(18,30,49,.98),rgba(7,13,24,.98))}
+    .faction-card>header{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,.16)}.faction-card>header>img{width:42px;height:42px;object-fit:contain;flex:0 0 42px}.faction-card>header>div{display:flex;flex:1;min-width:0;flex-direction:column}.faction-card>header>div small{font-size:9px;color:#a8b4c6}.faction-card>header>div strong{font-size:16px;color:#f8fafc}.faction-card>header>span{font-size:10px;color:#d4bd87;white-space:nowrap}
+    .faction-leader{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;padding:11px 0;border-bottom:1px solid rgba(148,163,184,.13)}.faction-leader span{width:100%;font-size:10px;color:#9aa9bd}.faction-leader strong{font-size:13px;color:#f4d28c}.faction-leader strong small{color:#aab8ca;font-size:10px}.faction-leader em{font-size:9px;color:#93a4ba;font-style:normal}
+    .faction-rule-editor,.faction-rule-readonly{margin:11px 0;padding:10px;border:1px solid rgba(148,163,184,.15);border-radius:10px;background:rgba(0,0,0,.16)}.faction-rule-editor label,.faction-rule-readonly span{display:block;color:#cbd5e1;font-size:11px;font-weight:800;margin-bottom:7px}.faction-rule-editor>div{display:flex;gap:7px;align-items:center}.faction-rule-editor select{flex:1;min-width:0;min-height:39px;border:1px solid rgba(148,163,184,.25);border-radius:8px;background:#101b2c;color:#f8fafc;padding:7px;font:inherit;font-size:11px}.faction-rule-editor .btn{min-height:39px;padding:7px 10px;font-size:10px}.faction-rule-editor>small{display:block;margin-top:7px;color:#8fa1b8;font-size:9px;line-height:1.7}.faction-rule-readonly{display:flex;align-items:center;justify-content:space-between;gap:8px}.faction-rule-readonly span{margin:0}.faction-rule-readonly strong{color:#f4d28c;font-size:11px}
+    .faction-members-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:11px 0 7px}.faction-members-title strong{color:#e2e8f0;font-size:11px}.faction-members-title small{color:#8fa1b8;font-size:9px}.faction-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:230px;overflow:auto}
+    .faction-member,.faction-request{display:flex;align-items:center;gap:7px;min-width:0;padding:7px;border:1px solid rgba(148,163,184,.12);border-radius:8px;background:rgba(255,255,255,.025)}.faction-member img,.faction-request img{width:27px;height:19px;object-fit:cover;border-radius:3px;flex:0 0 27px}.faction-member>span,.faction-request>span{display:flex;flex:1;min-width:0;flex-direction:column}.faction-member strong,.faction-request strong{color:#e2e8f0;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.faction-member small,.faction-request small{color:#91a1b7;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.faction-member>b{color:#f3d28b;font-size:12px}.faction-member.is-leader{border-color:rgba(215,168,75,.34);background:rgba(215,168,75,.07)}
+    .faction-status{display:block;margin-top:10px;padding:9px;border-radius:8px;background:rgba(148,163,184,.08);color:#b6c3d4;font-size:10px;line-height:1.7;text-align:center}.faction-status.is-member{color:#bbf7d0;background:rgba(34,197,94,.08)}.faction-status.is-pending{color:#fde68a;background:rgba(245,158,11,.08)}.faction-status.is-locked{color:#fca5a5;background:rgba(239,68,68,.08)}.faction-apply{width:100%;margin-top:10px}
+    .faction-requests{margin-top:13px;padding-top:10px;border-top:1px solid rgba(148,163,184,.15)}.faction-request{margin-top:6px;flex-wrap:wrap}.faction-request>div{display:flex;gap:5px}.faction-request .btn{min-height:29px;padding:4px 8px;font-size:9px}.faction-empty{padding:12px;color:#91a1b7;font-size:10px;text-align:center}
+    @media(max-width:680px){.faction-grid{grid-template-columns:minmax(0,1fr)}.faction-intro{flex-direction:column}.faction-current{align-self:stretch}.faction-members{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  </style>
 </head>
 <body>
 
@@ -1668,6 +1685,7 @@
     <button type="button" data-live-tab="home" class="active" onclick="setLiveTab('home')"><img src="static/ui/home.svg" alt=""><small>خانه</small></button>
     <button type="button" data-live-tab="manage" onclick="setLiveTab('manage')"><img src="static/ui/command.svg" alt=""><small>مدیریت کشور</small></button>
     <button type="button" data-live-tab="statement" onclick="setLiveTab('statement')"><img src="static/ui/world.svg" alt=""><small>صدور بیانیه</small></button>
+    <button type="button" data-live-tab="faction" onclick="setLiveTab('faction')"><img src="static/badges/allies.svg" alt=""><small>جناح</small></button>
   </nav>
 
   <!-- Toast Element -->
@@ -3346,8 +3364,10 @@
           S.taken = data.s.taken || [];
           S.owners = data.s.owners || {};
           S.active_countries = data.s.active_countries || [];
+          (S.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});
           S.economy_buildings = data.s.economy_buildings || {};
           S.diplomacy = data.s.diplomacy || S.diplomacy;
+          S.factions = data.s.factions || S.factions;
           if (data.s.bg_music) S.bg_music = data.s.bg_music;
           if (data.s.membership) {
             S.membership = data.s.membership;
@@ -3397,8 +3417,10 @@
             S.taken = data.s.taken || S.taken;
             S.owners = data.s.owners || S.owners;
             S.active_countries = data.s.active_countries || S.active_countries;
+            (data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});
             S.economy_buildings = data.s.economy_buildings || S.economy_buildings;
             S.diplomacy = data.s.diplomacy || S.diplomacy;
+            S.factions = data.s.factions || S.factions;
           }
           document.getElementById('mandatory-join-modal').style.display = 'none';
           showToast('عضویت تأیید شد. به ستاد فرماندهی خوش آمدید.');
@@ -3483,6 +3505,42 @@
       if (managementSection === 'intelligence') intelligencePage = 'overview';
       showManagementView();
     }
+
+    const FACTION_GOVERNMENT_LABELS_UI={any:'فرقی ندارد',fascism:'فاشیسم',communism:'کمونیسم',monarchy:'پادشاهی',democracy:'دموکراسی'};
+    function requestFactionJoin(factionId){gameAction('faction_request',{faction_id:factionId});}
+    function saveFactionRules(factionId){
+      const select=document.getElementById('faction-rule-'+factionId);
+      if(!select)return;
+      gameAction('faction_rules',{faction_id:factionId,government_rule:select.value});
+    }
+    function respondFactionRequest(factionId,requestId,decision){
+      gameAction('faction_respond',{faction_id:factionId,request_id:requestId,decision});
+    }
+    function renderFactionView(){
+      const state=S.factions||{},groups=state.groups||[],myFaction=groups.find(g=>g.id===state.my_faction_id),pending=state.my_pending_request;
+      const myCode=String(S.p?.c||'').toUpperCase(),myGovernment=state.my_government_type||'democracy';
+      const cards=groups.map(group=>{
+        const isMember=!!myFaction&&myFaction.id===group.id;
+        const hasOtherFaction=!!myFaction&&!isMember;
+        const isPending=pending?.faction_id===group.id;
+        const eligible=Boolean(state.can_apply)&&(group.government_rule==='any'||group.government_rule===myGovernment);
+        const members=(group.members||[]).map(member=>'<div class="faction-member '+(member.is_leader?'is-leader':'')+'"><img src="'+escapeHtml(member.flag_url||FALLBACK_FLAG)+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><span><strong>'+escapeHtml(member.name_fa)+'</strong><small>'+(member.is_leader?'رهبر جناح':member.is_active?'عضو فعال':'عضو تاریخی')+'</small></span>'+(member.is_leader?'<b>★</b>':'')+'</div>').join('');
+        const requests=group.can_manage?(group.requests||[]).map(request=>'<div class="faction-request"><img src="'+escapeHtml(request.flag_url||FALLBACK_FLAG)+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><span><strong>'+escapeHtml(request.name_fa)+'</strong><small>'+escapeHtml(request.regime_fa||FACTION_GOVERNMENT_LABELS_UI[request.government_type]||'نوع حکومت نامشخص')+' · '+escapeHtml(request.ruler||'فرمانروا')+'</small></span><div><button type="button" class="btn btn-gold" onclick="respondFactionRequest(\''+group.id+'\',\''+escapeHtml(request.id)+'\',\'accept\')">پذیرش</button><button type="button" class="btn btn-danger" onclick="respondFactionRequest(\''+group.id+'\',\''+escapeHtml(request.id)+'\',\'decline\')">رد</button></div></div>').join(''):'';
+        const ruleEditor=group.can_manage?'<div class="faction-rule-editor"><label for="faction-rule-'+group.id+'">شرط نوع حکومت برای عضویت</label><div><select id="faction-rule-'+group.id+'">'+Object.entries(FACTION_GOVERNMENT_LABELS_UI).map(([key,label])=>'<option value="'+key+'"'+(group.government_rule===key?' selected':'')+'>'+label+'</option>').join('')+'</select><button type="button" class="btn btn-gold" onclick="saveFactionRules(\''+group.id+'\')">ذخیره قانون</button></div><small>'+(group.rule_source==='historical_1934'?'قانون آغازین بر اساس وضعیت تاریخی ۱ ژانویهٔ ۱۹۳۴ تعیین شده است.':'قانون فعلی را رهبر جناح تنظیم کرده است.')+'</small></div>':'<div class="faction-rule-readonly"><span>شرط عضویت</span><strong>'+escapeHtml(group.government_rule_label||'فرقی ندارد')+'</strong></div>';
+        let action='';
+        if(isMember)action='<span class="faction-status is-member">کشور شما عضو این جناح است</span>';
+        else if(isPending)action='<span class="faction-status is-pending">درخواست عضویت ارسال شده و منتظر پاسخ رهبر است</span>';
+        else if(pending)action='<span class="faction-status is-pending">ابتدا باید پاسخ درخواست قبلی مشخص شود</span>';
+        else if(hasOtherFaction)action='<span class="faction-status">کشور شما عضو جناح '+escapeHtml(myFaction.name)+' است</span>';
+        else if(!state.can_apply)action='<span class="faction-status">درخواست عضویت در دسترس نیست</span>';
+        else if(!eligible)action='<span class="faction-status is-locked">نوع حکومت کشور شما با شرط این جناح مطابقت ندارد</span>';
+        else action='<button type="button" class="btn btn-gold faction-apply" onclick="requestFactionJoin(\''+group.id+'\')">درخواست عضویت در جناح</button>';
+        return '<article class="faction-card" style="--faction-color:'+escapeHtml(group.color||'#94a3b8')+'"><header><img src="'+escapeHtml(group.badge_url||'static/badges/no-faction.svg')+'" alt=""><div><small>جناح فعال · '+escapeHtml(group.id.toUpperCase())+'</small><strong>'+escapeHtml(group.name)+'</strong></div><span>'+Number(group.member_count||0)+' عضو</span></header><div class="faction-leader"><span>رهبر جناح</span><strong>'+escapeHtml(group.leader_name||group.leader_code)+' <small>('+escapeHtml(group.leader_code)+')</small></strong><em>'+(group.leader_active?'دارای فرمانروای فعال':'هنوز کشور رهبر به بازیکن واگذار نشده')+'</em></div>'+ruleEditor+'<div class="faction-members-title"><strong>اعضای جناح</strong><small>فهرست اعضای تاریخی و فعال</small></div><div class="faction-members">'+(members||'<div class="faction-empty">هنوز عضوی ثبت نشده است.</div>')+'</div>'+action+(group.can_manage?'<section class="faction-requests"><div class="faction-members-title"><strong>درخواست‌های عضویت</strong><small>'+(group.requests||[]).length+' درخواست در انتظار</small></div>'+(requests||'<div class="faction-empty">درخواست تازه‌ای وجود ندارد.</div>')+'</section>':'')+'</article>';
+      }).join('');
+      const currentLabel=FACTION_GOVERNMENT_LABELS_UI[myGovernment]||'نامشخص';
+      return '<div class="faction-page"><section class="faction-intro"><div><small>اتحادهای سیاسی سناریو · ۱۹۳۴</small><h3>جناح‌های فعال</h3><p>اعضا، رهبران و قوانین ورود به هر جناح را مشاهده کنید. درخواست عضویت پس از بررسی شرایط برای رهبر جناح ارسال می‌شود.</p></div><div class="faction-current"><small>کشور شما</small><strong>'+escapeHtml(myCode)+'</strong><span>نوع حکومت: '+escapeHtml(currentLabel)+'</span></div></section>'+(myFaction?'<div class="faction-notice">کشور شما در حال حاضر عضو «'+escapeHtml(myFaction.name)+'» است.</div>':pending?'<div class="faction-notice">درخواست شما برای عضویت در یکی از جناح‌ها در انتظار بررسی است.</div>':'')+'<div class="faction-grid">'+(cards||'<div class="faction-empty">در حال حاضر جناحی برای نمایش وجود ندارد.</div>')+'</div></div>';
+    }
+
     function startRevolution(target){
       if(!['communism','fascism','democracy'].includes(target))return;
       if(!confirm('این تصمیم برگشت‌ناپذیر است و هر کشور فقط یک‌بار می‌تواند انقلاب کند. آیا از آغاز انقلاب مطمئن هستید؟'))return;
@@ -3612,10 +3670,10 @@
         const agencyPage='<div class="intel-subpage-cover"><img src="'+INTELLIGENCE_BUILDING_IMAGE+'" alt="ساختمان مرکزی سازمان اطلاعات" loading="lazy"><div><small>ساختار و مدیریت</small><strong>سازمان اطلاعات ملی</strong></div></div><article class="intelligence-agency-card">'+agencyPhoto+'<div class="intelligence-agency-info"><strong>'+agency[0]+'</strong><span class="intelligence-agency-description">'+(agency[2]||'این نهاد مسئول گردآوری و تحلیل اطلاعات مرتبط با امنیت ملی کشور است.')+'</span><div class="intelligence-agency-role"><b>وظایف سازمان</b><span>حفاظت اطلاعاتی داخلی، ارزیابی تهدیدها و تهیه گزارش‌های راهبردی</span></div><span class="intelligence-agency-status '+(established?'is-established':'')+'">'+(established?'سازمان اطلاعات فعال است':'سازمان هنوز تأسیس نشده است')+'</span></div></article>'+intelEstablishment+intelLevelPanel;
         const recruitment=established?'<div class="intel-subpage-cover"><img src="'+INTELLIGENCE_BUILDING_IMAGE+'" alt="ساختمان مرکزی سازمان اطلاعات" loading="lazy"><div><small>نیروی انسانی</small><strong>استخدام و پرونده جاسوسان</strong></div></div><section class="intel-section-panel"><div class="intel-panel-heading"><strong>استخدام و آموزش جاسوس</strong><small>هر جاسوس پس از یک ساعت آموزش آماده می‌شود.</small></div><div class="intel-recruit-row"><div><strong>'+num(spies+recruiting.length)+' / '+num(capacity)+' نفر</strong><span>ظرفیت شامل جاسوسان آزاد، اعزام‌شده و دستگیرشده است؛ دستگیری ظرفیت استخدام را آزاد نمی‌کند.</span></div><button class="btn btn-gold" '+(spies+recruiting.length>=capacity?'disabled':'')+' onclick="intelligenceRecruit()">استخدام جاسوس · ۳٬۰۰۰ دلار</button></div>'+(intelRecruitMarkup||'<div class="intel-empty-note">جاسوسی در حال آموزش نیست.</div>')+'<div class="intel-panel-heading" style="margin-top:14px"><strong>پرونده‌های جاسوسان</strong><small>تصویر و وضعیت جداگانه هر مأمور</small></div><div class="spy-roster-grid">'+(spyMarkup||'<div class="intel-empty-note">هنوز جاسوسی استخدام نشده است.</div>')+'</div></section>':'<section class="intel-section-panel">ابتدا سازمان اطلاعاتی را تأسیس کنید.</section>';
         const internal=established?'<div class="intel-subpage-cover"><img src="'+INTELLIGENCE_BUILDING_IMAGE+'" alt="نشان سازمان‌های اطلاعاتی" loading="lazy"><div><small>حفاظت داخلی</small><strong>امنیت داخلی و ضد اطلاعات</strong></div></div><section class="intel-section-panel"><div class="intel-panel-heading"><strong>شاخص ضد اطلاعات</strong><small>هر عملیات موفق یک‌ساعته، ۶ واحد به شاخص اضافه می‌کند. شاخص بالا خطر نفوذ خارجی را افزایش می‌دهد.</small></div>'+securityPanel+'<div class="intel-divider">عملیات امنیت داخلی</div><div class="intel-group-note">اقداماتی برای کنترل ناآرامی و حفاظت از امنیت کشور</div><div class="intel-operation-grid"><article class="intel-operation-card"><div class="intel-operation-symbol">◈</div><strong>مدیریت اعتراضات</strong><p>عملیات داخلی زمان‌دار برای کاهش شاخص ناآرامی و بهبود ثبات کشور.</p><small>۳۰ دقیقه · ۴٬۰۰۰ دلار · یک جاسوس</small><button class="btn btn-gold" '+(available<1?'disabled':'')+' onclick="runIntelligenceOperation(\'protest\')">آغاز عملیات</button></article><article class="intel-operation-card"><div class="intel-operation-symbol">⌑</div><strong>ضد اطلاعات</strong><p>با هر بار اجرای موفق، شاخص امنیت ۶ واحد افزایش می‌یابد و احتمال موفقیت شبکه‌های جاسوسی خارجی را کاهش می‌دهد.</p><small>۱ ساعت · ۶٬۰۰۰ دلار · یک جاسوس</small><button class="btn btn-gold" '+(available<1?'disabled':'')+' onclick="runIntelligenceOperation(\'counterintel\')">فعال‌سازی</button></article></div></section>':'<section class="intel-section-panel">ابتدا سازمان اطلاعاتی را تأسیس کنید.</section>';
-        const pageTargets=page==='influence'?targets.filter(x=>!infiltrations.some(net=>net.status==='active'&&net.target_code===x.code)):targets;
-        const countryRows=(page)=>pageTargets.map(x=>{const info=COUNTRIES[x.code]||{},factionKey=info.faction||x.faction||'neutral',fx=FACTIONS[factionKey]||FACTIONS.neutral||{},regime=getRegimeCategory({...info,...x}),name=x.name_fa||info.name_fa||x.code,search=(name+' '+(x.name_en||info.name_en||'')+' '+x.code+' '+(fx.fa||'')+' '+regime.label).toLowerCase();return '<button type="button" class="intel-country-row '+(intelTargetSelections[page]===x.code?'is-selected':'')+'" data-intel-country-page="'+page+'" data-search="'+escapeHtml(search)+'" onclick="selectIntelCountry(\''+page+'\',\''+x.code+'\')"><img src="'+escapeHtml(x.flag_url||info.flag_url||FALLBACK_FLAG)+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><span><strong>'+escapeHtml(name)+'</strong><small class="intel-country-tags"><em><img src="'+escapeHtml(fx.badge_url||'static/badges/no-faction.svg')+'" alt="">'+escapeHtml(fx.fa||'بدون جناح')+'</em><em><img src="'+escapeHtml(regime.badge_url||'static/badges/no-faction.svg')+'" alt="">'+escapeHtml(regime.label)+'</em></small></span></button>';}).join('');
-        const countryBrowser=(page)=>{const selected=targets.find(x=>x.code===intelTargetSelections[page]);return '<div class="intel-country-browser"><div class="intel-country-search-wrap"><input class="intel-country-search" id="intel-country-search-'+page+'" type="search" placeholder="برای انتخاب کشور لمس کنید و جست‌وجو کنید..." onfocus="openIntelCountrySearch(\''+page+'\')" oninput="filterIntelCountries(\''+page+'\')">'+(selected?'<small class="intel-country-selected">کشور انتخاب‌شده: <b>'+escapeHtml(selected.name_fa||selected.code)+'</b></small>':'')+'</div><div class="intel-country-results" id="intel-country-results-'+page+'">'+(countryRows(page)||'<div class="intel-empty-note">کشور فعالی برای انتخاب وجود ندارد.</div>')+'</div></div>';};
-        const selectedInfluence=pageTargets.find(x=>x.code===intelTargetSelections.influence);
+        const influenceTargets=targets.filter(x=>!infiltrations.some(net=>net.status==='active'&&net.target_code===x.code));
+        const countryRows=(page)=>(page==='influence'?influenceTargets:targets).map(x=>{const info=COUNTRIES[x.code]||{},factionKey=info.faction||x.faction||'neutral',fx=FACTIONS[factionKey]||FACTIONS.neutral||{},regime=getRegimeCategory({...info,...x}),name=x.name_fa||info.name_fa||x.code,search=(name+' '+(x.name_en||info.name_en||'')+' '+x.code+' '+(fx.fa||'')+' '+regime.label).toLowerCase();return '<button type="button" class="intel-country-row '+(intelTargetSelections[page]===x.code?'is-selected':'')+'" data-intel-country-page="'+page+'" data-search="'+escapeHtml(search)+'" onclick="selectIntelCountry(\''+page+'\',\''+x.code+'\')"><img src="'+escapeHtml(x.flag_url||info.flag_url||FALLBACK_FLAG)+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><span><strong>'+escapeHtml(name)+'</strong><small class="intel-country-tags"><em><img src="'+escapeHtml(fx.badge_url||'static/badges/no-faction.svg')+'" alt="">'+escapeHtml(fx.fa||'بدون جناح')+'</em><em><img src="'+escapeHtml(regime.badge_url||'static/badges/no-faction.svg')+'" alt="">'+escapeHtml(regime.label)+'</em></small></span></button>';}).join('');
+        const countryBrowser=(page)=>{const source=page==='influence'?influenceTargets:targets;const selected=source.find(x=>x.code===intelTargetSelections[page]);return '<div class="intel-country-browser"><div class="intel-country-search-wrap"><input class="intel-country-search" id="intel-country-search-'+page+'" type="search" placeholder="برای انتخاب کشور لمس کنید و جست‌وجو کنید..." onfocus="openIntelCountrySearch(\''+page+'\')" oninput="filterIntelCountries(\''+page+'\')">'+(selected?'<small class="intel-country-selected">کشور انتخاب‌شده: <b>'+escapeHtml(selected.name_fa||selected.code)+'</b></small>':'')+'</div><div class="intel-country-results" id="intel-country-results-'+page+'">'+(countryRows(page)||'<div class="intel-empty-note">کشور فعالی برای انتخاب وجود ندارد.</div>')+'</div></div>';};
+        const selectedInfluence=influenceTargets.find(x=>x.code===intelTargetSelections.influence);
         const selectedSources=targets.find(x=>x.code===intelTargetSelections.sources);
         const ideologyCards=Object.entries(ideologyNames).map(([key,label])=>{const tag=getRegimeCategory({government_type:key});return '<button type="button" class="intel-ideology-choice '+(intelSelectedIdeology===key?'is-selected':'')+'" onclick="selectIntelIdeology(\''+key+'\')"><img src="'+escapeHtml(tag.badge_url)+'" alt=""><strong>'+label+'</strong></button>';}).join('');
         const influenceCount=Math.max(1,Math.min(available,Number(intelInfluenceCount)||1));
@@ -3758,10 +3816,10 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.diplomacy=data.s.diplomacy||S.diplomacy;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
-        if(liveTab==='manage')showManagementView();else showWaitingRoom();
+        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else showWaitingRoom();
         return true;
       } catch(e) {showToast('ارتباط با سرور برقرار نشد.');return false;}
     }
@@ -3894,6 +3952,12 @@
       showWaitingRoom();
       const title=document.getElementById('season-screen-title'),message=document.getElementById('season-screen-message'),dossier=document.getElementById('player-command-dossier');
       if(tab==='manage'){showManagementView();return;}
+      if(tab==='faction'){
+        if(title)title.textContent='جناح‌ها';
+        if(message)message.textContent='مشاهده جناح‌های فعال، اعضا، رهبران و قوانین عضویت.';
+        if(dossier){dossier.style.display='block';dossier.innerHTML='<div class="management-dashboard">'+renderFactionView()+'</div>';}
+        return;
+      }
       if(tab==='statement'){
         if(title)title.textContent='صدور بیانیه';
         if(message)message.textContent='بیانیه کشور شما پس از بررسی محدودیت‌ها در کانال رسمی منتشر می‌شود.';

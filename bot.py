@@ -29,7 +29,7 @@ load_dotenv()
 TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 URL = os.environ.get("WEBAPP_URL", "").strip().rstrip("/")
 # Bump this value when publishing UI changes to avoid Telegram WebView caching the old Mini App.
-WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261125-intelligence-picker-test-2" if URL else ""
+WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261130-factions-1" if URL else ""
 def parse_admin_ids():
     raw = (
         os.environ.get("ADMINS")
@@ -1003,6 +1003,250 @@ def save_diplomacy(value):
     kset("diplomacy_state", json.dumps(value, ensure_ascii=False))
 
 
+
+FACTION_LEADERS_1934 = {"axis": "DE", "allies": "GB", "comintern": "SU"}
+FACTION_GOVERNMENT_RULES = {"any", "fascism", "communism", "monarchy", "democracy"}
+FACTION_GOVERNMENT_LABELS = {
+    "any": "فرقی ندارد", "fascism": "فاشیسم", "communism": "کمونیسم",
+    "monarchy": "پادشاهی", "democracy": "دموکراسی"
+}
+
+
+def load_faction_system():
+    try:
+        state = json.loads(kget("faction_system", "{}") or "{}")
+    except (ValueError, TypeError):
+        state = {}
+    if not isinstance(state, dict) or not isinstance(state.get("factions"), dict):
+        state = {"version": 1, "factions": {}}
+    groups = state.setdefault("factions", {})
+    changed = False
+    for faction_id, meta in FACTIONS.items():
+        if faction_id == "neutral":
+            continue
+        if faction_id not in groups:
+            leader_code = FACTION_LEADERS_1934.get(faction_id, "")
+            historical_members = [
+                code for code, country in COUNTRIES.items()
+                if str(country.get("faction") or "neutral") == faction_id
+            ]
+            if leader_code and leader_code in COUNTRIES and leader_code not in historical_members:
+                historical_members.append(leader_code)
+            leader_country = COUNTRIES.get(leader_code, {})
+            historical_rule = str(leader_country.get("government_type") or "any").lower()
+            if historical_rule not in FACTION_GOVERNMENT_RULES:
+                historical_rule = "any"
+            groups[faction_id] = {
+                "id": faction_id,
+                "name": meta.get("fa", faction_id),
+                "leader_code": leader_code,
+                "member_codes": historical_members,
+                "government_rule": historical_rule,
+                "rule_source": "historical_1934",
+                "requests": [],
+            }
+            changed = True
+        else:
+            group = groups[faction_id]
+            group.setdefault("id", faction_id)
+            group.setdefault("name", meta.get("fa", faction_id))
+            group.setdefault("leader_code", FACTION_LEADERS_1934.get(faction_id, ""))
+            group.setdefault("member_codes", [])
+            group.setdefault("requests", [])
+            group.setdefault("government_rule", "any")
+            group.setdefault("rule_source", "historical_1934")
+            if not isinstance(group["member_codes"], list):
+                group["member_codes"] = []
+                changed = True
+            if not isinstance(group["requests"], list):
+                group["requests"] = []
+                changed = True
+    if changed or not kget("faction_system"):
+        save_faction_system(state)
+    return state
+
+
+def save_faction_system(state):
+    kset("faction_system", json.dumps(state, ensure_ascii=False))
+
+
+def faction_action(uid, player, action, body):
+    code = str((player or {}).get("c") or "").strip().upper()
+    if not code or code not in COUNTRIES:
+        return "کشور فعالی برای مدیریت جناح ثبت نشده است."
+    state = load_faction_system()
+    groups = state.get("factions", {})
+    now = int(time.time())
+
+    if action == "faction_request":
+        faction_id = str(body.get("faction_id") or "").strip().lower()
+        group = groups.get(faction_id)
+        if not group:
+            return "جناح انتخاب‌شده معتبر نیست."
+        current_group = next((g for g in groups.values() if code in g.get("member_codes", [])), None)
+        if current_group:
+            return "کشور شما هم‌اکنون عضو یک جناح است و امکان درخواست عضویت دوباره ندارد."
+        if code == str(group.get("leader_code") or "").upper():
+            return "کشور شما رهبر این جناح است."
+        if any(req.get("country_code") == code and req.get("status") == "pending"
+               for g in groups.values() for req in g.get("requests", [])):
+            return "درخواست عضویت شما در یک جناح دیگر هنوز بررسی نشده است."
+        country = COUNTRIES.get(code, {})
+        government = str(country.get("government_type") or "democracy").lower()
+        rule = str(group.get("government_rule") or "any").lower()
+        if rule != "any" and government != rule:
+            return f"شرط عضویت این جناح «{FACTION_GOVERNMENT_LABELS.get(rule, rule)}» است؛ نوع حکومت فعلی کشور شما مطابقت ندارد."
+        request_id = f"{uid}-{now}"
+        group.setdefault("requests", []).append({
+            "id": request_id, "uid": int(uid), "country_code": code,
+            "status": "pending", "created_at": now
+        })
+        group["requests"] = group["requests"][-50:]
+        save_faction_system(state)
+        return None
+
+    faction_id = str(body.get("faction_id") or "").strip().lower()
+    group = groups.get(faction_id)
+    if not group:
+        return "جناح انتخاب‌شده معتبر نیست."
+    if code != str(group.get("leader_code") or "").upper():
+        return "فقط کشور رهبر جناح می‌تواند قوانین یا درخواست‌های عضویت آن را مدیریت کند."
+
+    if action == "faction_rules":
+        rule = str(body.get("government_rule") or "any").strip().lower()
+        if rule not in FACTION_GOVERNMENT_RULES:
+            return "نوع حکومت انتخاب‌شده معتبر نیست."
+        group["government_rule"] = rule
+        group["rule_source"] = "leader"
+        group["rules_updated_at"] = now
+        save_faction_system(state)
+        return None
+
+    if action == "faction_respond":
+        request_id = str(body.get("request_id") or "")
+        decision = str(body.get("decision") or "").lower()
+        request = next((item for item in group.get("requests", [])
+                        if str(item.get("id")) == request_id and item.get("status") == "pending"), None)
+        if not request or decision not in ("accept", "decline"):
+            return "درخواست عضویت معتبر نیست یا قبلاً بررسی شده است."
+        applicant_code = str(request.get("country_code") or "").upper()
+        applicant_uid = safe_int(request.get("uid"))
+        applicant = pget(applicant_uid) if applicant_uid else None
+        if decision == "accept":
+            if not applicant or str(applicant.get("c") or "").upper() != applicant_code or applicant.get("alive", True) is False:
+                request["status"] = "invalid"
+                request["responded_at"] = now
+                save_faction_system(state)
+                return "کشور درخواست‌دهنده دیگر فعال نیست؛ درخواست بسته شد."
+            current_group = next((g for g in groups.values() if applicant_code in g.get("member_codes", [])), None)
+            if current_group:
+                return "کشور درخواست‌دهنده هم‌اکنون عضو یک جناح است."
+            applicant_government = str(COUNTRIES.get(applicant_code, {}).get("government_type") or "democracy").lower()
+            rule = str(group.get("government_rule") or "any").lower()
+            if rule != "any" and applicant_government != rule:
+                return "نوع حکومت کشور درخواست‌دهنده دیگر با قانون عضویت جناح مطابقت ندارد."
+            for other in groups.values():
+                other["member_codes"] = [item for item in other.get("member_codes", []) if item != applicant_code]
+            group.setdefault("member_codes", []).append(applicant_code)
+            request["status"] = "accepted"
+        else:
+            request["status"] = "declined"
+        request["responded_at"] = now
+        save_faction_system(state)
+        return None
+
+    return "عملیات جناح معتبر نیست."
+
+
+def faction_state_for(uid, player, players=None):
+    state = load_faction_system()
+    players = players if players is not None else all_players()
+    active_by_code = {
+        str(p.get("c") or "").upper(): (p_uid, p)
+        for p_uid, p in players
+        if p and p.get("c") and p.get("alive", True) is not False
+    }
+    current_code = str((player or {}).get("c") or "").upper()
+    member_to_faction = {}
+    groups_out = []
+    my_pending = None
+    for faction_id, group in state.get("factions", {}).items():
+        for member_code in group.get("member_codes", []):
+            member_to_faction[str(member_code).upper()] = faction_id
+        leader_code = str(group.get("leader_code") or "").upper()
+        leader_player = active_by_code.get(leader_code)
+        leader_country = COUNTRIES.get(leader_code, {})
+        members = []
+        for member_code in group.get("member_codes", []):
+            member_code = str(member_code).upper()
+            country = COUNTRIES.get(member_code)
+            if not country:
+                continue
+            active_member = active_by_code.get(member_code)
+            active_player = active_member[1] if active_member else {}
+            members.append({
+                "code": member_code,
+                "name_fa": country.get("name_fa", member_code),
+                "flag_url": country.get("flag_url", ""),
+                "government_type": country.get("government_type", "democracy"),
+                "regime_fa": country.get("regime_fa", ""),
+                "ruler": active_player.get("name") or active_player.get("username") or country.get("leader_fa", "فرمانروا"),
+                "is_active": bool(active_member),
+                "is_leader": member_code == leader_code,
+            })
+        requests = []
+        can_manage = current_code == leader_code
+        if can_manage:
+            for request in group.get("requests", []):
+                if request.get("status") != "pending":
+                    continue
+                request_uid = safe_int(request.get("uid"))
+                applicant = pget(request_uid) if request_uid else {}
+                applicant_country = COUNTRIES.get(str(request.get("country_code") or "").upper(), {})
+                requests.append({
+                    "id": str(request.get("id") or ""),
+                    "country_code": str(request.get("country_code") or "").upper(),
+                    "name_fa": applicant_country.get("name_fa", request.get("country_code", "")),
+                    "flag_url": applicant_country.get("flag_url", ""),
+                    "government_type": applicant_country.get("government_type", "democracy"),
+                    "regime_fa": applicant_country.get("regime_fa", ""),
+                    "ruler": (applicant or {}).get("name") or (applicant or {}).get("username") or "فرمانروا",
+                    "created_at": safe_int(request.get("created_at")),
+                })
+        for request in group.get("requests", []):
+            if request.get("status") == "pending" and str(request.get("country_code") or "").upper() == current_code:
+                my_pending = {"faction_id": faction_id, "request_id": str(request.get("id") or "")}
+        rule = str(group.get("government_rule") or "any").lower()
+        meta = FACTIONS.get(faction_id, {})
+        groups_out.append({
+            "id": faction_id,
+            "name": group.get("name") or meta.get("fa", faction_id),
+            "badge_url": meta.get("badge_url", "static/badges/no-faction.svg"),
+            "color": meta.get("color", "#94a3b8"),
+            "leader_code": leader_code,
+            "leader_name": leader_country.get("name_fa", leader_code),
+            "leader_ruler": (leader_player[1].get("name") or leader_player[1].get("username")) if leader_player else leader_country.get("leader_fa", "فرمانروا"),
+            "leader_active": bool(leader_player),
+            "government_rule": rule,
+            "government_rule_label": FACTION_GOVERNMENT_LABELS.get(rule, "فرقی ندارد"),
+            "rule_source": group.get("rule_source", "historical_1934"),
+            "members": members,
+            "member_count": len(members),
+            "requests": requests,
+            "can_manage": can_manage,
+        })
+    my_faction_id = member_to_faction.get(current_code)
+    current_government = str(COUNTRIES.get(current_code, {}).get("government_type") or "democracy").lower()
+    can_apply = bool(current_code and current_code not in member_to_faction and (player or {}).get("alive", True) is not False)
+    return {
+        "groups": groups_out,
+        "my_faction_id": my_faction_id,
+        "my_pending_request": my_pending,
+        "my_government_type": current_government,
+        "can_apply": can_apply,
+    }
+
+
 def diplomacy_state_for(uid):
     state = load_diplomacy()
     incoming, outgoing, relations, pacts_incoming, pacts_outgoing, money_incoming, money_outgoing = [], [], [], [], [], [], []
@@ -1556,6 +1800,8 @@ def intelligence_action(uid, player, action, body, test_players=None):
 
 
 def get_api_state(uid, player, season, membership_info=None):
+    faction_system = load_faction_system()
+    faction_membership = {str(code).upper(): faction_id for faction_id, group in faction_system.get('factions', {}).items() for code in group.get('member_codes', [])}
     # Advance all timed missions and hourly political influence networks.
     players = all_players()
     for owner_uid, owner_player in players:
@@ -1582,7 +1828,7 @@ def get_api_state(uid, player, season, membership_info=None):
                 "name_en": COUNTRIES[c].get("name_en", c),
                 "ruler": p_name or p_uname or COUNTRIES[c].get("leader_fa") or "فرمانروا",
                 "username": p_uname,
-                "faction": COUNTRIES[c].get("faction", "neutral"),
+                "faction": faction_membership.get(c, "neutral"),
                 "government_type": COUNTRIES[c].get("government_type", "democracy"),
                 "regime_type": COUNTRIES[c].get("regime_type", ""),
                 "regime_fa": COUNTRIES[c].get("regime_fa", "نوع حکومت ثبت نشده"),
@@ -1606,6 +1852,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "owners": owners,
         "active_countries": active_countries,
         "diplomacy": diplomacy_state_for(uid),
+        "factions": faction_state_for(uid, player, players),
         "economy_buildings": ECONOMY_BUILDINGS,
         "bg_music": BACKGROUND_MUSIC_URL,
         "membership": membership_info or {"ok": True, "missing": [], "channels": REQUIRED_CHANNELS},
@@ -1772,6 +2019,18 @@ async def api_handler(request):
                 if error is None or changed:
                     pset(uid, player)
 
+
+        elif action.startswith("faction_"):
+            if not player or not player.get("c"):
+                error = "ابتدا باید کشور خود را انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            elif season != "live":
+                error = "سامانه جناح‌ها پس از آغاز رسمی سیزن فعال می‌شود."
+            else:
+                error = faction_action(uid, player, action, body)
+                if error is None:
+                    pset(uid, player)
 
         elif action.startswith("intelligence_"):
             if not player or not player.get("c"):
