@@ -1493,7 +1493,14 @@
     .faction-requests{margin-top:13px;padding-top:10px;border-top:1px solid rgba(148,163,184,.15)}.faction-request{margin-top:6px;flex-wrap:wrap}.faction-request>div{display:flex;gap:5px}.faction-request .btn{min-height:29px;padding:4px 8px;font-size:9px}.faction-empty{padding:12px;color:#91a1b7;font-size:10px;text-align:center}
     @media(max-width:680px){.faction-grid{grid-template-columns:minmax(0,1fr)}.faction-intro{flex-direction:column}.faction-current{align-self:stretch}.faction-members{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-  </style>
+  
+    .faction-leader-featured{display:flex;align-items:center;gap:14px;padding:15px 12px;margin:10px 0;border:1px solid rgba(215,168,75,.38);border-radius:12px;background:linear-gradient(110deg,rgba(215,168,75,.12),rgba(8,15,27,.72))}
+    .faction-leader-featured>img{width:88px;height:58px;object-fit:cover;border:1px solid rgba(255,255,255,.25);border-radius:7px;box-shadow:0 5px 16px rgba(0,0,0,.3);flex:0 0 88px}
+    .faction-leader-featured>div{display:flex;flex-direction:column;min-width:0;gap:3px}.faction-leader-featured span{color:#e5c77d;font-size:10px}.faction-leader-featured strong{font-size:19px;color:#fff}.faction-leader-featured small{font-size:11px;color:#aab8ca}
+    .faction-rule-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.faction-rule-options label{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid rgba(148,163,184,.17);border-radius:8px;background:rgba(255,255,255,.025);font-size:10px;color:#dbe4f0;cursor:pointer}.faction-rule-options input{accent-color:#d6a84b;width:15px;height:15px;margin:0}.faction-rule-editor>.btn{width:100%;margin-top:5px}
+    .faction-member-actions{display:flex;align-items:center;gap:8px;margin-top:10px}.faction-member-actions .faction-status{flex:1;margin:0}.faction-leave,.faction-kick{white-space:nowrap;min-height:30px;padding:5px 9px;font-size:9px}.faction-member{flex-wrap:wrap}.faction-member>span{flex:1 1 90px}
+    @media(max-width:700px){.faction-grid{grid-template-columns:1fr}.faction-members{grid-template-columns:1fr}.faction-leader-featured>img{width:76px;height:52px;flex-basis:76px}.faction-leader-featured strong{font-size:17px}.faction-member-actions{align-items:stretch}.faction-member-actions .faction-status{text-align:right}}
+</style>
 </head>
 <body>
 
@@ -1685,7 +1692,7 @@
     <button type="button" data-live-tab="home" class="active" onclick="setLiveTab('home')"><img src="static/ui/home.svg" alt=""><small>خانه</small></button>
     <button type="button" data-live-tab="manage" onclick="setLiveTab('manage')"><img src="static/ui/command.svg" alt=""><small>مدیریت کشور</small></button>
     <button type="button" data-live-tab="statement" onclick="setLiveTab('statement')"><img src="static/ui/world.svg" alt=""><small>صدور بیانیه</small></button>
-    <button type="button" data-live-tab="faction" onclick="setLiveTab('faction')"><img src="static/badges/allies.svg" alt=""><small>جناح</small></button>
+    <button type="button" data-live-tab="faction" onclick="setLiveTab('faction')"><img src="static/ui/faction.svg" alt=""><small>جناح</small></button>
   </nav>
 
   <!-- Toast Element -->
@@ -3507,38 +3514,42 @@
     }
 
     const FACTION_GOVERNMENT_LABELS_UI={any:'فرقی ندارد',fascism:'فاشیسم',communism:'کمونیسم',monarchy:'پادشاهی',democracy:'دموکراسی'};
+    const FACTION_GOVERNMENT_ORDER=['fascism','communism','monarchy','democracy','any'];
     function requestFactionJoin(factionId){gameAction('faction_request',{faction_id:factionId});}
     function saveFactionRules(factionId){
-      const select=document.getElementById('faction-rule-'+factionId);
-      if(!select)return;
-      gameAction('faction_rules',{faction_id:factionId,government_rule:select.value});
+      const rules=[...document.querySelectorAll('[data-faction-rule="'+factionId+'"]:checked')].map(input=>input.value);
+      if(!rules.length){showToast('حداقل یک سیاست را انتخاب کنید.');return;}
+      gameAction('faction_rules',{faction_id:factionId,government_rules:rules});
     }
-    function respondFactionRequest(factionId,requestId,decision){
-      gameAction('faction_respond',{faction_id:factionId,request_id:requestId,decision});
-    }
+    function respondFactionRequest(factionId,requestId,decision){gameAction('faction_respond',{faction_id:factionId,request_id:requestId,decision});}
+    function leaveFaction(factionId){if(!confirm('از این جناح خارج شوید؟'))return;gameAction('faction_leave',{faction_id:factionId});}
+    function kickFactionMember(factionId,code){if(!confirm('این کشور از جناح اخراج شود؟'))return;gameAction('faction_kick',{faction_id:factionId,target_code:code});}
     function renderFactionView(){
       const state=S.factions||{},groups=state.groups||[],myFaction=groups.find(g=>g.id===state.my_faction_id),pending=state.my_pending_request;
       const myCode=String(S.p?.c||'').toUpperCase(),myGovernment=state.my_government_type||'democracy';
       const cards=groups.map(group=>{
-        const isMember=!!myFaction&&myFaction.id===group.id;
-        const hasOtherFaction=!!myFaction&&!isMember;
-        const isPending=pending?.faction_id===group.id;
-        const eligible=Boolean(state.can_apply)&&(group.government_rule==='any'||group.government_rule===myGovernment);
-        const members=(group.members||[]).map(member=>'<div class="faction-member '+(member.is_leader?'is-leader':'')+'"><img src="'+escapeHtml(member.flag_url||FALLBACK_FLAG)+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><span><strong>'+escapeHtml(member.name_fa)+'</strong><small>'+(member.is_leader?'رهبر جناح':member.is_active?'عضو فعال':'عضو تاریخی')+'</small></span>'+(member.is_leader?'<b>★</b>':'')+'</div>').join('');
-        const requests=group.can_manage?(group.requests||[]).map(request=>'<div class="faction-request"><img src="'+escapeHtml(request.flag_url||FALLBACK_FLAG)+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><span><strong>'+escapeHtml(request.name_fa)+'</strong><small>'+escapeHtml(request.regime_fa||FACTION_GOVERNMENT_LABELS_UI[request.government_type]||'نوع حکومت نامشخص')+' · '+escapeHtml(request.ruler||'فرمانروا')+'</small></span><div><button type="button" class="btn btn-gold" onclick="respondFactionRequest(\''+group.id+'\',\''+escapeHtml(request.id)+'\',\'accept\')">پذیرش</button><button type="button" class="btn btn-danger" onclick="respondFactionRequest(\''+group.id+'\',\''+escapeHtml(request.id)+'\',\'decline\')">رد</button></div></div>').join(''):'';
-        const ruleEditor=group.can_manage?'<div class="faction-rule-editor"><label for="faction-rule-'+group.id+'">شرط نوع حکومت برای عضویت</label><div><select id="faction-rule-'+group.id+'">'+Object.entries(FACTION_GOVERNMENT_LABELS_UI).map(([key,label])=>'<option value="'+key+'"'+(group.government_rule===key?' selected':'')+'>'+label+'</option>').join('')+'</select><button type="button" class="btn btn-gold" onclick="saveFactionRules(\''+group.id+'\')">ذخیره قانون</button></div><small>'+(group.rule_source==='historical_1934'?'قانون آغازین بر اساس وضعیت تاریخی ۱ ژانویهٔ ۱۹۳۴ تعیین شده است.':'قانون فعلی را رهبر جناح تنظیم کرده است.')+'</small></div>':'<div class="faction-rule-readonly"><span>شرط عضویت</span><strong>'+escapeHtml(group.government_rule_label||'فرقی ندارد')+'</strong></div>';
+        const isMember=!!myFaction&&myFaction.id===group.id,hasOtherFaction=!!myFaction&&!isMember,isPending=pending?.faction_id===group.id;
+        const rules=Array.isArray(group.government_rules)&&group.government_rules.length?group.government_rules:[group.government_rule||'any'];
+        const eligible=Boolean(state.can_apply)&&(rules.includes('any')||rules.includes(myGovernment));
+        const members=(group.members||[]).filter(member=>member.is_active).map(member=>{
+          const kick=group.can_manage&&!member.is_leader?'<button type="button" class="btn btn-danger faction-kick" onclick="kickFactionMember(\''+group.id+'\',\''+member.code+'\')">اخراج</button>':'';
+          return '<div class="faction-member '+(member.is_leader?'is-leader':'')+'"><img src="'+escapeHtml(member.flag_url||FALLBACK_FLAG)+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><span><strong>'+escapeHtml(member.name_fa)+'</strong><small>'+(member.is_leader?'رهبر جناح':'عضو فعال')+' · '+escapeHtml(member.ruler||'فرمانروا')+'</small></span>'+(member.is_leader?'<b>★</b>':'')+kick+'</div>';
+        }).join('');
+        const requests=group.can_manage?(group.requests||[]).map(request=>'<div class="faction-request"><img src="'+escapeHtml(request.flag_url||FALLBACK_FLAG)+'" alt=""><span><strong>'+escapeHtml(request.name_fa)+'</strong><small>'+escapeHtml(request.regime_fa||FACTION_GOVERNMENT_LABELS_UI[request.government_type]||'نوع حکومت نامشخص')+' · '+escapeHtml(request.ruler||'فرمانروا')+'</small></span><div><button type="button" class="btn btn-gold" onclick="respondFactionRequest(\''+group.id+'\',\''+escapeHtml(request.id)+'\',\'accept\')">پذیرش</button><button type="button" class="btn btn-danger" onclick="respondFactionRequest(\''+group.id+'\',\''+escapeHtml(request.id)+'\',\'decline\')">رد</button></div></div>').join(''):'';
+        const ruleEditor=group.can_manage?'<div class="faction-rule-editor"><label>سیاست‌های مجاز برای عضویت (انتخاب چند مورد)</label><div class="faction-rule-options">'+FACTION_GOVERNMENT_ORDER.map(key=>'<label><input type="checkbox" data-faction-rule="'+group.id+'" value="'+key+'" '+(rules.includes(key)?'checked':'')+'><span>'+FACTION_GOVERNMENT_LABELS_UI[key]+'</span></label>').join('')+'</div><button type="button" class="btn btn-gold" onclick="saveFactionRules(\''+group.id+'\')">ذخیره شرط عضویت</button><small>کشور باید با دست‌کم یکی از سیاست‌های انتخاب‌شده مطابقت داشته باشد.</small></div>':'<div class="faction-rule-readonly"><span>سیاست‌های مجاز</span><strong>'+escapeHtml(group.government_rule_label||'فرقی ندارد')+'</strong></div>';
         let action='';
-        if(isMember)action='<span class="faction-status is-member">کشور شما عضو این جناح است</span>';
+        if(isMember)action='<div class="faction-member-actions"><span class="faction-status is-member">کشور شما عضو این جناح است</span><button type="button" class="btn btn-danger faction-leave" onclick="leaveFaction(\''+group.id+'\')">خروج از جناح</button></div>';
         else if(isPending)action='<span class="faction-status is-pending">درخواست عضویت ارسال شده و منتظر پاسخ رهبر است</span>';
         else if(pending)action='<span class="faction-status is-pending">ابتدا باید پاسخ درخواست قبلی مشخص شود</span>';
         else if(hasOtherFaction)action='<span class="faction-status">کشور شما عضو جناح '+escapeHtml(myFaction.name)+' است</span>';
-        else if(!state.can_apply)action='<span class="faction-status">درخواست عضویت در دسترس نیست</span>';
-        else if(!eligible)action='<span class="faction-status is-locked">نوع حکومت کشور شما با شرط این جناح مطابقت ندارد</span>';
+        else if(!state.can_apply||(!group.leader_active&&group.leader_code))action='<span class="faction-status">برای عضویت، ابتدا باید کشور رهبر در بازی فعال باشد</span>';
+        else if(!eligible)action='<span class="faction-status is-locked">نوع حکومت کشور شما با شرط‌های این جناح مطابقت ندارد</span>';
         else action='<button type="button" class="btn btn-gold faction-apply" onclick="requestFactionJoin(\''+group.id+'\')">درخواست عضویت در جناح</button>';
-        return '<article class="faction-card" style="--faction-color:'+escapeHtml(group.color||'#94a3b8')+'"><header><img src="'+escapeHtml(group.badge_url||'static/badges/no-faction.svg')+'" alt=""><div><small>جناح فعال · '+escapeHtml(group.id.toUpperCase())+'</small><strong>'+escapeHtml(group.name)+'</strong></div><span>'+Number(group.member_count||0)+' عضو</span></header><div class="faction-leader"><span>رهبر جناح</span><strong>'+escapeHtml(group.leader_name||group.leader_code)+' <small>('+escapeHtml(group.leader_code)+')</small></strong><em>'+(group.leader_active?'دارای فرمانروای فعال':'هنوز کشور رهبر به بازیکن واگذار نشده')+'</em></div>'+ruleEditor+'<div class="faction-members-title"><strong>اعضای جناح</strong><small>فهرست اعضای تاریخی و فعال</small></div><div class="faction-members">'+(members||'<div class="faction-empty">هنوز عضوی ثبت نشده است.</div>')+'</div>'+action+(group.can_manage?'<section class="faction-requests"><div class="faction-members-title"><strong>درخواست‌های عضویت</strong><small>'+(group.requests||[]).length+' درخواست در انتظار</small></div>'+(requests||'<div class="faction-empty">درخواست تازه‌ای وجود ندارد.</div>')+'</section>':'')+'</article>';
+        const leader='<div class="faction-leader faction-leader-featured"><img src="'+escapeHtml(group.leader_flag_url||FALLBACK_FLAG)+'" alt=""><div><span>رهبر جناح</span><strong>'+escapeHtml(group.leader_name||group.leader_code||'بدون رهبر')+'</strong><small>'+escapeHtml(group.leader_ruler||'فرمانروای فعال ثبت نشده')+' · '+escapeHtml(group.leader_code||'—')+'</small></div></div>';
+        return '<article class="faction-card" style="--faction-color:'+escapeHtml(group.color||'#94a3b8')+'"><header><img src="'+escapeHtml(group.badge_url||'static/badges/no-faction.svg')+'" alt=""><div><small>فکشن</small><strong>'+escapeHtml(group.name)+'</strong></div><span>'+Number(group.member_count||0)+' عضو فعال</span></header>'+leader+ruleEditor+'<div class="faction-members-title"><strong>اعضای فعال</strong><small>کشورهای بازیکنان عضو</small></div><div class="faction-members">'+(members||'<div class="faction-empty">هنوز کشور فعالی به این جناح نپیوسته است.</div>')+'</div>'+action+(group.can_manage?'<section class="faction-requests"><div class="faction-members-title"><strong>درخواست‌های عضویت</strong><small>'+(group.requests||[]).length+' درخواست در انتظار</small></div>'+(requests||'<div class="faction-empty">درخواست تازه‌ای وجود ندارد.</div>')+'</section>':'')+'</article>';
       }).join('');
       const currentLabel=FACTION_GOVERNMENT_LABELS_UI[myGovernment]||'نامشخص';
-      return '<div class="faction-page"><section class="faction-intro"><div><small>اتحادهای سیاسی سناریو · ۱۹۳۴</small><h3>جناح‌های فعال</h3><p>اعضا، رهبران و قوانین ورود به هر جناح را مشاهده کنید. درخواست عضویت پس از بررسی شرایط برای رهبر جناح ارسال می‌شود.</p></div><div class="faction-current"><small>کشور شما</small><strong>'+escapeHtml(myCode)+'</strong><span>نوع حکومت: '+escapeHtml(currentLabel)+'</span></div></section>'+(myFaction?'<div class="faction-notice">کشور شما در حال حاضر عضو «'+escapeHtml(myFaction.name)+'» است.</div>':pending?'<div class="faction-notice">درخواست شما برای عضویت در یکی از جناح‌ها در انتظار بررسی است.</div>':'')+'<div class="faction-grid">'+(cards||'<div class="faction-empty">در حال حاضر جناحی برای نمایش وجود ندارد.</div>')+'</div></div>';
+      return '<div class="faction-page"><section class="faction-intro"><div><h3>فکشن‌های فعال</h3><p>اعضا، رهبران و قوانین ورود به هر فکشن را مشاهده کنید. درخواست عضویت پس از بررسی شرایط برای رهبر ارسال می‌شود.</p></div><div class="faction-current"><small>کشور شما</small><strong>'+escapeHtml(myCode)+'</strong><span>نوع حکومت: '+escapeHtml(currentLabel)+'</span></div></section>'+(myFaction?'<div class="faction-notice">کشور شما در حال حاضر عضو «'+escapeHtml(myFaction.name)+'» است.</div>':pending?'<div class="faction-notice">درخواست شما برای عضویت در یکی از فکشن‌ها در انتظار بررسی است.</div>':'')+'<div class="faction-grid">'+(cards||'<div class="faction-empty">در حال حاضر فکشن فعالی برای نمایش وجود ندارد.</div>')+'</div></div>';
     }
 
     function startRevolution(target){
