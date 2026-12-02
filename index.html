@@ -1502,6 +1502,24 @@
     @media(max-width:700px){.faction-grid{grid-template-columns:1fr}.faction-members{grid-template-columns:1fr}.faction-leader-featured>img{width:76px;height:52px;flex-basis:76px}.faction-leader-featured strong{font-size:17px}.faction-member-actions{align-items:stretch}.faction-member-actions .faction-status{text-align:right}}
 
     /* National focus tree */
+    .national-focus-tree{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+    .national-focus-branch{padding:15px 13px 10px}
+    .national-focus-branch h4{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 15px;padding:9px 8px;border-radius:10px;background:rgba(210,179,116,.08);border:1px solid rgba(210,179,116,.15);letter-spacing:.1px}
+    .national-focus-node{min-height:0;gap:7px;margin:0 0 22px;padding:0 0 12px;overflow:hidden;border-radius:13px;background:linear-gradient(155deg,#26394e,#142437);text-align:right;align-items:stretch}
+    .national-focus-node:not(:last-child):after{height:23px}
+    .national-focus-node .nf-art{display:block;width:100%;height:92px;object-fit:cover;background:#17283b;border-bottom:1px solid rgba(255,255,255,.09)}
+    .national-focus-node .nf-icon{position:absolute;top:70px;right:10px;width:32px;height:32px;border:2px solid #1c2d40;border-radius:9px;background:#d7b875;color:#19283a;font-size:16px}
+    .national-focus-node strong{display:block;padding:13px 11px 0;font-size:12px}
+    .national-focus-node .nf-desc{display:block;padding:0 11px;color:#aab9c9;font-size:10px;line-height:1.8;min-height:38px}
+    .national-focus-node .nf-reward{display:block;margin:2px 9px 0;padding:7px 8px;border-radius:8px;background:rgba(73,153,112,.14);border:1px solid rgba(100,190,135,.22);color:#9fe0b5;font-size:10px;line-height:1.7}
+    .national-focus-node .nf-status{display:block;padding:0 11px;color:#aebdd0;font-size:10px}
+    .national-focus-node.is-complete .nf-reward{background:rgba(73,153,112,.22);border-color:rgba(100,190,135,.4)}
+    .national-focus-node:disabled{opacity:.82}
+    .national-focus-node:disabled:not(.is-complete){filter:saturate(.7)}
+    .national-focus-node.is-ready{border-color:rgba(216,184,111,.65)}
+    .national-focus-node:hover:not(:disabled) .nf-art{filter:brightness(1.12)}
+    @media(max-width:620px){.national-focus-tree{grid-template-columns:1fr;gap:11px}.national-focus-branch{padding:11px}.national-focus-node{display:grid;grid-template-columns:100px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;column-gap:0;padding:0 0 9px;min-height:116px;margin-bottom:20px}.national-focus-node .nf-art{grid-column:1;grid-row:1/5;width:100%;height:100%;min-height:116px;border:0;border-left:1px solid rgba(255,255,255,.08)}.national-focus-node .nf-icon{top:8px;right:auto;left:8px}.national-focus-node strong{grid-column:2;padding:10px 10px 0}.national-focus-node .nf-desc{grid-column:2;padding:0 10px;min-height:0}.national-focus-node .nf-reward{grid-column:2;margin:4px 8px 0}.national-focus-node .nf-status{grid-column:2;padding:5px 10px 0}.national-focus-intro{align-items:flex-start}}
+
     .national-focus-intro{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px;border:1px solid rgba(212,175,96,.24);border-radius:18px;background:linear-gradient(125deg,rgba(33,49,68,.96),rgba(12,23,37,.98));margin:14px 0}
     .national-focus-intro strong{display:block;font-size:17px;color:#f4dfb0}.national-focus-intro p{margin:7px 0 0;color:#aab8c8;font-size:12px;line-height:1.9}
     .national-focus-progress{min-width:110px;text-align:center;padding:12px;border-radius:14px;background:rgba(5,12,22,.55);border:1px solid rgba(255,255,255,.08)}
@@ -3754,32 +3772,32 @@
       }
       if(managementSection==='national_focus'){
         const defs=[
-          {id:'institutions',branch:'نهادهای ملی',title:'سامان‌دهی نهادهای حکومتی',desc:'تقویت هماهنگی میان نهادهای اداری و افزایش توان تصمیم‌گیری دولت.',icon:'▤',cost:25,prereq:null},
-          {id:'civil_service',branch:'نهادهای ملی',title:'اصلاح نظام اداری',desc:'بهبود کارآمدی دستگاه‌های اجرایی و خدمات عمومی.',icon:'⚖',cost:35,prereq:'institutions'},
-          {id:'national_unity',branch:'نهادهای ملی',title:'همبستگی ملی',desc:'تقویت انسجام اجتماعی و افزایش اعتماد عمومی.',icon:'✦',cost:45,prereq:'civil_service'},
-          {id:'industry',branch:'اقتصاد و صنعت',title:'برنامه توسعه صنعتی',desc:'تدوین برنامه‌ای برای رشد ظرفیت تولید و زیرساخت‌های صنعتی.',icon:'⚙',cost:25,prereq:null},
-          {id:'infrastructure',branch:'اقتصاد و صنعت',title:'گسترش زیرساخت‌ها',desc:'سرمایه‌گذاری در شبکه‌های پشتیبان اقتصاد کشور.',icon:'⌁',cost:35,prereq:'industry'},
-          {id:'research',branch:'اقتصاد و صنعت',title:'پشتیبانی از پژوهش',desc:'تقویت نهادهای علمی و ظرفیت نوآوری کشور.',icon:'⌘',cost:45,prereq:'infrastructure'},
-          {id:'public_services',branch:'جامعه و رفاه',title:'بهبود خدمات عمومی',desc:'توجه بیشتر به نیازهای روزمره شهروندان و خدمات پایه.',icon:'✚',cost:25,prereq:null},
-          {id:'education',branch:'جامعه و رفاه',title:'گسترش آموزش',desc:'افزایش دسترسی به آموزش و تقویت سرمایه انسانی.',icon:'⌂',cost:35,prereq:'public_services'},
-          {id:'social_compact',branch:'جامعه و رفاه',title:'پیمان اجتماعی',desc:'تقویت همکاری اجتماعی و پایداری نهادهای مدنی.',icon:'◇',cost:45,prereq:'education'}
+          {id:'institutions',branch:'نهادهای ملی',title:'سامان‌دهی نهادهای حکومتی',desc:'هماهنگی بهتر نهادهای اداری و افزایش توان تصمیم‌گیری دولت.',art:'static/ui/focus/institutions.svg',icon:'▤',cost:25,prereq:null,reward:'+۸ قدرت سیاسی'},
+          {id:'civil_service',branch:'نهادهای ملی',title:'اصلاح نظام اداری',desc:'بهبود کارآمدی دستگاه‌های اجرایی و خدمات عمومی.',art:'static/ui/focus/civil-service.svg',icon:'✓',cost:35,prereq:'institutions',reward:'+۱۲٬۰۰۰ دلار'},
+          {id:'national_unity',branch:'نهادهای ملی',title:'همبستگی ملی',desc:'تقویت انسجام اجتماعی و افزایش اعتماد عمومی.',art:'static/ui/focus/national-unity.svg',icon:'✦',cost:45,prereq:'civil_service',reward:'+۵٪ رضایت عمومی'},
+          {id:'industry',branch:'اقتصاد و صنعت',title:'برنامه توسعه صنعتی',desc:'تدوین برنامه‌ای برای رشد ظرفیت تولید کشور.',art:'static/ui/focus/industry.svg',icon:'⚙',cost:25,prereq:null,reward:'+۱۰٬۰۰۰ دلار'},
+          {id:'infrastructure',branch:'اقتصاد و صنعت',title:'گسترش زیرساخت‌ها',desc:'سرمایه‌گذاری در زیرساخت‌های پشتیبان اقتصاد.',art:'static/ui/focus/infrastructure.svg',icon:'⌁',cost:35,prereq:'industry',reward:'+۲٬۵۰۰ غذا'},
+          {id:'research',branch:'اقتصاد و صنعت',title:'پشتیبانی از پژوهش',desc:'تقویت نهادهای علمی و ظرفیت نوآوری کشور.',art:'static/ui/focus/research.svg',icon:'⌘',cost:45,prereq:'infrastructure',reward:'+۱۲ قدرت سیاسی'},
+          {id:'public_services',branch:'جامعه و رفاه',title:'بهبود خدمات عمومی',desc:'توجه بیشتر به نیازهای روزمره شهروندان.',art:'static/ui/focus/public-services.svg',icon:'✚',cost:25,prereq:null,reward:'+۴٪ رضایت عمومی'},
+          {id:'education',branch:'جامعه و رفاه',title:'گسترش آموزش',desc:'افزایش دسترسی به آموزش و تقویت سرمایه انسانی.',art:'static/ui/focus/education.svg',icon:'⌂',cost:35,prereq:'public_services',reward:'+۶ قدرت سیاسی و +۵٬۰۰۰ دلار'},
+          {id:'social_compact',branch:'جامعه و رفاه',title:'پیمان اجتماعی',desc:'تقویت همکاری اجتماعی و پایداری نهادهای مدنی.',art:'static/ui/focus/social-compact.svg',icon:'◇',cost:45,prereq:'education',reward:'+۶٪ رضایت عمومی'}
         ];
         const nf=r.national_focus||{completed:[],active:null},done=Array.isArray(nf.completed)?nf.completed:[],active=nf.active||null;
         const branches=['نهادهای ملی','اقتصاد و صنعت','جامعه و رفاه'];
         const completedCount=done.length;
         const activeDef=active?defs.find(x=>x.id===active.id):null;
-        const activeMarkup=activeDef?'<div class="national-focus-active"><strong>در حال پیگیری: '+activeDef.title+'</strong><p>این تصمیم در حال اجراست. پس از پایان زمان آن، دستاوردش به‌صورت خودکار ثبت می‌شود.</p></div>':'';
+        const activeMarkup=activeDef?'<div class="national-focus-active"><strong>در حال پیگیری: '+activeDef.title+'</strong><p>پاداش این تصمیم پس از پایان زمان اجرا به کشور اضافه می‌شود: '+activeDef.reward+'.</p></div>':'';
         const tree=branches.map(branch=>{
           const nodes=defs.filter(x=>x.branch===branch).map(x=>{
             const isDone=done.includes(x.id),isActive=active?.id===x.id,unlocked=!x.prereq||done.includes(x.prereq),canStart=unlocked&&!isDone&&!active;
             const cls=isDone?'is-complete':isActive?'is-active':canStart?'is-ready':'';
-            const status=isDone?'تکمیل‌شده':isActive?'در حال اجرا':!unlocked?'قفل · پیش‌نیاز لازم':'هزینه: '+x.cost+' قدرت سیاسی';
-            return '<button type="button" class="national-focus-node '+cls+'" '+(canStart?'':'disabled')+' onclick="startNationalFocus(\''+x.id+'\')"><span class="nf-icon">'+(isDone?'✓':x.icon)+'</span><strong>'+x.title+'</strong><small>'+x.desc+'</small><small>'+status+'</small></button>';
+            const status=isDone?'✓ تکمیل‌شده':isActive?'◷ در حال اجرا':!unlocked?'قفل · پیش‌نیاز لازم':'هزینه آغاز: '+x.cost+' قدرت سیاسی';
+            return '<button type="button" class="national-focus-node '+cls+'" '+(canStart?'':'disabled')+' onclick="startNationalFocus(\''+x.id+'\')"><img class="nf-art" src="'+x.art+'" alt="'+x.title+'" loading="lazy"><span class="nf-icon">'+(isDone?'✓':x.icon)+'</span><strong>'+x.title+'</strong><small class="nf-desc">'+x.desc+'</small><small class="nf-reward">سود پس از تکمیل: '+x.reward+'</small><small class="nf-status">'+status+'</small></button>';
           }).join('');
           return '<section class="national-focus-branch"><h4>'+branch+'</h4>'+nodes+'</section>';
         }).join('');
         body=back+sectionTitle('راهبرد کشور','روحیه ملی')+
-          '<div class="national-focus-intro"><div><strong>درخت تصمیمات ملی</strong><p>با انتخاب یک مسیر، اولویت‌های کشور را مشخص کنید. هر شاخه پیش‌نیازهای خودش را دارد و فقط یک تصمیم می‌تواند هم‌زمان در حال اجرا باشد.</p></div><div class="national-focus-progress"><b>'+completedCount+'/9</b><span>تصمیم تکمیل‌شده</span></div></div>'+
+          '<div class="national-focus-intro"><div><strong>درخت تصمیمات ملی</strong><p>هر فوکوس یک هدف مشخص، زمان اجرا و پاداش مستقل دارد. با تکمیل پیش‌نیازها مسیرهای بعدی باز می‌شوند.</p></div><div class="national-focus-progress"><b>'+completedCount+'/9</b><span>تصمیم تکمیل‌شده</span></div></div>'+
           activeMarkup+'<div class="national-focus-legend"><span><i class="national-focus-dot done"></i> تکمیل‌شده</span><span><i class="national-focus-dot active"></i> در حال اجرا</span><span><i class="national-focus-dot ready"></i> آماده انتخاب</span><span><i class="national-focus-dot"></i> قفل‌شده</span></div>'+
           '<div class="national-focus-tree">'+tree+'</div>';
         heading='روحیه ملی';
