@@ -1807,6 +1807,73 @@ def intelligence_action(uid, player, action, body, test_players=None):
     return None
 
 
+
+NATIONAL_FOCUS_DEFS = {
+    "institutions": {"prereq": None, "cost": 25, "hours": 6, "reward": {"power": 8}},
+    "civil_service": {"prereq": "institutions", "cost": 35, "hours": 6, "reward": {"money": 12000}},
+    "national_unity": {"prereq": "civil_service", "cost": 45, "hours": 8, "reward": {"satisfaction": 5}},
+    "industry": {"prereq": None, "cost": 25, "hours": 6, "reward": {"money": 10000}},
+    "infrastructure": {"prereq": "industry", "cost": 35, "hours": 6, "reward": {"food": 2500}},
+    "research": {"prereq": "infrastructure", "cost": 45, "hours": 8, "reward": {"power": 12}},
+    "public_services": {"prereq": None, "cost": 25, "hours": 6, "reward": {"satisfaction": 4}},
+    "education": {"prereq": "public_services", "cost": 35, "hours": 6, "reward": {"power": 6, "money": 5000}},
+    "social_compact": {"prereq": "education", "cost": 45, "hours": 8, "reward": {"satisfaction": 6}},
+}
+
+
+def advance_national_focus(player):
+    if not player or not player.get("c"):
+        return False
+    state = player.setdefault("national_focus", {"completed": [], "active": None})
+    if not isinstance(state, dict):
+        state = {"completed": [], "active": None}
+        player["national_focus"] = state
+    active = state.get("active")
+    if not isinstance(active, dict):
+        return False
+    focus_id = str(active.get("id") or "")
+    definition = NATIONAL_FOCUS_DEFS.get(focus_id)
+    if not definition:
+        state["active"] = None
+        return True
+    started = safe_int(active.get("started_at"))
+    if not started or time.time() - started < definition["hours"] * 3600:
+        return False
+    completed = state.setdefault("completed", [])
+    if focus_id not in completed:
+        completed.append(focus_id)
+        for key, amount in definition["reward"].items():
+            if key == "satisfaction":
+                player[key] = max(0, min(100, safe_float(player.get(key)) + amount))
+            else:
+                player[key] = safe_int(player.get(key)) + amount
+    state["active"] = None
+    state["last_completed"] = focus_id
+    return True
+
+
+def national_focus_action(player, body):
+    advance_national_focus(player)
+    state = player.setdefault("national_focus", {"completed": [], "active": None})
+    if state.get("active"):
+        return "در حال حاضر یک تصمیم ملی در حال اجراست."
+    focus_id = str(body.get("focus_id") or "")
+    definition = NATIONAL_FOCUS_DEFS.get(focus_id)
+    if not definition:
+        return "تصمیم ملی انتخاب‌شده معتبر نیست."
+    completed = state.setdefault("completed", [])
+    if focus_id in completed:
+        return "این تصمیم قبلاً تکمیل شده است."
+    prereq = definition.get("prereq")
+    if prereq and prereq not in completed:
+        return "ابتدا باید پیش‌نیاز این تصمیم را تکمیل کنید."
+    if safe_int(player.get("power")) < definition["cost"]:
+        return "قدرت سیاسی کافی برای آغاز این تصمیم ندارید."
+    player["power"] = safe_int(player.get("power")) - definition["cost"]
+    state["active"] = {"id": focus_id, "started_at": int(time.time())}
+    return None
+
+
 def get_api_state(uid, player, season, membership_info=None):
     faction_system = load_faction_system()
     faction_membership = {str(code).upper(): faction_id for faction_id, group in faction_system.get('factions', {}).items() for code in group.get('member_codes', [])}
@@ -1815,6 +1882,9 @@ def get_api_state(uid, player, season, membership_info=None):
     for owner_uid, owner_player in players:
         if owner_player and refresh_intelligence(owner_uid, owner_player):
             pset(owner_uid, owner_player)
+    player = pget(uid) or player
+    if player and advance_national_focus(player):
+        pset(uid, player)
     player = pget(uid) or player
     active_countries = []
     taken_codes = []
@@ -2059,6 +2129,16 @@ async def api_handler(request):
                 error = "سازمان اطلاعاتی پس از آغاز رسمی سیزن قابل استفاده است."
             else:
                 error = intelligence_action(uid, player, action, body)
+                if error is None:
+                    pset(uid, player)
+
+        elif action == "national_focus":
+            if not player or not player.get("c"):
+                error = "ابتدا باید یک کشور انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            else:
+                error = national_focus_action(player, body)
                 if error is None:
                     pset(uid, player)
 

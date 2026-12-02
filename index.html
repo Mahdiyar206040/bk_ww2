@@ -1500,6 +1500,30 @@
     .faction-rule-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.faction-rule-options label{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid rgba(148,163,184,.17);border-radius:8px;background:rgba(255,255,255,.025);font-size:10px;color:#dbe4f0;cursor:pointer}.faction-rule-options input{accent-color:#d6a84b;width:15px;height:15px;margin:0}.faction-rule-editor>.btn{width:100%;margin-top:5px}
     .faction-member-actions{display:flex;align-items:center;gap:8px;margin-top:10px}.faction-member-actions .faction-status{flex:1;margin:0}.faction-leave,.faction-kick{white-space:nowrap;min-height:30px;padding:5px 9px;font-size:9px}.faction-member{flex-wrap:wrap}.faction-member>span{flex:1 1 90px}
     @media(max-width:700px){.faction-grid{grid-template-columns:1fr}.faction-members{grid-template-columns:1fr}.faction-leader-featured>img{width:76px;height:52px;flex-basis:76px}.faction-leader-featured strong{font-size:17px}.faction-member-actions{align-items:stretch}.faction-member-actions .faction-status{text-align:right}}
+
+    /* National focus tree */
+    .national-focus-intro{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px;border:1px solid rgba(212,175,96,.24);border-radius:18px;background:linear-gradient(125deg,rgba(33,49,68,.96),rgba(12,23,37,.98));margin:14px 0}
+    .national-focus-intro strong{display:block;font-size:17px;color:#f4dfb0}.national-focus-intro p{margin:7px 0 0;color:#aab8c8;font-size:12px;line-height:1.9}
+    .national-focus-progress{min-width:110px;text-align:center;padding:12px;border-radius:14px;background:rgba(5,12,22,.55);border:1px solid rgba(255,255,255,.08)}
+    .national-focus-progress b{display:block;font-size:23px;color:#e8c77d}.national-focus-progress span{font-size:10px;color:#9eafc2}
+    .national-focus-active{margin:12px 0;padding:14px 16px;border:1px solid rgba(83,177,204,.35);border-radius:14px;background:rgba(26,91,112,.16)}
+    .national-focus-active strong{color:#8ed8eb}.national-focus-active p{margin:5px 0 0;color:#b9c9d6;font-size:12px}
+    .national-focus-tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;margin-top:16px}
+    .national-focus-branch{position:relative;padding:14px 12px 16px;border:1px solid rgba(255,255,255,.08);border-radius:17px;background:linear-gradient(180deg,rgba(24,38,55,.9),rgba(10,20,33,.94));min-width:0}
+    .national-focus-branch h4{margin:0 0 12px;text-align:center;font-size:13px;color:#d9c18c}
+    .national-focus-node{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:7px;min-height:132px;margin:0 0 22px;padding:12px 9px;border-radius:12px;border:1px solid rgba(167,181,198,.22);background:linear-gradient(145deg,#26394d,#172638);color:#e7edf4;text-align:center;cursor:pointer;transition:.18s}
+    .national-focus-node:not(:last-child):after{content:"";position:absolute;top:100%;left:50%;height:23px;border-left:2px solid rgba(197,166,105,.55)}
+    .national-focus-node:hover:not(:disabled){border-color:#d6b66e;transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+    .national-focus-node:disabled{cursor:default;opacity:.62}
+    .national-focus-node .nf-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:rgba(218,184,111,.13);color:#e6c77e;font-size:19px}
+    .national-focus-node strong{font-size:12px;line-height:1.6}.national-focus-node small{font-size:10px;line-height:1.6;color:#9fb0c2}
+    .national-focus-node.is-complete{border-color:rgba(88,183,130,.65);background:linear-gradient(145deg,rgba(33,91,70,.85),rgba(20,54,49,.95))}
+    .national-focus-node.is-active{border-color:#67c7df;box-shadow:0 0 0 2px rgba(103,199,223,.12)}
+    .national-focus-node.is-ready{border-color:rgba(216,184,111,.6)}
+    .national-focus-legend{display:flex;flex-wrap:wrap;gap:12px;color:#9eafc2;font-size:10px;margin:8px 2px}
+    .national-focus-legend span{display:flex;align-items:center;gap:5px}.national-focus-dot{width:8px;height:8px;border-radius:50%;background:#526274}.national-focus-dot.done{background:#58b782}.national-focus-dot.ready{background:#d8b86f}.national-focus-dot.active{background:#67c7df}
+    @media(max-width:620px){.national-focus-tree{grid-template-columns:1fr;gap:10px}.national-focus-branch{padding:12px}.national-focus-node{min-height:100px;margin-bottom:20px}.national-focus-intro{align-items:flex-start}.national-focus-progress{min-width:84px;padding:10px}.national-focus-progress b{font-size:19px}}
+
 </style>
 </head>
 <body>
@@ -3552,6 +3576,12 @@
       return '<div class="faction-page"><section class="faction-intro"><div><h3>فکشن‌های فعال</h3><p>اعضا، رهبران و قوانین ورود به هر فکشن را مشاهده کنید. درخواست عضویت پس از بررسی شرایط برای رهبر ارسال می‌شود.</p></div><div class="faction-current"><small>کشور شما</small><strong>'+escapeHtml(myCode)+'</strong><span>نوع حکومت: '+escapeHtml(currentLabel)+'</span></div></section>'+(myFaction?'<div class="faction-notice">کشور شما در حال حاضر عضو «'+escapeHtml(myFaction.name)+'» است.</div>':pending?'<div class="faction-notice">درخواست شما برای عضویت در یکی از فکشن‌ها در انتظار بررسی است.</div>':'')+'<div class="faction-grid">'+(cards||'<div class="faction-empty">در حال حاضر فکشن فعالی برای نمایش وجود ندارد.</div>')+'</div></div>';
     }
 
+    function startNationalFocus(id){
+      if(!/^[a-z_]+$/.test(String(id)))return;
+      if(!confirm('این تصمیم ملی را آغاز می‌کنید؟ برای شروع، قدرت سیاسی کسر می‌شود.'))return;
+      gameAction('national_focus',{focus_id:id});
+    }
+
     function startRevolution(target){
       if(!['communism','fascism','democracy'].includes(target))return;
       if(!confirm('این تصمیم برگشت‌ناپذیر است و هر کشور فقط یک‌بار می‌تواند انقلاب کند. آیا از آغاز انقلاب مطمئن هستید؟'))return;
@@ -3633,6 +3663,7 @@
 
       const internalMenu='<div class="management-feature-grid">'+
         menuCard('revolution','انقلاب و تغییر نظام حاکم','تغییر حزب حاکم، ساختار سیاسی، رهبر و پرچم کشور','static/ui/power.svg')+
+        menuCard('national_focus','روحیه ملی','درخت تصمیمات ملی، مسیرهای توسعه و دستاوردهای کشور','static/ui/focus.svg')+
         '</div>';
       if(managementSection==='intelligence'){
         const agency=INTELLIGENCE_AGENCIES[r.c]||['سازمان اطلاعات ملی','','این نهاد مسئول گردآوری و تحلیل اطلاعات مرتبط با امنیت ملی کشور است.'];
@@ -3720,6 +3751,38 @@
         body=back+sectionTitle('سیاست داخلی','تصمیمات داخلی')+managementHero('تصمیمات داخلی','سیاست و ساختار حکومت','تصمیم‌های سیاسی، اصلاحات حکومتی و مسیر تغییر ساختار قدرت کشور در این بخش مدیریت می‌شود.','https://commons.wikimedia.org/wiki/Special:FilePath/Reichstag_session_1932.jpg?width=1600','نشست پارلمان در دهه ۱۹۳۰')+
           '<div class="management-empty"><strong>تصمیمات داخلی کشور</strong><span>در این بخش، تصمیم‌های مهم سیاسی و ساختاری کشور ثبت می‌شوند. در حال حاضر فقط سامانه انقلاب و تغییر نظام حاکم فعال است.</span></div>'+internalMenu;
         heading='تصمیمات داخلی';
+      }
+      if(managementSection==='national_focus'){
+        const defs=[
+          {id:'institutions',branch:'نهادهای ملی',title:'سامان‌دهی نهادهای حکومتی',desc:'تقویت هماهنگی میان نهادهای اداری و افزایش توان تصمیم‌گیری دولت.',icon:'▤',cost:25,prereq:null},
+          {id:'civil_service',branch:'نهادهای ملی',title:'اصلاح نظام اداری',desc:'بهبود کارآمدی دستگاه‌های اجرایی و خدمات عمومی.',icon:'⚖',cost:35,prereq:'institutions'},
+          {id:'national_unity',branch:'نهادهای ملی',title:'همبستگی ملی',desc:'تقویت انسجام اجتماعی و افزایش اعتماد عمومی.',icon:'✦',cost:45,prereq:'civil_service'},
+          {id:'industry',branch:'اقتصاد و صنعت',title:'برنامه توسعه صنعتی',desc:'تدوین برنامه‌ای برای رشد ظرفیت تولید و زیرساخت‌های صنعتی.',icon:'⚙',cost:25,prereq:null},
+          {id:'infrastructure',branch:'اقتصاد و صنعت',title:'گسترش زیرساخت‌ها',desc:'سرمایه‌گذاری در شبکه‌های پشتیبان اقتصاد کشور.',icon:'⌁',cost:35,prereq:'industry'},
+          {id:'research',branch:'اقتصاد و صنعت',title:'پشتیبانی از پژوهش',desc:'تقویت نهادهای علمی و ظرفیت نوآوری کشور.',icon:'⌘',cost:45,prereq:'infrastructure'},
+          {id:'public_services',branch:'جامعه و رفاه',title:'بهبود خدمات عمومی',desc:'توجه بیشتر به نیازهای روزمره شهروندان و خدمات پایه.',icon:'✚',cost:25,prereq:null},
+          {id:'education',branch:'جامعه و رفاه',title:'گسترش آموزش',desc:'افزایش دسترسی به آموزش و تقویت سرمایه انسانی.',icon:'⌂',cost:35,prereq:'public_services'},
+          {id:'social_compact',branch:'جامعه و رفاه',title:'پیمان اجتماعی',desc:'تقویت همکاری اجتماعی و پایداری نهادهای مدنی.',icon:'◇',cost:45,prereq:'education'}
+        ];
+        const nf=r.national_focus||{completed:[],active:null},done=Array.isArray(nf.completed)?nf.completed:[],active=nf.active||null;
+        const branches=['نهادهای ملی','اقتصاد و صنعت','جامعه و رفاه'];
+        const completedCount=done.length;
+        const activeDef=active?defs.find(x=>x.id===active.id):null;
+        const activeMarkup=activeDef?'<div class="national-focus-active"><strong>در حال پیگیری: '+activeDef.title+'</strong><p>این تصمیم در حال اجراست. پس از پایان زمان آن، دستاوردش به‌صورت خودکار ثبت می‌شود.</p></div>':'';
+        const tree=branches.map(branch=>{
+          const nodes=defs.filter(x=>x.branch===branch).map(x=>{
+            const isDone=done.includes(x.id),isActive=active?.id===x.id,unlocked=!x.prereq||done.includes(x.prereq),canStart=unlocked&&!isDone&&!active;
+            const cls=isDone?'is-complete':isActive?'is-active':canStart?'is-ready':'';
+            const status=isDone?'تکمیل‌شده':isActive?'در حال اجرا':!unlocked?'قفل · پیش‌نیاز لازم':'هزینه: '+x.cost+' قدرت سیاسی';
+            return '<button type="button" class="national-focus-node '+cls+'" '+(canStart?'':'disabled')+' onclick="startNationalFocus(\''+x.id+'\')"><span class="nf-icon">'+(isDone?'✓':x.icon)+'</span><strong>'+x.title+'</strong><small>'+x.desc+'</small><small>'+status+'</small></button>';
+          }).join('');
+          return '<section class="national-focus-branch"><h4>'+branch+'</h4>'+nodes+'</section>';
+        }).join('');
+        body=back+sectionTitle('راهبرد کشور','روحیه ملی')+
+          '<div class="national-focus-intro"><div><strong>درخت تصمیمات ملی</strong><p>با انتخاب یک مسیر، اولویت‌های کشور را مشخص کنید. هر شاخه پیش‌نیازهای خودش را دارد و فقط یک تصمیم می‌تواند هم‌زمان در حال اجرا باشد.</p></div><div class="national-focus-progress"><b>'+completedCount+'/9</b><span>تصمیم تکمیل‌شده</span></div></div>'+
+          activeMarkup+'<div class="national-focus-legend"><span><i class="national-focus-dot done"></i> تکمیل‌شده</span><span><i class="national-focus-dot active"></i> در حال اجرا</span><span><i class="national-focus-dot ready"></i> آماده انتخاب</span><span><i class="national-focus-dot"></i> قفل‌شده</span></div>'+
+          '<div class="national-focus-tree">'+tree+'</div>';
+        heading='روحیه ملی';
       }
       if(managementSection==='revolution'){
         const country=COUNTRIES[r.c]||{},current=String(country.government_type||getRegimeCategory(country).key).toLowerCase();
