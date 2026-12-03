@@ -1542,7 +1542,15 @@
     .national-focus-legend span{display:flex;align-items:center;gap:5px}.national-focus-dot{width:8px;height:8px;border-radius:50%;background:#526274}.national-focus-dot.done{background:#58b782}.national-focus-dot.ready{background:#d8b86f}.national-focus-dot.active{background:#67c7df}
     @media(max-width:620px){.national-focus-tree{grid-template-columns:1fr;gap:10px}.national-focus-branch{padding:12px}.national-focus-node{min-height:100px;margin-bottom:20px}.national-focus-intro{align-items:flex-start}.national-focus-progress{min-width:84px;padding:10px}.national-focus-progress b{font-size:19px}}
 
-</style>
+
+    .military-home-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:15px;border:1px solid rgba(215,168,75,.3);border-radius:14px;background:linear-gradient(125deg,rgba(37,53,75,.96),rgba(12,22,37,.98));box-shadow:0 10px 24px rgba(0,0,0,.18)}
+    .military-home-entry>div{display:flex;min-width:0;flex-direction:column;gap:3px}.military-entry-kicker{font-size:9px;color:#d9b66f;letter-spacing:.3px}.military-home-entry strong{font-size:17px;color:#fff}.military-home-entry small{font-size:10px;color:#aab8ca;line-height:1.6}.military-home-entry .btn{flex:0 0 auto;white-space:nowrap;font-size:11px}
+    .military-store{display:flex;flex-direction:column;gap:12px}.military-store-head{padding:16px;border:1px solid rgba(215,168,75,.28);border-radius:14px;background:linear-gradient(125deg,#1b2b42,#0c1728)}.military-store-head strong{display:block;color:#f5d58d;font-size:18px}.military-store-head small{display:block;color:#aab8ca;font-size:10px;margin-top:4px;line-height:1.8}.military-summary{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.military-summary span{padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.06);color:#dce6f3;font-size:10px}
+    .military-category-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.military-category-tabs button{border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:10px 5px;background:#101d30;color:#cbd5e1;font:inherit;font-size:11px;cursor:pointer}.military-category-tabs button.active{border-color:#d6ad5b;background:rgba(215,168,75,.12);color:#f5d58d}
+    .military-items-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.military-item-card{overflow:hidden;min-width:0;border:1px solid rgba(148,163,184,.17);border-radius:12px;background:linear-gradient(160deg,#142238,#0c1625)}.military-item-art{height:116px;display:grid;place-items:center;padding:8px;background:linear-gradient(145deg,#24364d,#111d2e);border-bottom:1px solid rgba(148,163,184,.12)}.military-item-art img{width:100%;height:100%;object-fit:contain}.military-item-copy{padding:10px}.military-item-copy strong{display:block;color:#f1f5f9;font-size:12px;line-height:1.7;min-height:40px}.military-item-meta{display:flex;flex-direction:column;gap:4px;margin:7px 0;color:#aebdd0;font-size:9px}.military-item-price{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:7px 0;border-top:1px solid rgba(148,163,184,.12);color:#e8c879;font-size:10px}.military-item-owned{font-size:9px;color:#8fb6a3}.military-buy-row{display:flex;gap:6px;margin-top:8px}.military-buy-row input{width:62px;min-width:0;border:1px solid rgba(148,163,184,.25);border-radius:8px;background:#091321;color:#fff;padding:7px;text-align:center;font:inherit;font-size:11px}.military-buy-row button{flex:1;padding:7px 4px;font-size:10px}.military-back{align-self:flex-start}
+    @media(max-width:520px){.military-items-grid{grid-template-columns:1fr}.military-item-card{display:grid;grid-template-columns:112px minmax(0,1fr)}.military-item-art{height:100%;min-height:150px;border-bottom:0;border-left:1px solid rgba(148,163,184,.12)}.military-item-copy strong{min-height:0}.military-home-entry{align-items:flex-start;flex-direction:column}.military-home-entry .btn{width:100%}}
+
+  </style>
 </head>
 <body>
 
@@ -3266,10 +3274,13 @@
       bg_music: 'https://archive.org/download/the-planets_202501/01%20-%20I.%20Mars%2C%20the%20Bringer%20of%20War.mp3',
       active_countries: [],
       economy_buildings: {},
+      military_catalog: {},
       diplomacy: {incoming:[],outgoing:[],relations:[],pacts_incoming:[],pacts_outgoing:[],money_incoming:[],money_outgoing:[],war_open:false}
     };
 
     let liveTab = 'home';
+    let militaryPageOpen = false;
+    let militaryCategory = 'land';
     let managementSection = 'overview';
     let intelligencePage = 'overview';
     let intelTargetSelections = { influence: '', sources: '' };
@@ -3543,6 +3554,7 @@
     function setLiveTab(tab) {
       if (!S || S.season !== 'live') return;
       liveTab = tab;
+      militaryPageOpen = false;
       if (tab === 'manage') managementSection = 'overview';
       renderLiveTab(tab);
     }
@@ -3908,10 +3920,10 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
-        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else showWaitingRoom();
+        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(militaryPageOpen)renderMilitaryView();else showWaitingRoom();
         return true;
       } catch(e) {showToast('ارتباط با سرور برقرار نشد.');return false;}
     }
@@ -4026,6 +4038,43 @@
     function clearStatementImage(){
       const input=document.getElementById('statement-image'),wrap=document.getElementById('statement-preview'),img=document.getElementById('statement-preview-img');
       if(input)input.value='';if(img){if(img.src.startsWith('blob:'))URL.revokeObjectURL(img.src);img.removeAttribute('src');}if(wrap)wrap.style.display='none';
+    }
+
+    function openMilitaryView(){
+      if(!S||!S.p||!S.p.c){showToast('ابتدا باید یک کشور داشته باشید.');return;}
+      if(S.season!=='live'){showToast('نیروی نظامی پس از آغاز رسمی سیزن فعال می‌شود.');return;}
+      militaryPageOpen=true;
+      militaryCategory='land';
+      renderMilitaryView();
+    }
+    function renderMilitaryView(){
+      const title=document.getElementById('season-screen-title'),message=document.getElementById('season-screen-message'),dossier=document.getElementById('player-command-dossier');
+      if(title)title.textContent='نیروی نظامی';
+      if(message)message.textContent='سامانه خرید و ثبت یگان‌ها و تجهیزات پشتیبانی کشور در فضای تاریخی دههٔ ۱۹۳۰.';
+      if(!dossier)return;
+      const catalog=S.military_catalog||{};
+      const inventory=S.p?.military_inventory||{};
+      const categories={land:'نیروی زمینی',air:'نیروی هوایی',sea:'نیروی دریایی'};
+      const items=Object.entries(catalog).filter(([id,item])=>item.category===militaryCategory);
+      const totalItems=Object.values(inventory).reduce((sum,value)=>sum+(Number(value)||0),0);
+      const cards=items.map(([id,item])=>{
+        const owned=Number(inventory[id])||0;
+        const safeId=escapeHtml(id);
+        return '<article class="military-item-card"><div class="military-item-art"><img src="'+escapeHtml(item.image||'static/military/engineering.svg')+'" alt="'+escapeHtml(item.name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'static/military/engineering.svg\'"></div><div class="military-item-copy"><strong>'+escapeHtml(item.name)+'</strong><div class="military-item-meta"><span>کشور سازنده: '+escapeHtml(item.manufacturer)+'</span><span>سال: '+escapeHtml(item.year)+'</span><span>'+escapeHtml(item.unit_label||'هر واحد')+'</span></div><div class="military-item-price"><b>'+new Intl.NumberFormat("fa-IR").format(Number(item.price)||0)+' دلار</b><span class="military-item-owned">موجودی: '+new Intl.NumberFormat("fa-IR").format(owned)+'</span></div><div class="military-buy-row"><input id="military-qty-'+safeId+'" type="number" min="1" max="50" value="1" inputmode="numeric" aria-label="تعداد خرید"><button class="btn btn-gold" onclick="purchaseMilitaryItem(\''+safeId+'\')">خرید</button></div></div></article>';
+      }).join('');
+      const p=S.p||{};
+      dossier.innerHTML='<div class="military-store"><button class="management-back military-back" onclick="closeMilitaryView()">بازگشت به خانه</button><section class="military-store-head"><strong>نیروی نظامی · '+escapeHtml(categories[militaryCategory])+'</strong><small>اقلام این بخش به‌صورت آماری در موجودی کشور ثبت می‌شوند. تصاویر، بازسازی گرافیکی محلی با حال‌وهوای تاریخی هستند.</small><div class="military-summary"><span>خزانه: '+new Intl.NumberFormat("fa-IR").format(Number(p.money)||0)+' دلار</span><span>پیاده‌نظام: '+new Intl.NumberFormat("fa-IR").format(Number(p.infantry)||0)+' نفر</span><span>اقلام خریداری‌شده: '+new Intl.NumberFormat("fa-IR").format(totalItems)+'</span></div></section><div class="military-category-tabs">'+Object.entries(categories).map(([key,label])=>'<button class="'+(key===militaryCategory?'active':'')+'" onclick="selectMilitaryCategory(\''+key+'\')">'+label+'</button>').join('')+'</div><div class="military-items-grid">'+(cards||'<div class="management-note">در این بخش هنوز موردی ثبت نشده است.</div>')+'</div></div>';
+    }
+    function selectMilitaryCategory(category){
+      if(!['land','air','sea'].includes(category))return;
+      militaryCategory=category;
+      renderMilitaryView();
+    }
+    function closeMilitaryView(){militaryPageOpen=false;showWaitingRoom();}
+    function purchaseMilitaryItem(itemId){
+      const input=document.getElementById('military-qty-'+itemId);
+      const amount=Math.max(1,Math.min(50,Math.floor(Number(input?.value)||1)));
+      gameAction('military_purchase',{item_id:itemId,amount});
     }
 
     function renderLiveTab(tab) {
@@ -4288,6 +4337,7 @@
               <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/food.svg" alt=""> ذخیره غذا</span><strong>${fmt(resources.food)} واحد</strong></div>
             </div>
           </section>
+          <section class="military-home-entry"><div><span class="military-entry-kicker">فرماندهی و تدارکات · ۱۹۳۴</span><strong>نیروی نظامی</strong><small>خرید و ثبت یگان‌ها و تجهیزات پشتیبانی در موجودی کشور</small></div><button class="btn btn-gold" onclick="openMilitaryView()">ورود به نیروی نظامی</button></section>
           ${renderPoliticalSupport(c)}
           <section class="intel-home-security"><div><small>شاخص ضد اطلاعات کشور</small><strong>${new Intl.NumberFormat('fa-IR').format(Math.max(0,Math.min(100,Number(S.p.intelligence?.security_index)||0)))} / ۱۰۰</strong><i><b style="width:${Math.max(0,Math.min(100,Number(S.p.intelligence?.security_index)||0))}%"></b></i></div><button class="management-back" onclick="setLiveTab('manage');setManagementSection('intelligence')">سازمان اطلاعات</button></section>
           ${renderHomeAnnouncements()}

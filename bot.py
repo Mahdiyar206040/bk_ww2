@@ -664,6 +664,39 @@ def starting_resources(code):
     }
 
 
+MILITARY_CATALOG = {
+    # Non-combat historical logistics and public-service units for the 1934-era setting.
+    "infantry_unit": {"name": "گردان پیاده‌نظام", "category": "land", "price": 2500, "manufacturer": "نیروی بومی کشور", "year": "۱۹۳۴", "unit_label": "هر واحد: ۱٬۰۰۰ نفر", "image": "static/military/infantry.svg", "people": 1000},
+    "engineering_corps": {"name": "واحد مهندسی و راه‌سازی", "category": "land", "price": 1800, "manufacturer": "نیروی بومی کشور", "year": "۱۹۳۴", "unit_label": "هر واحد", "image": "static/military/engineering.svg"},
+    "opel_blitz_logistics": {"name": "کامیون تدارکاتی Opel Blitz", "category": "land", "price": 3800, "manufacturer": "آلمان", "year": "۱۹۳۷", "unit_label": "هر دستگاه", "image": "static/military/truck.svg"},
+    "ju52_transport": {"name": "هواپیمای ترابری Junkers Ju 52", "category": "air", "price": 14000, "manufacturer": "آلمان", "year": "۱۹۳۲", "unit_label": "هر فروند", "image": "static/military/transport-plane.svg"},
+    "dc3_transport": {"name": "هواپیمای ترابری Douglas DC-3", "category": "air", "price": 16000, "manufacturer": "ایالات متحده", "year": "۱۹۳۵", "unit_label": "هر فروند", "image": "static/military/transport-plane-us.svg"},
+    "coastal_cargo": {"name": "کشتی باری ساحلی", "category": "sea", "price": 18000, "manufacturer": "بریتانیا", "year": "دههٔ ۱۹۳۰", "unit_label": "هر فروند", "image": "static/military/cargo-ship.svg"},
+    "rescue_flotilla": {"name": "واحد امداد و نجات دریایی", "category": "sea", "price": 11000, "manufacturer": "بریتانیا", "year": "دههٔ ۱۹۳۰", "unit_label": "هر واحد", "image": "static/military/rescue-ship.svg"},
+}
+
+
+def military_purchase(player, body):
+    item_id = str(body.get("item_id") or "").strip()
+    amount = safe_int(body.get("amount", 1))
+    item = MILITARY_CATALOG.get(item_id)
+    if not item or not 1 <= amount <= 50:
+        return "مورد یا تعداد انتخاب‌شده معتبر نیست."
+    total_cost = safe_int(item.get("price")) * amount
+    if safe_int(player.get("money")) < total_cost:
+        return "موجودی خزانه برای این خرید کافی نیست."
+    player["money"] = safe_int(player.get("money")) - total_cost
+    inventory = player.setdefault("military_inventory", {})
+    if not isinstance(inventory, dict):
+        inventory = {}
+        player["military_inventory"] = inventory
+    inventory[item_id] = safe_int(inventory.get(item_id)) + amount
+    people = safe_int(item.get("people"))
+    if people:
+        player["infantry"] = safe_int(player.get("infantry")) + people * amount
+    return None
+
+
 def ensure_economy(player):
     if not player or not player.get("c"):
         return False
@@ -1932,6 +1965,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "diplomacy": diplomacy_state_for(uid),
         "factions": faction_state_for(uid, player, players),
         "economy_buildings": ECONOMY_BUILDINGS,
+        "military_catalog": MILITARY_CATALOG,
         "bg_music": BACKGROUND_MUSIC_URL,
         "membership": membership_info or {"ok": True, "missing": [], "channels": REQUIRED_CHANNELS},
         "required_channels": REQUIRED_CHANNELS,
@@ -2094,6 +2128,19 @@ async def api_handler(request):
             else:
                 changed = apply_daily_economy(player)
                 error = economy_action(player, action, body)
+                if error is None or changed:
+                    pset(uid, player)
+
+        elif action == "military_purchase":
+            if not player or not player.get("c"):
+                error = "ابتدا باید یک کشور انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            elif season != "live":
+                error = "خرید تجهیزات پس از آغاز رسمی سیزن فعال می‌شود."
+            else:
+                changed = apply_daily_economy(player)
+                error = military_purchase(player, body)
                 if error is None or changed:
                     pset(uid, player)
 
