@@ -205,8 +205,9 @@
         }
 
         try {
-          var nextRequest = new Request(input, { body: updatedRequestBody });
-          return watchResponse(originalFetch.call(window, nextRequest, init), true);
+          var requestOptions = Object.assign({}, init || {}, { body: updatedRequestBody });
+          var nextRequest = new Request(input, requestOptions);
+          return watchResponse(originalFetch.call(window, nextRequest), true);
         } catch (e) {
           return watchResponse(originalFetch.call(window, input, init), true);
         }
