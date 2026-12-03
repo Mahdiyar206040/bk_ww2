@@ -3425,6 +3425,7 @@
           S.active_countries = data.s.active_countries || [];
           (S.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});
           S.economy_buildings = data.s.economy_buildings || {};
+          S.military_catalog = data.s.military_catalog || {};
           S.diplomacy = data.s.diplomacy || S.diplomacy;
           S.factions = data.s.factions || S.factions;
           if (data.s.bg_music) S.bg_music = data.s.bg_music;
