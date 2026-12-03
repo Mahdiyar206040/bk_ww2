@@ -3279,7 +3279,6 @@
     };
 
     let liveTab = 'home';
-    let militaryPageOpen = false;
     let militaryCategory = 'land';
     let managementSection = 'overview';
     let intelligencePage = 'overview';
@@ -3554,7 +3553,6 @@
     function setLiveTab(tab) {
       if (!S || S.season !== 'live') return;
       liveTab = tab;
-      militaryPageOpen = false;
       if (tab === 'manage') managementSection = 'overview';
       renderLiveTab(tab);
     }
@@ -3652,6 +3650,7 @@
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'diplomacy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/League_of_Nations_Session_Manchurian_Crisis_1932.jpeg?width=1280','دیپلماسی')+'<span><small>ارتباط با جهان</small><strong>دیپلماسی</strong><em>مشاهده کشورهای فعال و فرمانروایان</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'internal\')">'+image('static/diplomacy/pact.svg','تصمیمات داخلی')+'<span><small>سیاست داخلی کشور</small><strong>تصمیمات داخلی</strong><em>انقلاب، تغییر نظام حاکم و اصلاحات داخلی</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'intelligence\')">'+image(INTELLIGENCE_BUILDING_IMAGE,'ساختمان مرکزی سازمان اطلاعات')+'<span><small>امنیت ملی</small><strong>سرویس اطلاعات</strong><em>شناخت تهدیدها و حفاظت از منافع کشور</em></span><b>‹</b></button>'+
+        '<button class="management-root-card" type="button" onclick="setManagementSection(\\'military\\')">'+image('static/military/infantry.svg','نیروی نظامی')+'<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · خرید و موجودی ارتش</em></span><b>‹</b></button>'+
         '</div>';
       const makeCards=(category)=>Object.entries(catalog).filter(([key,b])=>b.category===category && !(category==='mines' && key==='mine_oil')).map(([key,b])=>{
         const owned=Number(buildings[key]||0), locked=Boolean(b.unique&&owned>0);
@@ -3659,6 +3658,10 @@
         return '<article class="management-building-card">'+image(b.image||'',b.fa)+'<div class="management-building-content"><strong>'+b.fa+'</strong><div class="building-fact"><span>هزینه ساخت</span><strong>'+num(b.cost)+' دلار</strong></div>'+yieldText+'<div class="building-fact"><span>ساخته‌شده</span><strong>'+num(owned)+'</strong></div><button class="btn btn-gold" '+(locked?'disabled':'')+' onclick="buyEconomyBuilding(\''+key+'\')">'+(locked?'بانک ساخته شده':'ساخت')+'</button></div></article>';
       }).join('');
       let body=root, heading='مدیریت کشور';
+      if(managementSection==='military'){
+        body=back+sectionTitle('ارتش و تدارکات','نیروی نظامی')+managementHero('نیروی نظامی','ارتش کشور','مدیریت موجودی یگان‌ها و تجهیزات تاریخی ارتش کشور.','static/military/infantry.svg','تصویر نیروی نظامی')+renderMilitaryStore(r,S.military_catalog||{},num);
+        heading='نیروی نظامی';
+      }
       if(managementSection==='economy'){body=back+sectionTitle('بخش اصلی','اقتصاد و رفاهیات')+managementHero('اقتصاد و رفاهیات','مدیریت منابع کشور','سامان‌دهی خزانه، تولید، زیرساخت و خدمات عمومی برای پایداری اقتصادی و بهبود زندگی شهروندان.','https://commons.wikimedia.org/wiki/Special:FilePath/1930-67B.png?width=1280','تصویر اقتصاد و رفاهیات')+economyMenu;heading='اقتصاد و رفاهیات';}
       if(managementSection==='bank'){
         const owned=Number(buildings.bank||0)>0, bank=catalog.bank;
@@ -3923,7 +3926,7 @@
         if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
-        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(militaryPageOpen)renderMilitaryView();else showWaitingRoom();
+        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else showWaitingRoom();else showWaitingRoom();
         return true;
       } catch(e) {showToast('ارتباط با سرور برقرار نشد.');return false;}
     }
@@ -4043,38 +4046,30 @@
     function openMilitaryView(){
       if(!S||!S.p||!S.p.c){showToast('ابتدا باید یک کشور داشته باشید.');return;}
       if(S.season!=='live'){showToast('نیروی نظامی پس از آغاز رسمی سیزن فعال می‌شود.');return;}
-      militaryPageOpen=true;
       militaryCategory='land';
-      renderMilitaryView();
-    }
-    function renderMilitaryView(){
-      const title=document.getElementById('season-screen-title'),message=document.getElementById('season-screen-message'),dossier=document.getElementById('player-command-dossier');
-      if(title)title.textContent='نیروی نظامی';
-      if(message)message.textContent='سامانه خرید و ثبت یگان‌ها و تجهیزات پشتیبانی کشور در فضای تاریخی دههٔ ۱۹۳۰.';
-      if(!dossier)return;
-      const catalog=S.military_catalog||{};
-      const inventory=S.p?.military_inventory||{};
-      const categories={land:'نیروی زمینی',air:'نیروی هوایی',sea:'نیروی دریایی'};
-      const items=Object.entries(catalog).filter(([id,item])=>item.category===militaryCategory);
-      const totalItems=Object.values(inventory).reduce((sum,value)=>sum+(Number(value)||0),0);
-      const cards=items.map(([id,item])=>{
-        const owned=Number(inventory[id])||0;
-        const safeId=escapeHtml(id);
-        return '<article class="military-item-card"><div class="military-item-art"><img src="'+escapeHtml(item.image||'static/military/engineering.svg')+'" alt="'+escapeHtml(item.name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'static/military/engineering.svg\'"></div><div class="military-item-copy"><strong>'+escapeHtml(item.name)+'</strong><div class="military-item-meta"><span>کشور سازنده: '+escapeHtml(item.manufacturer)+'</span><span>سال: '+escapeHtml(item.year)+'</span><span>'+escapeHtml(item.unit_label||'هر واحد')+'</span></div><div class="military-item-price"><b>'+new Intl.NumberFormat("fa-IR").format(Number(item.price)||0)+' دلار</b><span class="military-item-owned">موجودی: '+new Intl.NumberFormat("fa-IR").format(owned)+'</span></div><div class="military-buy-row"><input id="military-qty-'+safeId+'" type="number" min="1" max="50" value="1" inputmode="numeric" aria-label="تعداد خرید"><button class="btn btn-gold" onclick="purchaseMilitaryItem(\''+safeId+'\')">خرید</button></div></div></article>';
-      }).join('');
-      const p=S.p||{};
-      dossier.innerHTML='<div class="military-store"><button class="management-back military-back" onclick="closeMilitaryView()">بازگشت به خانه</button><section class="military-store-head"><strong>نیروی نظامی · '+escapeHtml(categories[militaryCategory])+'</strong><small>اقلام این بخش به‌صورت آماری در موجودی کشور ثبت می‌شوند. تصاویر، بازسازی گرافیکی محلی با حال‌وهوای تاریخی هستند.</small><div class="military-summary"><span>خزانه: '+new Intl.NumberFormat("fa-IR").format(Number(p.money)||0)+' دلار</span><span>پیاده‌نظام: '+new Intl.NumberFormat("fa-IR").format(Number(p.infantry)||0)+' نفر</span><span>اقلام خریداری‌شده: '+new Intl.NumberFormat("fa-IR").format(totalItems)+'</span></div></section><div class="military-category-tabs">'+Object.entries(categories).map(([key,label])=>'<button class="'+(key===militaryCategory?'active':'')+'" onclick="selectMilitaryCategory(\''+key+'\')">'+label+'</button>').join('')+'</div><div class="military-items-grid">'+(cards||'<div class="management-note">در این بخش هنوز موردی ثبت نشده است.</div>')+'</div></div>';
+      setManagementSection('military');
     }
     function selectMilitaryCategory(category){
       if(!['land','air','sea'].includes(category))return;
       militaryCategory=category;
-      renderMilitaryView();
+      showManagementView();
     }
-    function closeMilitaryView(){militaryPageOpen=false;showWaitingRoom();}
+    function closeMilitaryView(){setManagementSection('overview');}
     function purchaseMilitaryItem(itemId){
       const input=document.getElementById('military-qty-'+itemId);
       const amount=Math.max(1,Math.min(50,Math.floor(Number(input?.value)||1)));
       gameAction('military_purchase',{item_id:itemId,amount});
+    }
+    function renderMilitaryStore(r,catalog,num){
+      const inventory=r.military_inventory||{};
+      const categories={land:'نیروی زمینی',air:'نیروی هوایی',sea:'نیروی دریایی'};
+      const items=Object.entries(catalog||{}).filter(([id,item])=>item.category===militaryCategory);
+      const totalItems=Object.values(inventory).reduce((sum,value)=>sum+(Number(value)||0),0);
+      const cards=items.map(([id,item])=>{
+        const owned=Number(inventory[id])||0, safeId=escapeHtml(id);
+        return '<article class="military-item-card"><div class="military-item-art"><img src="'+escapeHtml(item.image||'static/military/engineering.svg')+'" alt="'+escapeHtml(item.name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'static/military/engineering.svg\'"></div><div class="military-item-copy"><strong>'+escapeHtml(item.name)+'</strong><div class="military-item-meta"><span>کشور سازنده: '+escapeHtml(item.manufacturer)+'</span><span>سال: '+escapeHtml(item.year)+'</span><span>'+escapeHtml(item.unit_label||'هر واحد')+'</span></div><div class="military-item-price"><b>'+num(item.price)+' دلار</b><span class="military-item-owned">موجودی: '+num(owned)+'</span></div><div class="military-buy-row"><input id="military-qty-'+safeId+'" type="number" min="1" max="50" value="1" inputmode="numeric" aria-label="تعداد خرید"><button class="btn btn-gold" onclick="purchaseMilitaryItem(\''+safeId+'\')">خرید</button></div></div></article>';
+      }).join('');
+      return '<div class="military-store"><section class="military-store-head"><strong>نیروی نظامی · '+escapeHtml(categories[militaryCategory])+'</strong><small>خرید و مدیریت موجودی یگان‌ها در ارتش کشور شما</small><div class="military-summary"><span>خزانه: '+num(r.money)+' دلار</span><span>پیاده‌نظام: '+num(r.infantry)+' نفر</span><span>اقلام خریداری‌شده: '+num(totalItems)+'</span></div></section><div class="military-category-tabs">'+Object.entries(categories).map(([key,label])=>'<button class="'+(key===militaryCategory?'active':'')+'" onclick="selectMilitaryCategory(\''+key+'\')">'+label+'</button>').join('')+'</div><div class="military-items-grid">'+(cards||'<div class="management-note">در این بخش هنوز موردی ثبت نشده است.</div>')+'</div></div>';
     }
 
     function renderLiveTab(tab) {
@@ -4337,7 +4332,6 @@
               <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/food.svg" alt=""> ذخیره غذا</span><strong>${fmt(resources.food)} واحد</strong></div>
             </div>
           </section>
-          <section class="military-home-entry"><div><span class="military-entry-kicker">فرماندهی و تدارکات · ۱۹۳۴</span><strong>نیروی نظامی</strong><small>خرید و ثبت یگان‌ها و تجهیزات پشتیبانی در موجودی کشور</small></div><button class="btn btn-gold" onclick="openMilitaryView()">ورود به نیروی نظامی</button></section>
           ${renderPoliticalSupport(c)}
           <section class="intel-home-security"><div><small>شاخص ضد اطلاعات کشور</small><strong>${new Intl.NumberFormat('fa-IR').format(Math.max(0,Math.min(100,Number(S.p.intelligence?.security_index)||0)))} / ۱۰۰</strong><i><b style="width:${Math.max(0,Math.min(100,Number(S.p.intelligence?.security_index)||0))}%"></b></i></div><button class="management-back" onclick="setLiveTab('manage');setManagementSection('intelligence')">سازمان اطلاعات</button></section>
           ${renderHomeAnnouncements()}
