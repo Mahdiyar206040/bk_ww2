@@ -3650,7 +3650,7 @@
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'diplomacy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/League_of_Nations_Session_Manchurian_Crisis_1932.jpeg?width=1280','دیپلماسی')+'<span><small>ارتباط با جهان</small><strong>دیپلماسی</strong><em>مشاهده کشورهای فعال و فرمانروایان</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'internal\')">'+image('static/diplomacy/pact.svg','تصمیمات داخلی')+'<span><small>سیاست داخلی کشور</small><strong>تصمیمات داخلی</strong><em>انقلاب، تغییر نظام حاکم و اصلاحات داخلی</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'intelligence\')">'+image(INTELLIGENCE_BUILDING_IMAGE,'ساختمان مرکزی سازمان اطلاعات')+'<span><small>امنیت ملی</small><strong>سرویس اطلاعات</strong><em>شناخت تهدیدها و حفاظت از منافع کشور</em></span><b>‹</b></button>'+
-        '<button class="management-root-card" type="button" onclick="setManagementSection(\\'military\\')">'+image('static/military/infantry.svg','نیروی نظامی')+'<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · خرید و موجودی ارتش</em></span><b>‹</b></button>'+
+        '<button class="management-root-card" type="button" onclick="setManagementSection(\'military\')">'+image('static/military/infantry.svg','نیروی نظامی')+'<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · خرید و موجودی ارتش</em></span><b>‹</b></button>'+
         '</div>';
       const makeCards=(category)=>Object.entries(catalog).filter(([key,b])=>b.category===category && !(category==='mines' && key==='mine_oil')).map(([key,b])=>{
         const owned=Number(buildings[key]||0), locked=Boolean(b.unique&&owned>0);
@@ -3926,7 +3926,7 @@
         if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
-        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else showWaitingRoom();else showWaitingRoom();
+        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else showWaitingRoom();
         return true;
       } catch(e) {showToast('ارتباط با سرور برقرار نشد.');return false;}
     }
