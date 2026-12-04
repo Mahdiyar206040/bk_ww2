@@ -930,6 +930,33 @@
     .live-bottom-nav button small { font-size:11px; }
     .live-bottom-nav button.active { color:#fbbf24; background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.3); }
     body { padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
+    .political-support-panel{margin-top:16px;padding:16px;border:1px solid rgba(148,163,184,.28);border-radius:16px;background:radial-gradient(ellipse at 90% 0%,rgba(30,64,105,.28),transparent 55%),linear-gradient(145deg,rgba(17,28,48,.98),rgba(7,13,24,.98));box-shadow:0 12px 30px rgba(0,0,0,.18);overflow:hidden}
+    .political-support-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+    .political-support-head strong{font-size:15px;color:#f8fafc;display:block}.political-support-head small{font-size:10px;color:#94a3b8;display:block;margin-top:3px}
+    .political-support-kicker{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(96,165,250,.28);background:rgba(59,130,246,.1);color:#93c5fd;border-radius:20px;padding:5px 9px;font-size:9px;font-weight:800}
+    .political-support-body{display:grid;grid-template-columns:154px minmax(0,1fr);align-items:center;gap:18px;padding:12px;border:1px solid rgba(148,163,184,.14);border-radius:13px;background:rgba(3,9,19,.34)}
+    .political-support-pie{width:154px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;box-shadow:0 8px 26px rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.16);position:relative}
+    .political-support-center{width:65%;height:65%;border-radius:50%;background:radial-gradient(circle at 40% 25%,#1b2b43,#091321 70%);border:1px solid rgba(255,255,255,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .political-support-center b{font-size:20px;color:#fff;line-height:1.4}.political-support-center span{font-size:9px;color:#a8b6c9}
+    .political-support-legend{display:flex;flex-direction:column;gap:8px;min-width:0}
+    .political-support-item{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:11px;color:#dbe5f2;padding:7px 8px;border:1px solid rgba(148,163,184,.12);border-radius:8px;background:rgba(15,23,42,.48)}
+    .political-support-item.is-leading{border-color:rgba(245,158,11,.72);background:linear-gradient(110deg,rgba(120,72,12,.32),rgba(15,23,42,.72));box-shadow:0 0 14px rgba(245,158,11,.13)}
+    .political-support-item.is-leading .political-support-copy>span,.political-support-item.is-leading b{color:#fbbf24}
+.political-support-emblem{width:24px;height:24px;object-fit:contain;display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}.political-support-item b{font-size:11px;color:#fff;font-variant-numeric:tabular-nums}.political-support-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+    .political-history-block{margin-top:14px}.political-history-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}.political-history-title strong{font-size:12px;color:#f1f5f9}.political-history-title small{font-size:9px;color:#94a3b8}
+    .political-party-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .political-party-card{min-width:0;padding:10px;border:1px solid rgba(148,163,184,.16);border-radius:10px;background:linear-gradient(135deg,rgba(18,31,51,.85),rgba(8,15,27,.85))}
+    .political-party-card.context{background:rgba(15,23,42,.35);border-style:dashed}
+    .political-party-name{font-size:11px;line-height:1.7;color:#f8fafc;font-weight:800;overflow-wrap:anywhere}
+    .political-party-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:5px}
+    .political-party-ideology,.political-party-period{font-size:9px;padding:3px 6px;border-radius:5px;background:rgba(148,163,184,.12);color:#cbd5e1}
+    .political-party-ideology{background:rgba(59,130,246,.12);color:#bfdbfe}
+    .political-party-note{font-size:9px;line-height:1.75;color:#9eacc0;margin-top:6px}
+    .political-support-note{display:block;margin-top:12px;padding:10px 11px;border:1px solid rgba(245,158,11,.18);border-radius:9px;background:rgba(120,72,12,.1);font-size:9px;line-height:1.9;color:#cbd5e1}
+    .political-support-sources{margin-top:10px;padding-top:9px;border-top:1px solid rgba(148,163,184,.15);display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+    .political-support-sources strong{font-size:9px;color:#94a3b8}.political-support-sources a{font-size:9px;color:#93c5fd;text-decoration:none;border-bottom:1px dotted rgba(147,197,253,.5)}.political-support-sources a:hover{color:#fff}
+    @media(max-width:480px){.political-support-panel{padding:11px}.political-support-body{grid-template-columns:112px minmax(0,1fr);gap:10px;padding:8px}.political-support-pie{width:112px}.political-support-center b{font-size:17px}.political-support-legend{gap:5px}.political-support-item{font-size:10px;padding:5px 6px}.political-support-item b{font-size:10px}.political-party-list{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:340px){.political-support-body{grid-template-columns:96px minmax(0,1fr);gap:7px}.political-support-pie{width:96px}.political-support-center b{font-size:15px}.political-support-item{font-size:9px}}
     .country-economy-panel { margin-top:16px; padding:14px; border:1px solid var(--border-bright); border-radius:12px; background:linear-gradient(145deg,rgba(17,28,48,.96),rgba(8,15,27,.96)); }
     .economy-title { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px; color:#f8fafc; font-weight:800; font-size:14px; }
     .economy-title span { color:var(--text-muted); font-size:10px; font-weight:500; }
@@ -1025,12 +1052,89 @@
     @media(max-width:600px){.revolution-options-grid{grid-template-columns:minmax(0,1fr);gap:12px}.revolution-option-card{padding:13px}.revolution-flag-comparison img{height:88px}.revolution-description{font-size:12px}.revolution-option-details small{flex-basis:35%}}
 
     .revolution-start{width:100%;margin-top:5px}
+    .intelligence-agency-card{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:12px;overflow:hidden;margin-top:12px;padding:13px;border:1px solid var(--border-bright);border-radius:14px;background:linear-gradient(145deg,#111e33,#0b1322)}
+    .intelligence-agency-photo{flex:0 0 68px;width:68px;height:68px;min-width:68px;min-height:68px;aspect-ratio:1;overflow:hidden;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:7px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:#f8fafc}
+    .intelligence-agency-photo img{display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;min-width:0!important;min-height:0!important;object-fit:contain!important;object-position:center}.intelligence-agency-photo.mi6-agency-photo{overflow:hidden}
+    .intelligence-agency-photo.image-missing{display:flex;background:linear-gradient(145deg,#e8edf4,#cbd5e1)}.intelligence-agency-photo.image-missing:after{content:'نشان سازمان';display:block;color:#334155;font-size:9px;font-weight:700;text-align:center}
+    .intelligence-agency-info{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:7px;padding:0}
+    .intelligence-agency-info>strong{font-size:15px;color:#fff;line-height:1.8;font-weight:850;overflow-wrap:anywhere}
+    .intelligence-agency-description{font-size:12.5px;color:#d4deeb;line-height:2.05;text-align:justify;white-space:normal;overflow:visible}
+    .intelligence-agency-role{display:flex;gap:8px;align-items:flex-start;margin-top:2px;padding:10px 12px;border-right:3px solid #d7a84b;border-radius:8px;background:rgba(215,168,75,.08);color:#d8e2ef;font-size:11.5px;line-height:1.9}
+    .intelligence-agency-role b{flex-shrink:0;color:#f0c66d;font-size:10px}
+    .management-section-hero{margin-top:12px}.management-section-hero.image-missing:after{content:'تصویر در دسترس نیست';position:absolute;inset:0;display:grid;place-items:center;color:var(--text-muted);background:#101c2e}.intelligence-cover{position:relative;height:158px;overflow:hidden;margin:12px 0 14px;border:1px solid rgba(214,174,95,.35);border-radius:16px;background:#101c2e}
+    .intelligence-cover img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 48%;filter:grayscale(100%) contrast(1.12) brightness(.88)!important;-webkit-filter:grayscale(100%) contrast(1.12) brightness(.88)!important}
+    .intelligence-cover:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,12,23,.08),rgba(5,12,23,.88)),linear-gradient(0deg,rgba(5,12,23,.62),transparent 70%)}
+    .intelligence-cover-copy{position:absolute;z-index:1;right:18px;bottom:16px;left:18px;display:flex;flex-direction:column;gap:5px}
+    .intelligence-cover-copy small{color:#e8c77d;font-size:10px;letter-spacing:.04em}
+    .intelligence-cover-copy strong{color:#fff;font-size:19px;font-weight:900;line-height:1.5}
+    .intelligence-cover-copy span{color:#d3deeb;font-size:11px;line-height:1.7}
+    @media(max-width:520px){.intelligence-cover{height:142px;margin:9px 0 12px}.intelligence-cover-copy{right:13px;left:13px;bottom:12px;gap:4px}.intelligence-cover-copy small{font-size:9px}.intelligence-cover-copy strong{font-size:16px;line-height:1.55}.intelligence-cover-copy span{font-size:11px;line-height:1.8}.intelligence-agency-card{gap:10px;padding:12px}.intelligence-agency-photo{flex-basis:58px;width:58px;height:58px;min-width:58px;min-height:58px}.intelligence-agency-info{gap:6px}.intelligence-agency-info>strong{font-size:14px;line-height:1.75}.intelligence-agency-description{font-size:12px;line-height:1.95;text-align:right}.intelligence-agency-role{font-size:11.5px;line-height:1.9;padding:9px 10px}.intelligence-agency-role b{font-size:10px}.intelligence-agency-info .btn{min-height:36px;font-size:11.5px}}
+
+    .intel-level-panel,.intel-section-panel,.intel-establish-panel{margin-top:13px;padding:14px;border:1px solid var(--border-bright);border-radius:14px;background:linear-gradient(145deg,#111e33,#0b1322)}
+    .intel-level-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.intel-level-top>div{display:flex;flex-direction:column;gap:4px}.intel-level-top small,.intel-panel-heading small{font-size:10px;color:var(--text-muted)}.intel-level-top strong{font-size:14px;color:#f3d28b}
+    .intel-level-track{height:7px;margin-top:12px;overflow:hidden;border-radius:9px;background:#26364d}.intel-level-track i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#b98a39,#f2d38b)}
+    .intel-level-details{margin-top:12px;border-top:1px solid rgba(255,255,255,.09);padding-top:10px}.intel-level-details summary{cursor:pointer;color:#f3d28b;font-size:11px}
+    .intel-level-roadmap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.intel-level-step{display:flex;flex-direction:column;gap:4px;padding:9px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:rgba(255,255,255,.025)}.intel-level-step strong{font-size:11px;color:#e2e8f0}.intel-level-step span{font-size:10px;line-height:1.7;color:#cbd5e1}.intel-level-step small{font-size:9px;color:#e8c77d}.intel-level-step.is-current{border-color:#d7a84b;background:rgba(215,168,75,.1)}.intel-level-step.is-unlocked strong{color:#86efac}
+    .intel-party-preview{padding:12px;border:1px solid rgba(215,168,75,.2);border-radius:10px;background:linear-gradient(145deg,rgba(215,168,75,.07),rgba(255,255,255,.025));font-size:11px;color:#dbe5f2;line-height:1.9;direction:rtl;text-align:right}.intel-party-preview>strong{display:block;margin-bottom:8px;color:#f3d28b;font-size:12px;font-weight:850}.intel-party-preview>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin-top:7px}.intel-party-preview>small{display:block;margin-top:9px;color:#9fb0c5;font-size:10px;line-height:1.8}.intel-party-preview i{display:block;grid-column:1/-1;height:4px;border-radius:6px;background:#26364d;overflow:hidden}.intel-party-preview i b{display:block;height:100%;background:#d7a84b}.intel-security-readout{display:flex;justify-content:space-between;gap:8px;margin:7px 0;padding:6px 8px;border:1px solid rgba(215,168,75,.2);border-radius:7px;background:rgba(215,168,75,.07);color:#dbe5f2}.intel-security-readout b{color:#f3d28b}.intel-risk-readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:7px}.intel-risk-readout span{padding:6px 4px;border-radius:6px;background:rgba(255,255,255,.045);text-align:center;font-size:9px;color:#dbe5f2}.intel-risk-readout b{display:block;font-size:11px;color:#f3d28b}.intel-spy-profile{display:flex;align-items:center;gap:11px;margin:4px 0 10px;padding:9px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.025)}.intel-spy-profile img{width:76px;height:76px;flex:0 0 76px;object-fit:cover;object-position:center;border-radius:8px;filter:grayscale(100%) contrast(1.08)}.intel-spy-profile span{display:flex;flex-direction:column;gap:4px;min-width:0}.intel-spy-profile strong{font-size:12px;color:#f3d28b}.intel-spy-profile small{font-size:10px;color:#cbd5e1;line-height:1.8}
+
+    .intel-level-panel>p,.intel-establish-panel p{margin:10px 0 0;color:#d4deeb;font-size:11.5px;line-height:1.9}
+    .intel-upgrade-row,.intel-recruit-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid rgba(255,255,255,.09);font-size:11px;color:#f3d28b}.intel-max-level{color:#86efac}
+    .intel-establish-panel{border-color:rgba(215,168,75,.45)}.intel-establish-panel>strong{color:#f3d28b;font-size:14px}
+    .intel-panel-heading{display:flex;flex-direction:column;gap:3px;margin-bottom:11px}.intel-panel-heading>strong{font-size:14px;color:#fff}
+    .intel-recruit-row>div{display:flex;flex-direction:column;gap:4px}.intel-recruit-row>div span{font-size:10px;color:var(--text-muted)}
+    .intel-operation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .intel-operation-card{position:relative;align-items:flex-start;min-height:0;padding:15px;border:1px solid rgba(148,163,184,.2);border-radius:15px;background:linear-gradient(150deg,#18273d,#091220);box-shadow:0 8px 22px rgba(0,0,0,.16)}
+    .intel-operation-card>img{display:none}.intel-operation-card:before{content:'';position:absolute;top:0;right:14px;left:14px;height:2px;background:linear-gradient(90deg,transparent,#d7a84b,transparent)}
+    .intel-operation-card>strong{font-size:13px;line-height:1.8}.intel-operation-card p{min-height:62px;font-size:11.5px;line-height:1.9}.intel-operation-card .btn{width:100%;min-height:40px;border-radius:9px;font-weight:800}
+    .intel-divider{display:flex;align-items:center;gap:10px;margin:18px 0 11px;color:#e8c77d;font-size:12px;font-weight:900}.intel-divider:before,.intel-divider:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(215,168,75,.55))}.intel-divider:after{background:linear-gradient(90deg,rgba(215,168,75,.55),transparent)}
+    .intel-group-note{margin:-4px 0 10px;color:#9fb0c5;font-size:10px;line-height:1.8}.intel-pages-nav{display:flex;flex-direction:column;gap:8px;margin:8px 0 14px}.intel-nav-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .intel-page-tile{min-height:76px;padding:12px;border:1px solid rgba(148,163,184,.2);border-radius:13px;background:linear-gradient(145deg,#172840,#0b1525);box-shadow:0 5px 15px rgba(0,0,0,.14);transition:transform .16s,border-color .16s}.intel-page-tile:active{transform:scale(.985);border-color:rgba(232,199,125,.65)}
+    .intel-page-tile img{width:40px;height:40px;padding:7px;object-fit:contain;border:1px solid rgba(215,168,75,.2);border-radius:10px;background:rgba(215,168,75,.08)}.intel-page-tile span{gap:5px}.intel-page-tile strong{font-size:12px}.intel-page-tile small{font-size:9.5px;line-height:1.7}
+    .intel-subpage-cover{min-height:112px;border:1px solid rgba(215,168,75,.2);background:#111d2f}.intel-subpage-cover img{object-fit:cover;opacity:.82;filter:grayscale(100%) contrast(1.1) brightness(.88)!important;-webkit-filter:grayscale(100%) contrast(1.1) brightness(.88)!important}.intel-subpage-cover:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,12,22,.9),rgba(5,12,22,.22))}.intel-subpage-cover div{z-index:1;background:transparent}
+    .spy-roster-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.spy-card{border-radius:13px;background:linear-gradient(155deg,#172840,#0a1423);box-shadow:0 5px 15px rgba(0,0,0,.14)}.spy-portrait{height:138px;background:#1c2e45}.spy-portrait img{object-position:center 25%;filter:grayscale(85%) contrast(1.04)}.spy-card strong{font-size:11px;padding:8px 5px 3px}.spy-card small{font-size:10px;padding-bottom:9px}
+    .intel-count-control{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:11px;border:1px solid rgba(215,168,75,.24);border-radius:12px;background:rgba(215,168,75,.055)}.intel-count-control>span{display:flex;flex-direction:column;gap:3px;color:#e7edf5;font-size:11px}.intel-count-control small{color:#9fb0c5;font-size:9px}.intel-count-control select{width:118px;min-height:40px;padding:8px 10px;border:1px solid rgba(215,168,75,.42);border-radius:9px;background:#0a1728;color:#f8e4b4;font-size:12px;font-weight:800}
+    @media(max-width:520px){.intel-operation-grid{grid-template-columns:1fr}.intel-operation-card p{min-height:0}.intel-nav-group{grid-template-columns:1fr}.intel-page-tile{min-height:68px}.spy-roster-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.spy-portrait{height:126px}}
+    .intel-operation-card{display:flex;min-width:0;flex-direction:column;gap:8px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(3,10,20,.38)}
+    .intel-operation-symbol{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:rgba(215,168,75,.13);color:#f3d28b;font-size:20px}
+    .intel-operation-card>strong{font-size:13px;color:#fff}.intel-operation-card p{min-height:55px;margin:0;color:#d4deeb;font-size:11px;line-height:1.85}
+    .intel-operation-card>small{color:#e8c77d;font-size:10px;line-height:1.7}.intel-operation-card label{margin-top:3px;color:var(--text-muted);font-size:10px}.intel-operation-card select{width:100%;min-width:0;padding:9px;border:1px solid var(--border-bright);border-radius:8px;background:#0b1728;color:#fff;font:inherit;font-size:11px}
+    .intel-queue-item,.intel-report-card{display:flex;flex-direction:column;gap:5px;margin-top:8px;padding:10px;border-radius:9px;background:rgba(255,255,255,.045);font-size:11px}.intel-queue-item strong,.intel-report-card strong{color:#f3d28b}.intel-queue-item span,.intel-report-card small{color:#cbd5e1;line-height:1.8}.intel-queue-item.is-complete{border-right:2px solid #86efac}
+    .intel-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;color:#d4deeb;font-size:10.5px}.intel-empty-note{padding:10px;color:var(--text-muted);font-size:11px;line-height:1.8}
+    .intel-report-file{width:100%;text-align:right;color:inherit;border:1px solid rgba(214,174,95,.25);background:linear-gradient(145deg,rgba(23,37,57,.96),rgba(8,17,30,.98));cursor:pointer;position:relative;padding:13px 14px 12px 12px;transition:border-color .2s,transform .2s;gap:8px}
+    .intel-report-file:hover{border-color:rgba(232,199,125,.75);transform:translateY(-1px)}
+    .intel-file-stamp{align-self:flex-start;padding:3px 8px;border:1px solid rgba(239,68,68,.45);border-radius:4px;color:#fca5a5;font-size:9px;letter-spacing:.04em}
+    .intel-report-file>strong{font-size:12px;line-height:1.8;color:#f3d28b}
+    .intel-file-preview{font-size:10.5px;color:#cbd5e1;line-height:1.9}
+    .intel-file-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed rgba(255,255,255,.14);padding-top:7px;color:#94a3b8;font-size:9px}
+    .intel-file-open{align-self:flex-end;color:#e8c77d;font-size:10px;font-weight:800}
+    .intel-dossier-overlay{position:fixed;z-index:10050;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,7,16,.84);backdrop-filter:blur(5px)}
+    .intel-dossier-paper{position:relative;width:min(100%,560px);max-height:min(88vh,760px);overflow:auto;padding:18px;border:1px solid rgba(214,174,95,.55);border-radius:15px;background:linear-gradient(145deg,#172337,#0a1321);box-shadow:0 24px 80px rgba(0,0,0,.55);color:#e2e8f0}
+    .intel-dossier-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(214,174,95,.35)}
+    .intel-dossier-head small{display:block;color:#e8c77d;font-size:9px;letter-spacing:.08em}
+    .intel-dossier-head strong{display:block;margin-top:4px;color:#fff;font-size:16px}
+    .intel-dossier-close{width:34px;height:34px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:#26364d;color:#fff;font-size:20px;cursor:pointer}
+    .intel-dossier-classification{margin:13px 0;padding:7px 10px;border:1px dashed rgba(248,113,113,.45);border-radius:7px;color:#fca5a5;font-size:10px;text-align:center;letter-spacing:.12em}
+    .intel-dossier-section{margin-top:13px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;background:rgba(2,8,18,.28)}
+    .intel-dossier-section h4{margin:0 0 9px;color:#f3d28b;font-size:12px}
+    .intel-dossier-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .intel-dossier-grid>div{padding:8px;border-radius:7px;background:rgba(255,255,255,.045)}
+    .intel-dossier-grid small{display:block;color:#94a3b8;font-size:9px}
+    .intel-dossier-grid b{display:block;margin-top:4px;color:#f8fafc;font-size:11px}
+    .intel-dossier-foot{margin-top:13px;color:#94a3b8;font-size:9px;line-height:1.8}
+    @media(max-width:520px){.intel-dossier-overlay{padding:9px}.intel-dossier-paper{padding:13px;max-height:91vh}.intel-dossier-grid{grid-template-columns:1fr 1fr}.intel-file-meta{align-items:flex-start;flex-direction:column;gap:3px}}
+
+    @media(max-width:520px){.intel-level-top{grid-template-columns:repeat(2,minmax(0,1fr))}.intel-level-top strong{font-size:12px}.intel-operation-grid{grid-template-columns:1fr}.intel-operation-card p{min-height:0}.intel-recruit-row{align-items:flex-start;flex-direction:column}.intel-recruit-row .btn{width:100%}}
+
+    .intelligence-agency-status{font-size:10px;color:#fbbf24;line-height:1.5}
+    .intelligence-agency-status.is-established{color:#86efac}
+    .intelligence-agency-info .btn{width:auto;min-width:132px;min-height:34px;padding:6px 12px;font-size:11px}
+    @media(max-width:360px){.intelligence-agency-card{align-items:flex-start;gap:8px;padding:10px}.intelligence-agency-photo{flex-basis:52px;width:52px;height:52px;min-width:52px;min-height:52px;padding:5px}.intelligence-agency-info>strong{font-size:13px}.intelligence-agency-description{font-size:11.5px;line-height:1.85}.intelligence-cover-copy strong{font-size:15px}}
     .management-root-grid,.management-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:13px}
     .management-root-card,.management-feature-card{position:relative;display:flex;flex-direction:column;overflow:hidden;text-align:right;padding:0;border:1px solid var(--border-bright);border-radius:15px;background:linear-gradient(150deg,#14243b,#091321);color:inherit;cursor:pointer;min-width:0}
-    .management-root-card .management-photo{height:142px}.management-feature-card .management-photo{height:105px}
-    .management-photo{position:relative;overflow:hidden;background:#111d2d}.management-photo img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .35s ease}.management-root-card:hover .management-photo img,.management-feature-card:hover .management-photo img{transform:scale(1.045)}
+    .management-root-card .management-photo{height:158px}.management-feature-card .management-photo{height:105px}
+    .management-photo{position:relative;overflow:hidden;background:#111d2d}.management-photo img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .35s ease}.management-root-card .management-photo img{filter:grayscale(100%) contrast(1.1) brightness(.86)!important;-webkit-filter:grayscale(100%) contrast(1.1) brightness(.86)!important}.management-root-card .management-photo:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,12,23,.55),transparent 72%);pointer-events:none}.management-root-card:hover .management-photo img,.management-feature-card:hover .management-photo img{transform:scale(1.045)}
     .management-photo.image-missing:after{content:"تصویر در دسترس نیست";position:absolute;inset:0;display:grid;place-items:center;color:var(--text-muted);font-size:11px;background:linear-gradient(135deg,#17283e,#0a1320)}
-    .management-root-card>span{display:flex;flex-direction:column;gap:5px;padding:12px}.management-root-card small,.management-feature-copy small{font-size:10px;color:var(--text-muted);line-height:1.6}.management-root-card strong,.management-feature-copy strong{font-size:13px;color:#fff}.management-root-card em{font-size:10px;color:#a9bad0;line-height:1.7;font-style:normal}.management-root-card>b,.management-feature-card>b{position:absolute;left:10px;bottom:12px;color:#fbbf24;font-size:23px}
+    .management-root-card>span{display:flex;flex-direction:column;gap:6px;padding:13px 14px 15px}.management-root-card>span em{min-height:36px}.management-root-card small,.management-feature-copy small{font-size:10px;color:var(--text-muted);line-height:1.6}.management-root-card strong,.management-feature-copy strong{font-size:13px;color:#fff}.management-root-card em{font-size:10px;color:#a9bad0;line-height:1.7;font-style:normal}.management-root-card>b,.management-feature-card>b{position:absolute;left:10px;bottom:12px;color:#fbbf24;font-size:23px}
     .management-feature-card{min-height:158px}.management-feature-copy{display:flex;flex-direction:column;gap:3px;padding:9px 11px 13px}
     .management-building-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:13px}
     .management-building-card{display:flex;flex-direction:column;overflow:hidden;min-width:0;padding:0;border:1px solid var(--border);border-radius:13px;background:linear-gradient(145deg,#111e33,#0b1322)}
@@ -1280,6 +1384,172 @@
     .revolution-option-details small,
     .revolution-option-details strong{line-height:1.6}
 
+      .intel-pages-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.intel-page-tile{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid rgba(148,163,184,.17);border-radius:12px;background:linear-gradient(145deg,#14233a,#0b1423);color:#e2e8f0;text-align:right;cursor:pointer}.intel-page-tile img{width:62px;height:54px;object-fit:cover;border-radius:8px}.intel-page-tile span{display:flex;flex-direction:column;gap:4px}.intel-page-tile strong{font-size:12px}.intel-page-tile small{font-size:10px;color:#9eafc4;line-height:1.6}.intel-subpage-cover{position:relative;overflow:hidden;min-height:118px;border-radius:13px;margin:12px 0;background:#111e33}.intel-subpage-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.48}.intel-subpage-cover div{position:relative;padding:18px;display:flex;flex-direction:column;gap:5px;background:linear-gradient(90deg,rgba(5,12,22,.9),rgba(5,12,22,.25))}.intel-subpage-cover strong{font-size:17px;color:#fff}.intel-subpage-cover small{font-size:10px;color:#f1d49a}.intel-country-browser{display:flex;flex-direction:column;gap:7px;margin:10px 0}.intel-country-search{width:100%;padding:10px 12px;border:1px solid rgba(148,163,184,.25);border-radius:9px;background:#081321;color:#fff;font:inherit;font-size:12px;outline:none}.intel-country-row{display:flex;align-items:center;gap:9px;width:100%;padding:8px;border:1px solid rgba(148,163,184,.14);border-radius:10px;background:#101d30;color:#e2e8f0;text-align:right;cursor:pointer}.intel-country-row.is-selected{border-color:#d7a84b;background:rgba(215,168,75,.1)}.intel-country-row>img{width:48px;height:32px;object-fit:cover;border-radius:4px;flex:0 0 48px}.intel-country-row>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.intel-country-row strong{font-size:11px}.intel-country-tags{display:flex;gap:4px;flex-wrap:wrap}.intel-country-tags img{width:13px;height:13px;object-fit:contain}.intel-country-tags em{font-style:normal;font-size:9px;color:#cbd5e1;padding:2px 5px;border-radius:5px;background:rgba(255,255,255,.06)}.intel-ideology-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0}.intel-ideology-choice{display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 5px;border:1px solid rgba(148,163,184,.16);border-radius:10px;background:#101d30;color:#dbe5f2;cursor:pointer}.intel-ideology-choice.is-selected{border-color:#d7a84b;background:rgba(215,168,75,.1)}.intel-ideology-choice img{width:34px;height:34px;object-fit:contain}.intel-ideology-choice strong{font-size:10px}.spy-roster-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.spy-card{overflow:hidden;border:1px solid rgba(148,163,184,.17);border-radius:10px;background:#101d30;text-align:center}.spy-portrait{position:relative;height:104px;overflow:hidden;background:#26364d}.spy-portrait img{width:100%;height:100%;object-fit:cover;filter:grayscale(100%)}.spy-portrait.is-detained:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 12px,rgba(8,12,20,.92) 12px 16px);box-shadow:inset 0 0 0 200px rgba(10,12,18,.14)}.spy-card strong{display:block;padding:6px 3px 2px;font-size:10px;color:#e2e8f0}.spy-card small{display:block;padding:0 3px 7px;font-size:9px;color:#9fb0c5}.intel-active-infiltration{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid rgba(215,168,75,.25);border-radius:10px;background:rgba(215,168,75,.06);margin:7px 0}.intel-active-infiltration>img{width:44px;height:32px;object-fit:cover;border-radius:4px}.intel-active-infiltration>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.intel-active-infiltration strong{font-size:11px}.intel-active-infiltration small{font-size:9px;color:#aebed0;line-height:1.6}.intel-active-infiltration button{font-size:10px;padding:7px 9px}.intel-home-security{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;padding:10px 12px;border:1px solid rgba(215,168,75,.22);border-radius:10px;background:rgba(215,168,75,.07)}.intel-home-security strong{color:#f2d18c;font-size:14px}.intel-home-security small{display:block;color:#aebed0;font-size:10px}.intel-home-security i{display:block;height:5px;margin-top:6px;border-radius:5px;background:#26364d;overflow:hidden}.intel-home-security i b{display:block;height:100%;background:#d7a84b}.intel-page-back{margin:10px 0}.intel-section-panel{min-width:0}@media(max-width:520px){.spy-roster-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.spy-portrait{height:120px}.intel-page-tile img{width:54px;height:48px}.intel-pages-nav{gap:7px}}
+/* Refined intelligence command UI */
+.intel-agency-hero{position:relative;overflow:hidden;margin:12px 0 14px;border:1px solid rgba(215,168,75,.32);border-radius:18px;background:linear-gradient(135deg,#172943,#0c1728 58%,#09111e);box-shadow:0 14px 34px rgba(0,0,0,.22)}
+.intel-agency-hero:before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#f4d38a,#9c702c,transparent)}
+.intel-agency-hero-top{display:flex;align-items:center;gap:16px;padding:18px}
+.intel-agency-mark{position:relative;flex:0 0 104px;width:104px;height:104px;display:grid;place-items:center;border:1px solid rgba(232,199,125,.38);border-radius:16px;background:linear-gradient(145deg,#f8fafc,#dce4ed);box-shadow:0 7px 18px rgba(0,0,0,.2)}
+.intel-agency-mark .intelligence-agency-photo{position:relative;width:100%;height:100%;min-width:0;min-height:0;flex:auto;padding:9px;border:0;border-radius:15px;background:transparent}
+.intel-agency-mark .intelligence-agency-photo img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+.intel-agency-mark .agency-country-code{position:absolute;bottom:4px;left:6px;padding:2px 5px;border-radius:4px;background:rgba(7,15,27,.82);color:#fff;font-size:8px;font-weight:900}
+.intel-agency-identity{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:7px}
+.intel-agency-identity>small{color:#e8c77d;font-size:10px;font-weight:700}.intel-agency-identity h3{margin:0;color:#fff;font-size:17px;font-weight:900;line-height:1.65}
+.intel-agency-identity p{margin:0;color:#c4d0df;font-size:11.5px;line-height:1.9;text-align:right}
+.intel-agency-hero-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.16);color:#9fb0c5;font-size:10px}
+.intel-agency-hero-foot b{margin-left:14px;color:#f3d28b;font-size:10px}.intel-agency-hero-foot b:last-child{margin-left:0}
+.intel-agency-hero .intelligence-agency-status{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid rgba(245,158,11,.24);border-radius:999px;background:rgba(245,158,11,.08);font-size:9px}
+.intel-agency-hero .intelligence-agency-status.is-established{border-color:rgba(134,239,172,.22);background:rgba(34,197,94,.08)}
+.intel-pages-nav{gap:6px;margin:14px 0}.intel-nav-group{gap:10px}
+.intel-page-tile{display:flex;align-items:center;gap:12px;min-height:84px;padding:13px 14px;border:1px solid rgba(148,163,184,.17);border-radius:15px;background:linear-gradient(145deg,#172840,#0b1422);box-shadow:0 7px 18px rgba(0,0,0,.15);text-align:right}
+.intel-page-tile img{flex:0 0 42px;width:42px;height:42px;padding:8px;border-radius:12px;border:1px solid rgba(215,168,75,.22);background:rgba(215,168,75,.09)}
+.intel-page-tile span{display:flex;min-width:0;flex-direction:column;gap:5px}.intel-page-tile strong{color:#f4f7fb;font-size:12px;font-weight:850;line-height:1.7}.intel-page-tile small{color:#aebdd0;font-size:10px;line-height:1.7}
+.intel-operation-grid{gap:12px}.intel-operation-card{display:flex;min-width:0;min-height:0;flex-direction:column;align-items:stretch;gap:10px;padding:16px;border:1px solid rgba(148,163,184,.18);border-radius:16px;background:linear-gradient(155deg,#192b43,#0b1524);box-shadow:0 8px 20px rgba(0,0,0,.17)}
+.intel-operation-card>strong{font-size:14px;line-height:1.8}.intel-operation-card p{min-height:0;margin:0;color:#c5d1df;font-size:11.5px;line-height:2}.intel-operation-card>small{color:#e8c77d;font-size:10px;line-height:1.8}
+.intel-operation-card .btn,.intel-operation-card button{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:10px 14px;border-radius:11px;font-family:inherit;font-size:12px;font-weight:850;line-height:1.5;white-space:normal}
+.intel-operation-card select,.intel-count-control select{min-height:44px;padding:10px 12px;border:1px solid rgba(148,163,184,.28);border-radius:10px;background:#091526;color:#f8fafc;font:inherit;font-size:12px}
+.intel-count-control{gap:12px;padding:13px;border-radius:13px;background:rgba(215,168,75,.07)}.intel-count-control>span{font-size:12px;line-height:1.7}.intel-count-control small{font-size:10px;line-height:1.7}.intel-count-control select{width:126px;flex:0 0 126px;border-color:rgba(215,168,75,.35);font-weight:800}
+.intel-divider{margin:20px 0 12px;font-size:12px;letter-spacing:.01em}.intel-group-note{font-size:10.5px;line-height:1.9}
+.intel-section-panel,.intel-level-panel,.intel-establish-panel{padding:16px;border-radius:16px}.intel-panel-heading>strong{font-size:14px}
+.intel-section-panel .btn,.intel-level-panel .btn,.intel-establish-panel .btn{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border-radius:11px;font-family:inherit;font-size:12px;font-weight:850;line-height:1.5;white-space:normal}
+.season-management-lock{display:flex;flex-direction:column;align-items:center;gap:12px;margin:18px 0;padding:28px 20px;border:1px solid rgba(215,168,75,.26);border-radius:18px;background:linear-gradient(145deg,#172840,#0a1422);text-align:center}
+.season-management-lock-icon{display:grid;place-items:center;width:58px;height:58px;border:1px solid rgba(232,199,125,.28);border-radius:17px;background:rgba(215,168,75,.09);color:#f3d28b;font-size:27px}
+.season-management-lock>strong{color:#fff;font-size:15px;font-weight:900}.season-management-lock p{max-width:440px;margin:0;color:#bdcadd;font-size:12px;line-height:2}.season-management-lock small{padding:6px 10px;border:1px solid rgba(215,168,75,.2);border-radius:999px;color:#f3d28b;font-size:10px}
+@media(max-width:520px){.intel-agency-hero-top{align-items:flex-start;gap:12px;padding:14px}.intel-agency-mark{flex-basis:76px;width:76px;height:76px;border-radius:13px}.intel-agency-mark .intelligence-agency-photo{padding:6px}.intel-agency-identity h3{font-size:14px;line-height:1.7}.intel-agency-identity p{font-size:10.5px;line-height:1.85}.intel-agency-hero-foot{padding:9px 13px;font-size:9px}.intel-page-tile{min-height:72px;padding:11px}.intel-page-tile img{flex-basis:36px;width:36px;height:36px}.intel-operation-grid{grid-template-columns:1fr}.intel-operation-card{padding:14px}.intel-count-control{align-items:stretch;flex-direction:column}.intel-count-control select{width:100%;flex-basis:auto}}
+
+
+    /* Intelligence UI: consistent sizing, clear grouping, and lighter rendering */
+    .management-root-grid{align-items:stretch;gap:12px}
+    .management-root-card{min-height:0;box-shadow:none;transition:border-color .16s ease,background-color .16s ease}
+    .management-root-card .management-photo{height:132px;flex:0 0 132px}
+    .management-root-card>span{min-height:104px;padding:11px 12px 13px;gap:5px}
+    .management-root-card>span em{min-height:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .management-root-card>b{font-size:20px}
+    .intel-building-cover{height:150px;min-height:150px;margin:10px 0 13px;border-color:rgba(215,168,75,.3)}
+    .intel-building-cover img{opacity:.9;filter:grayscale(100%) contrast(1.08) brightness(.82)}
+    .intel-pages-nav{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+    .intel-nav-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .intel-page-tile{display:flex;width:100%;min-width:0;min-height:78px;align-items:center;gap:9px;padding:10px 11px;box-shadow:none;transition:border-color .15s ease,background-color .15s ease}
+    .intel-page-tile img{flex:0 0 36px;width:36px;height:36px;padding:6px;object-fit:contain}
+    .intel-page-tile span{min-width:0;gap:3px}
+    .intel-page-tile strong{font-size:11.5px;line-height:1.6}
+    .intel-page-tile small{font-size:9.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .intel-divider{margin:14px 0 8px;font-size:11.5px}
+    .intel-operation-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .intel-operation-card{min-width:0;box-shadow:none;padding:13px;gap:8px}
+    .intel-operation-card .btn,.intel-section-panel .btn,.intel-establish-panel .btn{width:100%;min-height:44px;padding:9px 12px;font-size:12px;border-radius:9px;box-shadow:none}
+    .intel-count-control{gap:8px;padding:10px}
+    .intel-count-control select{min-height:44px;width:112px}
+    .intel-country-row{min-height:54px}
+    .intel-ideology-choice{min-height:76px}
+    .intel-section-panel,.intel-level-panel,.intel-establish-panel{box-shadow:none}
+    @media(max-width:700px){
+      .intel-nav-group{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .intel-page-tile{min-height:74px;padding:9px}
+      .intel-operation-grid{grid-template-columns:1fr}
+      .intel-building-cover{height:138px;min-height:138px}
+      .management-root-card .management-photo{height:112px;flex-basis:112px}
+      .management-root-card>span{min-height:100px;padding:10px}
+    }
+    @media(max-width:380px){
+      .intel-nav-group{grid-template-columns:minmax(0,1fr)}
+      .intel-page-tile{min-height:66px}
+      .intel-page-tile img{flex-basis:34px;width:34px;height:34px}
+      .management-root-grid{grid-template-columns:minmax(0,1fr)}
+      .management-root-card .management-photo{height:132px;flex-basis:132px}
+    }
+
+  
+    .intel-building-cover img{filter:grayscale(100%) contrast(1.08) brightness(.82);object-position:center 52%}
+    .intel-tile-icon{flex:0 0 36px;width:36px;height:36px;padding:7px;border:1px solid rgba(215,168,75,.28);border-radius:9px;color:#e8c77d;background:rgba(215,168,75,.08)}
+    .intel-page-tile{background:linear-gradient(145deg,#132239,#0a1423);border:1px solid rgba(148,163,184,.2)}
+    .intel-page-tile:hover{border-color:rgba(215,168,75,.5);background:linear-gradient(145deg,#1a2d48,#0d192a)}
+    @media(max-width:700px){.intel-tile-icon{flex-basis:34px;width:34px;height:34px}}
+
+  
+/* Compact country picker and readable intelligence descriptions */
+.intel-country-results{display:none;max-height:250px;overflow-y:auto;overscroll-behavior:contain;padding:2px;border:1px solid rgba(148,163,184,.16);border-radius:10px;background:#091321}
+.intel-country-search-wrap{display:flex;flex-direction:column;gap:6px}
+.intel-country-selected{display:block;padding:7px 10px;border:1px solid rgba(215,168,75,.22);border-radius:8px;background:rgba(215,168,75,.07);color:#cbd5e1;font-size:10px;line-height:1.8}
+.intel-country-selected b{color:#f4d28c}
+.intel-section-description{display:block;max-width:100%;margin:0 0 14px!important;padding:12px 14px;border:1px solid rgba(148,163,184,.16);border-radius:10px;background:rgba(8,19,33,.72);color:#cbd5e1;font-size:12px;line-height:2.05!important;text-align:justify;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.intel-section-panel{min-width:0;overflow:hidden}
+
+.intelligence-agency-photo{background:#101820!important;border-color:rgba(255,255,255,.22)!important}.intelligence-agency-photo.image-missing:after{content:none!important}
+
+    .faction-page{display:flex;flex-direction:column;gap:14px;min-width:0}
+    .faction-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:17px;border:1px solid rgba(148,163,184,.2);border-radius:16px;background:linear-gradient(135deg,rgba(23,39,62,.98),rgba(8,15,27,.98))}
+    .faction-intro>div:first-child{min-width:0}.faction-intro small{color:#d5b66d;font-size:10px;font-weight:800}.faction-intro h3{margin:5px 0;color:#f8fafc;font-size:19px}.faction-intro p{margin:0;color:#aab8ca;font-size:12px;line-height:1.9}
+    .faction-current{flex:0 0 auto;min-width:105px;padding:10px;border:1px solid rgba(215,168,75,.22);border-radius:11px;background:rgba(0,0,0,.18);text-align:center}.faction-current small,.faction-current span{display:block;color:#9eacc0;font-size:9px}.faction-current strong{display:block;color:#f3d28b;font-size:19px;margin:3px 0}.faction-current span{max-width:160px}
+    .faction-notice{padding:10px 12px;border:1px solid rgba(59,130,246,.25);border-radius:10px;background:rgba(59,130,246,.08);color:#bfdbfe;font-size:12px;line-height:1.8}
+    .faction-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+    .faction-card{min-width:0;overflow:hidden;padding:14px;border:1px solid color-mix(in srgb,var(--faction-color) 38%,transparent);border-radius:15px;background:linear-gradient(155deg,rgba(18,30,49,.98),rgba(7,13,24,.98))}
+    .faction-card>header{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(148,163,184,.16)}.faction-card>header>img{width:42px;height:42px;object-fit:contain;flex:0 0 42px}.faction-card>header>div{display:flex;flex:1;min-width:0;flex-direction:column}.faction-card>header>div small{font-size:9px;color:#a8b4c6}.faction-card>header>div strong{font-size:16px;color:#f8fafc}.faction-card>header>span{font-size:10px;color:#d4bd87;white-space:nowrap}
+    .faction-leader{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;padding:11px 0;border-bottom:1px solid rgba(148,163,184,.13)}.faction-leader span{width:100%;font-size:10px;color:#9aa9bd}.faction-leader strong{font-size:13px;color:#f4d28c}.faction-leader strong small{color:#aab8ca;font-size:10px}.faction-leader em{font-size:9px;color:#93a4ba;font-style:normal}
+    .faction-rule-editor,.faction-rule-readonly{margin:11px 0;padding:10px;border:1px solid rgba(148,163,184,.15);border-radius:10px;background:rgba(0,0,0,.16)}.faction-rule-editor label,.faction-rule-readonly span{display:block;color:#cbd5e1;font-size:11px;font-weight:800;margin-bottom:7px}.faction-rule-editor>div{display:flex;gap:7px;align-items:center}.faction-rule-editor select{flex:1;min-width:0;min-height:39px;border:1px solid rgba(148,163,184,.25);border-radius:8px;background:#101b2c;color:#f8fafc;padding:7px;font:inherit;font-size:11px}.faction-rule-editor .btn{min-height:39px;padding:7px 10px;font-size:10px}.faction-rule-editor>small{display:block;margin-top:7px;color:#8fa1b8;font-size:9px;line-height:1.7}.faction-rule-readonly{display:flex;align-items:center;justify-content:space-between;gap:8px}.faction-rule-readonly span{margin:0}.faction-rule-readonly strong{color:#f4d28c;font-size:11px}
+    .faction-members-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:11px 0 7px}.faction-members-title strong{color:#e2e8f0;font-size:11px}.faction-members-title small{color:#8fa1b8;font-size:9px}.faction-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:230px;overflow:auto}
+    .faction-member,.faction-request{display:flex;align-items:center;gap:7px;min-width:0;padding:7px;border:1px solid rgba(148,163,184,.12);border-radius:8px;background:rgba(255,255,255,.025)}.faction-member img,.faction-request img{width:27px;height:19px;object-fit:cover;border-radius:3px;flex:0 0 27px}.faction-member>span,.faction-request>span{display:flex;flex:1;min-width:0;flex-direction:column}.faction-member strong,.faction-request strong{color:#e2e8f0;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.faction-member small,.faction-request small{color:#91a1b7;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.faction-member>b{color:#f3d28b;font-size:12px}.faction-member.is-leader{border-color:rgba(215,168,75,.34);background:rgba(215,168,75,.07)}
+    .faction-status{display:block;margin-top:10px;padding:9px;border-radius:8px;background:rgba(148,163,184,.08);color:#b6c3d4;font-size:10px;line-height:1.7;text-align:center}.faction-status.is-member{color:#bbf7d0;background:rgba(34,197,94,.08)}.faction-status.is-pending{color:#fde68a;background:rgba(245,158,11,.08)}.faction-status.is-locked{color:#fca5a5;background:rgba(239,68,68,.08)}.faction-apply{width:100%;margin-top:10px}
+    .faction-requests{margin-top:13px;padding-top:10px;border-top:1px solid rgba(148,163,184,.15)}.faction-request{margin-top:6px;flex-wrap:wrap}.faction-request>div{display:flex;gap:5px}.faction-request .btn{min-height:29px;padding:4px 8px;font-size:9px}.faction-empty{padding:12px;color:#91a1b7;font-size:10px;text-align:center}
+    @media(max-width:680px){.faction-grid{grid-template-columns:minmax(0,1fr)}.faction-intro{flex-direction:column}.faction-current{align-self:stretch}.faction-members{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  
+    .faction-leader-featured{display:flex;align-items:center;gap:14px;padding:15px 12px;margin:10px 0;border:1px solid rgba(215,168,75,.38);border-radius:12px;background:linear-gradient(110deg,rgba(215,168,75,.12),rgba(8,15,27,.72))}
+    .faction-leader-featured>img{width:88px;height:58px;object-fit:cover;border:1px solid rgba(255,255,255,.25);border-radius:7px;box-shadow:0 5px 16px rgba(0,0,0,.3);flex:0 0 88px}
+    .faction-leader-featured>div{display:flex;flex-direction:column;min-width:0;gap:3px}.faction-leader-featured span{color:#e5c77d;font-size:10px}.faction-leader-featured strong{font-size:19px;color:#fff}.faction-leader-featured small{font-size:11px;color:#aab8ca}
+    .faction-rule-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.faction-rule-options label{display:flex;align-items:center;gap:7px;padding:8px;border:1px solid rgba(148,163,184,.17);border-radius:8px;background:rgba(255,255,255,.025);font-size:10px;color:#dbe4f0;cursor:pointer}.faction-rule-options input{accent-color:#d6a84b;width:15px;height:15px;margin:0}.faction-rule-editor>.btn{width:100%;margin-top:5px}
+    .faction-member-actions{display:flex;align-items:center;gap:8px;margin-top:10px}.faction-member-actions .faction-status{flex:1;margin:0}.faction-leave,.faction-kick{white-space:nowrap;min-height:30px;padding:5px 9px;font-size:9px}.faction-member{flex-wrap:wrap}.faction-member>span{flex:1 1 90px}
+    @media(max-width:700px){.faction-grid{grid-template-columns:1fr}.faction-members{grid-template-columns:1fr}.faction-leader-featured>img{width:76px;height:52px;flex-basis:76px}.faction-leader-featured strong{font-size:17px}.faction-member-actions{align-items:stretch}.faction-member-actions .faction-status{text-align:right}}
+
+    /* National focus tree */
+    .national-focus-tree{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+    .national-focus-branch{padding:15px 13px 10px}
+    .national-focus-branch h4{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 15px;padding:9px 8px;border-radius:10px;background:rgba(210,179,116,.08);border:1px solid rgba(210,179,116,.15);letter-spacing:.1px}
+    .national-focus-node{min-height:0;gap:7px;margin:0 0 22px;padding:0 0 12px;overflow:hidden;border-radius:13px;background:linear-gradient(155deg,#26394e,#142437);text-align:right;align-items:stretch}
+    .national-focus-node:not(:last-child):after{height:23px}
+    .national-focus-node .nf-art{display:block;width:100%;height:92px;object-fit:cover;background:#17283b;border-bottom:1px solid rgba(255,255,255,.09)}
+    .national-focus-node .nf-icon{position:absolute;top:70px;right:10px;width:32px;height:32px;border:2px solid #1c2d40;border-radius:9px;background:#d7b875;color:#19283a;font-size:16px}
+    .national-focus-node strong{display:block;padding:13px 11px 0;font-size:12px}
+    .national-focus-node .nf-desc{display:block;padding:0 11px;color:#aab9c9;font-size:10px;line-height:1.8;min-height:38px}
+    .national-focus-node .nf-reward{display:block;margin:2px 9px 0;padding:7px 8px;border-radius:8px;background:rgba(73,153,112,.14);border:1px solid rgba(100,190,135,.22);color:#9fe0b5;font-size:10px;line-height:1.7}
+    .national-focus-node .nf-status{display:block;padding:0 11px;color:#aebdd0;font-size:10px}
+    .national-focus-node.is-complete .nf-reward{background:rgba(73,153,112,.22);border-color:rgba(100,190,135,.4)}
+    .national-focus-node:disabled{opacity:.82}
+    .national-focus-node:disabled:not(.is-complete){filter:saturate(.7)}
+    .national-focus-node.is-ready{border-color:rgba(216,184,111,.65)}
+    .national-focus-node:hover:not(:disabled) .nf-art{filter:brightness(1.12)}
+    @media(max-width:620px){.national-focus-tree{grid-template-columns:1fr;gap:11px}.national-focus-branch{padding:11px}.national-focus-node{display:grid;grid-template-columns:100px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;column-gap:0;padding:0 0 9px;min-height:116px;margin-bottom:20px}.national-focus-node .nf-art{grid-column:1;grid-row:1/5;width:100%;height:100%;min-height:116px;border:0;border-left:1px solid rgba(255,255,255,.08)}.national-focus-node .nf-icon{top:8px;right:auto;left:8px}.national-focus-node strong{grid-column:2;padding:10px 10px 0}.national-focus-node .nf-desc{grid-column:2;padding:0 10px;min-height:0}.national-focus-node .nf-reward{grid-column:2;margin:4px 8px 0}.national-focus-node .nf-status{grid-column:2;padding:5px 10px 0}.national-focus-intro{align-items:flex-start}}
+
+    .national-focus-intro{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px;border:1px solid rgba(212,175,96,.24);border-radius:18px;background:linear-gradient(125deg,rgba(33,49,68,.96),rgba(12,23,37,.98));margin:14px 0}
+    .national-focus-intro strong{display:block;font-size:17px;color:#f4dfb0}.national-focus-intro p{margin:7px 0 0;color:#aab8c8;font-size:12px;line-height:1.9}
+    .national-focus-progress{min-width:110px;text-align:center;padding:12px;border-radius:14px;background:rgba(5,12,22,.55);border:1px solid rgba(255,255,255,.08)}
+    .national-focus-progress b{display:block;font-size:23px;color:#e8c77d}.national-focus-progress span{font-size:10px;color:#9eafc2}
+    .national-focus-active{margin:12px 0;padding:14px 16px;border:1px solid rgba(83,177,204,.35);border-radius:14px;background:rgba(26,91,112,.16)}
+    .national-focus-active strong{color:#8ed8eb}.national-focus-active p{margin:5px 0 0;color:#b9c9d6;font-size:12px}
+    .national-focus-tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;margin-top:16px}
+    .national-focus-branch{position:relative;padding:14px 12px 16px;border:1px solid rgba(255,255,255,.08);border-radius:17px;background:linear-gradient(180deg,rgba(24,38,55,.9),rgba(10,20,33,.94));min-width:0}
+    .national-focus-branch h4{margin:0 0 12px;text-align:center;font-size:13px;color:#d9c18c}
+    .national-focus-node{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:7px;min-height:132px;margin:0 0 22px;padding:12px 9px;border-radius:12px;border:1px solid rgba(167,181,198,.22);background:linear-gradient(145deg,#26394d,#172638);color:#e7edf4;text-align:center;cursor:pointer;transition:.18s}
+    .national-focus-node:not(:last-child):after{content:"";position:absolute;top:100%;left:50%;height:23px;border-left:2px solid rgba(197,166,105,.55)}
+    .national-focus-node:hover:not(:disabled){border-color:#d6b66e;transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+    .national-focus-node:disabled{cursor:default;opacity:.62}
+    .national-focus-node .nf-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:rgba(218,184,111,.13);color:#e6c77e;font-size:19px}
+    .national-focus-node strong{font-size:12px;line-height:1.6}.national-focus-node small{font-size:10px;line-height:1.6;color:#9fb0c2}
+    .national-focus-node.is-complete{border-color:rgba(88,183,130,.65);background:linear-gradient(145deg,rgba(33,91,70,.85),rgba(20,54,49,.95))}
+    .national-focus-node.is-active{border-color:#67c7df;box-shadow:0 0 0 2px rgba(103,199,223,.12)}
+    .national-focus-node.is-ready{border-color:rgba(216,184,111,.6)}
+    .national-focus-legend{display:flex;flex-wrap:wrap;gap:12px;color:#9eafc2;font-size:10px;margin:8px 2px}
+    .national-focus-legend span{display:flex;align-items:center;gap:5px}.national-focus-dot{width:8px;height:8px;border-radius:50%;background:#526274}.national-focus-dot.done{background:#58b782}.national-focus-dot.ready{background:#d8b86f}.national-focus-dot.active{background:#67c7df}
+    @media(max-width:620px){.national-focus-tree{grid-template-columns:1fr;gap:10px}.national-focus-branch{padding:12px}.national-focus-node{min-height:100px;margin-bottom:20px}.national-focus-intro{align-items:flex-start}.national-focus-progress{min-width:84px;padding:10px}.national-focus-progress b{font-size:19px}}
+
+
+    .military-home-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;padding:15px;border:1px solid rgba(215,168,75,.3);border-radius:14px;background:linear-gradient(125deg,rgba(37,53,75,.96),rgba(12,22,37,.98));box-shadow:0 10px 24px rgba(0,0,0,.18)}
+    .military-home-entry>div{display:flex;min-width:0;flex-direction:column;gap:3px}.military-entry-kicker{font-size:9px;color:#d9b66f;letter-spacing:.3px}.military-home-entry strong{font-size:17px;color:#fff}.military-home-entry small{font-size:10px;color:#aab8ca;line-height:1.6}.military-home-entry .btn{flex:0 0 auto;white-space:nowrap;font-size:11px}
+    .military-store{display:flex;flex-direction:column;gap:12px}.military-store-head{padding:16px;border:1px solid rgba(215,168,75,.28);border-radius:14px;background:linear-gradient(125deg,#1b2b42,#0c1728)}.military-store-head strong{display:block;color:#f5d58d;font-size:18px}.military-store-head small{display:block;color:#aab8ca;font-size:10px;margin-top:4px;line-height:1.8}.military-summary{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.military-summary span{padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.06);color:#dce6f3;font-size:10px}
+    .military-category-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.military-category-tabs button{border:1px solid rgba(148,163,184,.2);border-radius:10px;padding:10px 5px;background:#101d30;color:#cbd5e1;font:inherit;font-size:11px;cursor:pointer}.military-category-tabs button.active{border-color:#d6ad5b;background:rgba(215,168,75,.12);color:#f5d58d}
+    .military-items-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.military-item-card{overflow:hidden;min-width:0;border:1px solid rgba(148,163,184,.17);border-radius:12px;background:linear-gradient(160deg,#142238,#0c1625)}.military-item-art{height:116px;display:grid;place-items:center;padding:8px;background:linear-gradient(145deg,#24364d,#111d2e);border-bottom:1px solid rgba(148,163,184,.12)}.military-item-art img{width:100%;height:100%;object-fit:contain}.military-item-copy{padding:10px}.military-item-copy strong{display:block;color:#f1f5f9;font-size:12px;line-height:1.7;min-height:40px}.military-item-meta{display:flex;flex-direction:column;gap:4px;margin:7px 0;color:#aebdd0;font-size:9px}.military-item-price{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:7px 0;border-top:1px solid rgba(148,163,184,.12);color:#e8c879;font-size:10px}.military-item-owned{font-size:9px;color:#8fb6a3}.military-buy-row{display:flex;gap:6px;margin-top:8px}.military-buy-row input{width:62px;min-width:0;border:1px solid rgba(148,163,184,.25);border-radius:8px;background:#091321;color:#fff;padding:7px;text-align:center;font:inherit;font-size:11px}.military-buy-row button{flex:1;padding:7px 4px;font-size:10px}.military-back{align-self:flex-start}
+    @media(max-width:520px){.military-items-grid{grid-template-columns:1fr}.military-item-card{display:grid;grid-template-columns:112px minmax(0,1fr)}.military-item-art{height:100%;min-height:150px;border-bottom:0;border-left:1px solid rgba(148,163,184,.12)}.military-item-copy strong{min-height:0}.military-home-entry{align-items:flex-start;flex-direction:column}.military-home-entry .btn{width:100%}}
+
   </style>
 </head>
 <body>
@@ -1472,6 +1742,7 @@
     <button type="button" data-live-tab="home" class="active" onclick="setLiveTab('home')"><img src="static/ui/home.svg" alt=""><small>خانه</small></button>
     <button type="button" data-live-tab="manage" onclick="setLiveTab('manage')"><img src="static/ui/command.svg" alt=""><small>مدیریت کشور</small></button>
     <button type="button" data-live-tab="statement" onclick="setLiveTab('statement')"><img src="static/ui/world.svg" alt=""><small>صدور بیانیه</small></button>
+    <button type="button" data-live-tab="faction" onclick="setLiveTab('faction')"><img src="static/ui/faction.svg" alt=""><small>جناح</small></button>
   </nav>
 
   <!-- Toast Element -->
@@ -1550,10 +1821,10 @@
     "leader_img": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TF_62_2304_Nr001.jpg/250px-TF_62_2304_Nr001.jpg",
     "leader_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TF_62_2304_Nr001.jpg/250px-TF_62_2304_Nr001.jpg",
     "flag_url": "https://flagcdn.com/w320/hu.png",
-    "desc": "در سناریوی آغازشده در ۱ ژانویهٔ ۱۹۳۴، رهبر سیاسی کشور میکلوش هورتی (Miklós Horthy) بود. نوع حکومت: پادشاهی بدون پادشاه؛ نیابت سلطنت هورتی. جناح سناریویی: محور.",
+    "desc": "در سناریوی آغازشده در ۱ ژانویهٔ ۱۹۳۴، رهبر سیاسی کشور میکلوش هورتی (Miklós Horthy) بود. نوع حکومت: پادشاهی بدون پادشاه؛ نیابت پادشاهی هورتی. جناح سناریویی: محور.",
     "leader_en": "Miklós Horthy",
     "regime_type": "regency_monarchy",
-    "regime_fa": "پادشاهی بدون پادشاه؛ نیابت سلطنت هورتی",
+    "regime_fa": "پادشاهی بدون پادشاه؛ نیابت پادشاهی هورتی",
     "scenario_date": "1934-01-01"
   },
   "RO": {
@@ -2464,10 +2735,10 @@
     "leader_img": "https://commons.wikimedia.org/wiki/Special:FilePath/Reting_Rinpoche.jpg",
     "leader_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Reting_Rinpoche.jpg",
     "flag_url": "static/flags/TB.svg",
-    "desc": "در سناریوی آغازشده در ۱ ژانویهٔ ۱۹۳۴، رهبر سیاسی کشور رِتینگ رینپوچه (Reting Rinpoche) بود. نوع حکومت: حکومت مذهبی با نیابت سلطنت. جناح سناریویی: بدون جناح.",
+    "desc": "در سناریوی آغازشده در ۱ ژانویهٔ ۱۹۳۴، رهبر سیاسی کشور رِتینگ رینپوچه (Reting Rinpoche) بود. نوع حکومت: حکومت مذهبی با نیابت پادشاهی. جناح سناریویی: بدون جناح.",
     "leader_en": "Reting Rinpoche",
     "regime_type": "regency_theocracy",
-    "regime_fa": "حکومت مذهبی با نیابت سلطنت",
+    "regime_fa": "حکومت مذهبی با نیابت پادشاهی",
     "scenario_date": "1934-01-01"
   },
   "NP": {
@@ -2529,7 +2800,7 @@
   },
   "OM": {
     "code": "OM",
-    "name_fa": "سلطنت عمان",
+    "name_fa": "پادشاهی عمان",
     "name_en": "Oman",
     "capital_fa": "مسقط",
     "faction": "neutral",
@@ -2540,10 +2811,10 @@
     "leader_img": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Said_bin_Taimur_1940s.jpg/250px-Said_bin_Taimur_1940s.jpg",
     "leader_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Said_bin_Taimur_1940s.jpg/250px-Said_bin_Taimur_1940s.jpg",
     "flag_url": "https://flagcdn.com/w320/om.png",
-    "desc": "در سناریوی آغازشده در ۱ ژانویهٔ ۱۹۳۴، رهبر سیاسی کشور سعید بن تیمور (Said bin Taimur) بود. نوع حکومت: سلطنت مطلقه. جناح سناریویی: بدون جناح.",
+    "desc": "در سناریوی آغازشده در ۱ ژانویهٔ ۱۹۳۴، رهبر سیاسی کشور سعید بن تیمور (Said bin Taimur) بود. نوع حکومت: پادشاهی مطلقه. جناح سناریویی: بدون جناح.",
     "leader_en": "Said bin Taimur",
     "regime_type": "absolute_monarchy",
-    "regime_fa": "سلطنت مطلقه",
+    "regime_fa": "پادشاهی مطلقه",
     "scenario_date": "1934-01-01"
   },
   "IS": {
@@ -2992,8 +3263,8 @@
     const ICONS = {"swords": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.5 17.5L3 6V3h3l11.5 11.5\"/><path d=\"m13 19 6 2 2-6-2-2-6 2z\"/><path d=\"m2 22 3-3\"/><path d=\"m19 5 3-3\"/><path d=\"m5 2 4 4\"/><path d=\"m2 5 4 4\"/></svg>", "cards": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M9 21V9\"/></svg>", "map": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polygon points=\"3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21\"/><line x1=\"9\" x2=\"9\" y1=\"3\" y2=\"18\"/><line x1=\"15\" x2=\"15\" y1=\"6\" y2=\"21\"/></svg>", "music": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/></svg>", "search": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><line x1=\"21\" x2=\"16.65\" y1=\"21\" y2=\"16.65\"/></svg>", "lock": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/></svg>", "crown": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"currentColor\"><path d=\"M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z\"/></svg>", "radar": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"38\" height=\"38\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2a10 10 0 1 0 10 10\"/><path d=\"M12 6a6 6 0 1 0 6 6\"/><path d=\"M12 10a2 2 0 1 0 2 2\"/><line x1=\"12\" y1=\"12\" x2=\"22\" y2=\"2\"/></svg>", "close": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"6\" x2=\"6\" y2=\"18\"/><line x1=\"6\" y1=\"6\" x2=\"18\" y2=\"18\"/></svg>", "check": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"20 6 9 17 4 12\"/></svg>", "warning": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z\"/><line x1=\"12\" y1=\"9\" x2=\"12\" y2=\"13\"/><line x1=\"12\" y1=\"17\" x2=\"12.01\" y2=\"17\"/></svg>", "telegram": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"currentColor\"><path d=\"M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.121l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.458c.538-.196 1.006.128.832.943z\"/></svg>", "dot_free": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"10\" height=\"10\" fill=\"#10b981\"><circle cx=\"12\" cy=\"12\" r=\"8\"/></svg>", "refresh": "<svg class=\"ui-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67\"/></svg>"};
     const FALLBACK_LEADER = "static/leaders/default.svg";
     const FALLBACK_FLAG = "static/flags/default.svg";
-
-    // State
+    const INTELLIGENCE_BUILDING_IMAGE = 'https://upload.wikimedia.org/wikipedia/commons/d/d0/The_CIA_Original_Headquarters_Building.jpg';
+    const INTELLIGENCE_AGENCIES = {"DE":["سازمان اطلاعات فدرال (BND)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/BND_Logo_neu.svg&width=256","اطلاعات خارجی و تحلیل تهدیدهای فرامرزی آلمان."],"IT":["آژانس اطلاعات و امنیت خارجی (AISE)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/AISE_logo.svg&width=256","اطلاعات خارجی و حفاظت از منافع ملی ایتالیا."],"JP":["آژانس اطلاعات امنیت عمومی (PSIA)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Public_Security_Intelligence_Agency_logo.svg&width=256","ارزیابی تهدیدهای امنیت عمومی و امنیت داخلی ژاپن."],"HU":["دفتر اطلاعات (IH)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Information_Office_Hungary_logo.svg&width=256","گردآوری اطلاعات خارجی و پشتیبانی از سیاست خارجی."],"RO":["سرویس اطلاعات خارجی (SIE)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Serviciul_de_Informatii_Externe_logo.svg&width=256","پایش تهدیدهای خارجی و تحولات امنیتی منطقه."],"BG":["آژانس دولتی امنیت ملی (DANS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/State_Agency_for_National_Security_logo.svg&width=256","شناسایی تهدیدهای امنیت ملی و حفاظت از قانون اساسی."],"FI":["سرویس اطلاعات و امنیت فنلاند (SUPO)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Supo_logo.svg&width=256","ضدجاسوسی و مقابله با تهدیدهای امنیت داخلی فنلاند."],"TH":["دفتر اطلاعات ملی تایلند (NIA)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/National_Intelligence_Agency_Thailand_emblem.svg&width=256","هماهنگی اطلاعات ملی و ارزیابی تهدیدهای تایلند."],"GB":["سرویس اطلاعات مخفی (MI6)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/MI6-logo-(2010).svg&width=256","گردآوری اطلاعات خارجی و ارزیابی تهدیدهای برون‌مرزی."],"US":["آژانس اطلاعات مرکزی (CIA)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Seal_of_the_Central_Intelligence_Agency.svg&width=256","تحلیل اطلاعات خارجی برای تصمیم‌گیری امنیتی آمریکا."],"FR":["اداره کل امنیت خارجی (DGSE)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Logo_de_la_Direction_Générale_de_la_Sécurité_Extérieure.svg&width=256","پایش تهدیدهای خارجی و حفاظت از منافع فرانسه."],"PL":["آژانس اطلاعات خارجی (AW)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Agencja_Wywiadu_logo.svg&width=256","گردآوری اطلاعات خارجی و ارزیابی تهدیدهای لهستان."],"CN":["وزارت امنیت کشور (MSS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Ministry_of_State_Security_of_the_PRC_emblem.svg&width=256","اطلاعات دولتی، ضدجاسوسی و حفاظت امنیت ملی چین."],"CA":["سرویس اطلاعات امنیتی کانادا (CSIS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Canadian_Security_Intelligence_Service_logo.svg&width=256","مقابله اطلاعاتی با جاسوسی و مداخله خارجی."],"AU":["سازمان اطلاعات امنیتی استرالیا (ASIO)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Australian_Security_Intelligence_Organisation_logo.svg&width=256","ارزیابی تهدیدهای امنیت داخلی استرالیا."],"NZ":["سرویس اطلاعات امنیتی نیوزیلند (NZSIS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/New_Zealand_Security_Intelligence_Service_logo.svg&width=256","ضدجاسوسی و حفاظت از امنیت ملی نیوزیلند."],"IN":["دفتر اطلاعات هند (IB)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Intelligence_Bureau_India_logo.png&width=256","اطلاعات داخلی و ارزیابی تهدیدهای امنیتی هند."],"ZA":["آژانس امنیت دولتی آفریقای جنوبی (SSA)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/State_Security_Agency_South_Africa_logo.png&width=256","گردآوری اطلاعات امنیتی برای حفاظت از منافع ملی."],"NL":["سرویس اطلاعات و امنیت عمومی (AIVD)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/AIVD_logo.svg&width=256","پایش جاسوسی، افراط‌گرایی و تهدیدهای امنیتی."],"BE":["سرویس امنیت دولتی بلژیک (VSSE)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/VSSE_logo.svg&width=256","اطلاعات غیرنظامی و شناسایی تهدیدهای امنیت داخلی."],"NO":["سرویس امنیت پلیس نروژ (PST)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Norwegian_Police_Security_Service_logo.svg&width=256","بررسی جاسوسی و تهدیدهای امنیتی داخلی نروژ."],"DK":["سرویس اطلاعات دفاعی دانمارک (FE)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Danish_Defence_Intelligence_Service_logo.svg&width=256","اطلاعات دفاعی و ارزیابی تهدیدهای خارجی دانمارک."],"GR":["سرویس اطلاعات ملی یونان (EYP)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/National_Intelligence_Service_Greece_logo.svg&width=256","تحلیل اطلاعات امنیتی و تحولات راهبردی یونان."],"YU":["سازمان امنیت دولتی یوگسلاوی (UDBA)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/UDBA_emblem.svg&width=256","امنیت داخلی و ضدجاسوسی در یوگسلاوی فدرال."],"CZ":["سرویس امنیت اطلاعات چک (BIS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/BIS_Czech_Republic_logo.svg&width=256","شناسایی جاسوسی و تهدیدهای قانون اساسی چک."],"LU":["سرویس اطلاعات لوکزامبورگ (SRE)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Service_de_renseignement_de_l%27Etat_logo.svg&width=256","پایش جاسوسی و تهدیدهای امنیتی لوکزامبورگ."],"BR":["آژانس اطلاعات برزیل (ABIN)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/ABIN_logo.svg&width=256","اطلاعات راهبردی برای ارزیابی تهدیدهای برزیل."],"MX":["مرکز ملی اطلاعات مکزیک (CNI)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Centro_Nacional_de_Inteligencia_Mexico_logo.svg&width=256","تحلیل اطلاعات امنیتی و تهدیدهای سازمان‌یافته."],"SU":["کمیته امنیت دولتی اتحاد شوروی (کاگ‌ب)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Emblema_KGB.svg&width=256","امنیت دولتی، ضدجاسوسی و اطلاعات خارجی شوروی."],"MN":["آژانس اطلاعات عمومی مغولستان (GIA)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/General_Intelligence_Agency_Mongolia_emblem.svg&width=256","اطلاعات امنیتی و خارجی برای حفاظت از منافع مغولستان."],"IR":["سازمان اطلاعات و امنیت کشور (ساواک)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/SAVAK.svg&width=256","اطلاعات امنیتی و حفاظت از حکومت پهلوی."],"TR":["سازمان اطلاعات ملی ترکیه (MİT)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/MAH_Embleme.jpg&width=256","گردآوری اطلاعات راهبردی و خارجی ترکیه."],"ES":["مرکز ملی اطلاعات اسپانیا (CNI)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Centro_Nacional_de_Inteligencia_logo.svg&width=256","تحلیل تهدیدهای داخلی و خارجی اسپانیا."],"PT":["سرویس اطلاعات امنیتی پرتغال (SIS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Servico_de_Informacoes_de_Seguranca_logo.svg&width=256","شناسایی تهدیدهای امنیت داخلی و نظم قانون اساسی."],"SE":["سرویس امنیت سوئد (Säpo)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Swedish_Security_Service_logo.svg&width=256","ضدجاسوسی و حفاظت از امنیت و قانون اساسی سوئد."],"CH":["سرویس اطلاعات فدرال سوئیس (NDB)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Federal_Intelligence_Service_Switzerland_logo.svg&width=256","ارزیابی تهدیدهای داخلی و خارجی علیه سوئیس."],"IE":["اطلاعات نظامی ایرلند (G2)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Irish_Military_Intelligence_logo.svg&width=256","اطلاعات دفاعی و امنیتی نیروهای مسلح ایرلند."],"AF":["ریاست عمومی امنیت ملی افغانستان (NDS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/National_Directorate_of_Security_Afghanistan_logo.svg&width=256","اطلاعات امنیت داخلی دولت پیشین افغانستان."],"SA":["ریاست کل اطلاعات عربستان (GIP)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/General_Intelligence_Presidency_Saudi_Arabia_logo.svg&width=256","اطلاعات راهبردی و تهدیدهای امنیتی عربستان."],"IQ":["سرویس اطلاعات ملی عراق (INIS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Iraqi_National_Intelligence_Service_logo.svg&width=256","گردآوری اطلاعات امنیت ملی و تهدیدهای فرامرزی عراق."],"EG":["سرویس اطلاعات عمومی مصر (GIS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Egyptian_General_Intelligence_Service_emblem.svg&width=256","ارزیابی اطلاعات خارجی و پشتیبانی از امنیت مصر."],"ET":["سرویس اطلاعات و امنیت ملی اتیوپی (NISS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/National_Intelligence_and_Security_Service_Ethiopia_logo.svg&width=256","اطلاعات امنیتی برای حفاظت از ثبات اتیوپی."],"AR":["دبیرخانه اطلاعات آرژانتین (SIDE)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Secretaria_de_Inteligencia_Argentina_logo.svg&width=256","اطلاعات راهبردی و امنیتی دولت آرژانتین."],"CL":["آژانس ملی اطلاعات شیلی (ANI)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Agencia_Nacional_de_Inteligencia_Chile_logo.svg&width=256","تحلیل تهدیدهای امنیتی و اطلاعات ملی شیلی."],"CO":["اداره ملی اطلاعات کلمبیا (DNI)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Direccion_Nacional_de_Inteligencia_Colombia_logo.svg&width=256","اطلاعات راهبردی درباره تهدیدهای امنیتی کلمبیا."],"PE":["اداره ملی اطلاعات پرو (DINI)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Direccion_Nacional_de_Inteligencia_Peru_logo.svg&width=256","اطلاعات دفاعی و امنیت ملی پرو."],"VE":["سرویس اطلاعات بولیواری (SEBIN)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/SEBIN_logo.svg&width=256","اطلاعات امنیت داخلی و حفاظت از ساختار حکومتی."],"CU":["اداره اطلاعات کوبا (DI)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Directorate_of_Intelligence_Cuba_emblem.svg&width=256","اطلاعات خارجی و ارزیابی تحولات بین‌المللی کوبا."],"EE":["سرویس امنیت داخلی استونی (KAPO)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Estonian_Internal_Security_Service_logo.svg&width=256","ضدجاسوسی و حفاظت از نظم قانون اساسی استونی."],"LV":["دفتر حفاظت قانون اساسی لتونی (SAB)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Constitution_Protection_Bureau_Latvia_logo.svg&width=256","مقابله با جاسوسی و تهدیدهای قانون اساسی لتونی."],"LT":["اداره امنیت دولتی لیتوانی (VSD)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/State_Security_Department_Lithuania_logo.svg&width=256","اطلاعات تهدیدهای خارجی و فعالیت‌های جاسوسی."],"TB":["اداره اطلاعات تبت","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Tibetan_Government_emblem.svg&width=256","اطلاعات سیاسی و امنیتی مرتبط با تبت."],"NP":["اداره ملی تحقیقات نپال (NID)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/National_Investigation_Department_Nepal_logo.svg&width=256","گردآوری اطلاعات داخلی و ارزیابی تهدیدهای نپال."],"BT":["اداره اطلاعات بوتان","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Royal_Bhutan_Police_logo.svg&width=256","حفاظت اطلاعاتی از حاکمیت و ثبات بوتان."],"YE":["سازمان امنیت سیاسی یمن (PSO)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Political_Security_Organization_Yemen_logo.svg&width=256","امنیت داخلی و پایش تهدیدهای سیاسی یمن."],"OM":["سرویس امنیت داخلی عمان (ISS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Internal_Security_Service_Oman_logo.svg&width=256","شناسایی تهدیدهای داخلی و حفاظت از ثبات عمان."],"IS":["سرویس امنیت ملی ایسلند","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Icelandic_Police_logo.svg&width=256","ارزیابی تهدیدهای امنیتی و همکاری اطلاعاتی ایسلند."],"AL":["سرویس اطلاعات دولتی آلبانی (SHISH)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/State_Intelligence_Service_Albania_logo.svg&width=256","اطلاعات داخلی و خارجی برای حفاظت از منافع آلبانی."],"UY":["اداره اطلاعات ملی اروگوئه (DNI)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Direccion_Nacional_de_Inteligencia_Uruguay_logo.svg&width=256","اطلاعات راهبردی و پشتیبانی از امنیت اروگوئه."],"PY":["اداره ملی اطلاعات پاراگوئه (SNI)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Secretaria_Nacional_de_Inteligencia_Paraguay_logo.svg&width=256","پایش تهدیدهای امنیتی و تحولات پاراگوئه."],"BO":["اداره کل اطلاعات بولیوی","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Bolivia_intelligence_emblem.svg&width=256","اطلاعات امنیتی و راهبردی دولت بولیوی."],"EC":["مرکز اطلاعات راهبردی اکوادور","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Centro_de_Inteligencia_Estrategica_Ecuador_logo.svg&width=256","تحلیل اطلاعات راهبردی و تهدیدهای اکوادور."],"GT":["اداره اطلاعات راهبردی گواتمالا","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Secretaria_de_Inteligencia_Estrategica_Guatemala_logo.svg&width=256","ارزیابی اطلاعات امنیتی و تهدیدهای گواتمالا."],"HN":["اداره اطلاعات ملی هندوراس","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Inteligencia_Honduras_emblem.svg&width=256","گردآوری اطلاعات امنیتی داخلی و خارجی هندوراس."],"SV":["سازمان اطلاعات دولتی السالوادور","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Organismo_de_Inteligencia_del_Estado_logo.svg&width=256","اطلاعات امنیتی برای پشتیبانی از دولت السالوادور."],"NI":["اداره کل امنیت دولتی نیکاراگوئه","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Direccion_General_de_Seguridad_del_Estado_Nicaragua_logo.svg&width=256","پایش تهدیدهای سیاسی و امنیت داخلی نیکاراگوئه."],"CR":["اداره اطلاعات و امنیت کاستاریکا (DIS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Direccion_de_Inteligencia_y_Seguridad_Costa_Rica_logo.svg&width=256","شناسایی تهدیدهای امنیت داخلی کاستاریکا."],"PA":["سرویس ملی اطلاعات پاناما (SENIS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Servicio_Nacional_de_Inteligencia_y_Seguridad_Panama_logo.svg&width=256","گردآوری اطلاعات امنیتی و حفاظت از پاناما."],"DO":["اداره ملی تحقیقات جمهوری دومینیکن","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Direccion_Nacional_de_Investigaciones_Dominican_Republic_logo.svg&width=256","اطلاعات امنیتی و تحقیقاتی جمهوری دومینیکن."],"HT":["آژانس ملی اطلاعات هائیتی","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Haiti_National_Intelligence_Agency_emblem.svg&width=256","ارزیابی تهدیدهای امنیتی و پشتیبانی از دولت هائیتی."],"LR":["سرویس اطلاعات لیبریا","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Liberia_Intelligence_Service_logo.svg&width=256","گردآوری اطلاعات امنیت ملی و تهدیدهای لیبریا."],"PH":["آژانس هماهنگی اطلاعات ملی فیلیپین (NICA)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/National_Intelligence_Coordinating_Agency_logo.svg&width=256","هماهنگی دستگاه‌های اطلاعاتی و تحلیل تهدیدهای فیلیپین."],"SK":["سرویس اطلاعات اسلواکی (SIS)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Slovak_Information_Service_logo.svg&width=256","اطلاعات داخلی و خارجی و مقابله با جاسوسی اسلواکی."],"CP":["اداره اطلاعات حزب کمونیست چین","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Emblem_of_the_Communist_Party_of_China.svg&width=256","اطلاعات حزبی برای پشتیبانی از رهبری حزب کمونیست چین."],"TU":["اداره امنیت دولتی تووا","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Tuva_state_emblem.svg&width=256","حفاظت امنیت دولتی در جمهوری خودمختار تووا."],"MZ":["اداره اطلاعات منچوکوئو","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Manchukuo_emblem.svg&width=256","اطلاعات امنیتی برای پشتیبانی از حکومت منچوکوئو."],"AT":["اداره حفاظت از قانون اساسی و مبارزه با تروریسم اتریش (DSN)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Directorate_State_Protection_Intelligence_Service_Austria_logo.svg&width=256","مقابله با جاسوسی و تهدیدهای قانون اساسی اتریش."]};
     let S = {
       season: 'wait',
       p: null,
@@ -3003,11 +3274,18 @@
       bg_music: 'https://archive.org/download/the-planets_202501/01%20-%20I.%20Mars%2C%20the%20Bringer%20of%20War.mp3',
       active_countries: [],
       economy_buildings: {},
+      military_catalog: {},
       diplomacy: {incoming:[],outgoing:[],relations:[],pacts_incoming:[],pacts_outgoing:[],money_incoming:[],money_outgoing:[],war_open:false}
     };
 
     let liveTab = 'home';
+    let militaryCategory = 'land';
     let managementSection = 'overview';
+    let intelligencePage = 'overview';
+    let intelTargetSelections = { influence: '', sources: '' };
+    let intelSelectedIdeology = 'democracy';
+    let intelInfluenceCount = 1;
+    let intelSourcesCount = 1;
     let diplomacyTarget = null;
     let currentFilter = 'all';
     let searchQuery = '';
@@ -3022,19 +3300,19 @@
     let cachedTelegramInitData = '';
     async function getTelegramInitData() {
       if (cachedTelegramInitData) return cachedTelegramInitData;
-      let webApp = window.Telegram?.WebApp || tg || null;
       for (let attempt = 0; attempt < 50; attempt++) {
-        webApp = window.Telegram?.WebApp || webApp || null;
-        if (webApp) {
-          try { webApp.ready(); } catch (e) {}
-          let value = String(webApp.initData || '').trim();
+        const webApp = window.Telegram?.WebApp || null;
+        try { webApp?.ready?.(); } catch (e) {}
+        let value = '';
+        try {
+          value = String(webApp?.initData || '').trim();
           if (!value && typeof window.__bkInitData === 'function') {
-            try { value = String(window.__bkInitData() || '').trim(); } catch (e) {}
+            value = String(window.__bkInitData() || '').trim();
           }
-          if (value) {
-            cachedTelegramInitData = value;
-            return cachedTelegramInitData;
-          }
+        } catch (e) {}
+        if (value) {
+          cachedTelegramInitData = value;
+          return cachedTelegramInitData;
         }
         await new Promise(resolve => setTimeout(resolve, 100));
       }
@@ -3145,8 +3423,11 @@
           S.taken = data.s.taken || [];
           S.owners = data.s.owners || {};
           S.active_countries = data.s.active_countries || [];
+          (S.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});
           S.economy_buildings = data.s.economy_buildings || {};
+          S.military_catalog = data.s.military_catalog || {};
           S.diplomacy = data.s.diplomacy || S.diplomacy;
+          S.factions = data.s.factions || S.factions;
           if (data.s.bg_music) S.bg_music = data.s.bg_music;
           if (data.s.membership) {
             S.membership = data.s.membership;
@@ -3196,8 +3477,10 @@
             S.taken = data.s.taken || S.taken;
             S.owners = data.s.owners || S.owners;
             S.active_countries = data.s.active_countries || S.active_countries;
+            (data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});
             S.economy_buildings = data.s.economy_buildings || S.economy_buildings;
             S.diplomacy = data.s.diplomacy || S.diplomacy;
+            S.factions = data.s.factions || S.factions;
           }
           document.getElementById('mandatory-join-modal').style.display = 'none';
           showToast('عضویت تأیید شد. به ستاد فرماندهی خوش آمدید.');
@@ -3276,7 +3559,58 @@
     }
 
 
-    function setManagementSection(section) { managementSection = section || 'overview'; showManagementView(); }
+    function setManagementSection(section) {
+      if (!S || S.season !== 'live') { showToast('مدیریت کشور پس از آغاز رسمی سیزن فعال می‌شود.'); showManagementView(); return; }
+      managementSection = section || 'overview';
+      if (managementSection === 'intelligence') intelligencePage = 'overview';
+      showManagementView();
+    }
+
+    const FACTION_GOVERNMENT_LABELS_UI={any:'فرقی ندارد',fascism:'فاشیسم',communism:'کمونیسم',monarchy:'پادشاهی',democracy:'دموکراسی'};
+    const FACTION_GOVERNMENT_ORDER=['fascism','communism','monarchy','democracy','any'];
+    function requestFactionJoin(factionId){gameAction('faction_request',{faction_id:factionId});}
+    function saveFactionRules(factionId){
+      const rules=[...document.querySelectorAll('[data-faction-rule="'+factionId+'"]:checked')].map(input=>input.value);
+      if(!rules.length){showToast('حداقل یک سیاست را انتخاب کنید.');return;}
+      gameAction('faction_rules',{faction_id:factionId,government_rules:rules});
+    }
+    function respondFactionRequest(factionId,requestId,decision){gameAction('faction_respond',{faction_id:factionId,request_id:requestId,decision});}
+    function leaveFaction(factionId){if(!confirm('از این جناح خارج شوید؟'))return;gameAction('faction_leave',{faction_id:factionId});}
+    function kickFactionMember(factionId,code){if(!confirm('این کشور از جناح اخراج شود؟'))return;gameAction('faction_kick',{faction_id:factionId,target_code:code});}
+    function renderFactionView(){
+      const state=S.factions||{},groups=state.groups||[],myFaction=groups.find(g=>g.id===state.my_faction_id),pending=state.my_pending_request;
+      const myCode=String(S.p?.c||'').toUpperCase(),myGovernment=state.my_government_type||'democracy';
+      const cards=groups.map(group=>{
+        const isMember=!!myFaction&&myFaction.id===group.id,hasOtherFaction=!!myFaction&&!isMember,isPending=pending?.faction_id===group.id;
+        const rules=Array.isArray(group.government_rules)&&group.government_rules.length?group.government_rules:[group.government_rule||'any'];
+        const eligible=Boolean(state.can_apply)&&(rules.includes('any')||rules.includes(myGovernment));
+        const members=(group.members||[]).filter(member=>member.is_active).map(member=>{
+          const kick=group.can_manage&&!member.is_leader?'<button type="button" class="btn btn-danger faction-kick" onclick="kickFactionMember(\''+group.id+'\',\''+member.code+'\')">اخراج</button>':'';
+          return '<div class="faction-member '+(member.is_leader?'is-leader':'')+'"><img src="'+escapeHtml(member.flag_url||FALLBACK_FLAG)+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><span><strong>'+escapeHtml(member.name_fa)+'</strong><small>'+(member.is_leader?'رهبر جناح':'عضو فعال')+' · '+escapeHtml(member.ruler||'فرمانروا')+'</small></span>'+(member.is_leader?'<b>★</b>':'')+kick+'</div>';
+        }).join('');
+        const requests=group.can_manage?(group.requests||[]).map(request=>'<div class="faction-request"><img src="'+escapeHtml(request.flag_url||FALLBACK_FLAG)+'" alt=""><span><strong>'+escapeHtml(request.name_fa)+'</strong><small>'+escapeHtml(request.regime_fa||FACTION_GOVERNMENT_LABELS_UI[request.government_type]||'نوع حکومت نامشخص')+' · '+escapeHtml(request.ruler||'فرمانروا')+'</small></span><div><button type="button" class="btn btn-gold" onclick="respondFactionRequest(\''+group.id+'\',\''+escapeHtml(request.id)+'\',\'accept\')">پذیرش</button><button type="button" class="btn btn-danger" onclick="respondFactionRequest(\''+group.id+'\',\''+escapeHtml(request.id)+'\',\'decline\')">رد</button></div></div>').join(''):'';
+        const ruleEditor=group.can_manage?'<div class="faction-rule-editor"><label>سیاست‌های مجاز برای عضویت (انتخاب چند مورد)</label><div class="faction-rule-options">'+FACTION_GOVERNMENT_ORDER.map(key=>'<label><input type="checkbox" data-faction-rule="'+group.id+'" value="'+key+'" '+(rules.includes(key)?'checked':'')+'><span>'+FACTION_GOVERNMENT_LABELS_UI[key]+'</span></label>').join('')+'</div><button type="button" class="btn btn-gold" onclick="saveFactionRules(\''+group.id+'\')">ذخیره شرط عضویت</button><small>کشور باید با دست‌کم یکی از سیاست‌های انتخاب‌شده مطابقت داشته باشد.</small></div>':'<div class="faction-rule-readonly"><span>سیاست‌های مجاز</span><strong>'+escapeHtml(group.government_rule_label||'فرقی ندارد')+'</strong></div>';
+        let action='';
+        if(isMember)action='<div class="faction-member-actions"><span class="faction-status is-member">کشور شما عضو این جناح است</span><button type="button" class="btn btn-danger faction-leave" onclick="leaveFaction(\''+group.id+'\')">خروج از جناح</button></div>';
+        else if(isPending)action='<span class="faction-status is-pending">درخواست عضویت ارسال شده و منتظر پاسخ رهبر است</span>';
+        else if(pending)action='<span class="faction-status is-pending">ابتدا باید پاسخ درخواست قبلی مشخص شود</span>';
+        else if(hasOtherFaction)action='<span class="faction-status">کشور شما عضو جناح '+escapeHtml(myFaction.name)+' است</span>';
+        else if(!state.can_apply||(!group.leader_active&&group.leader_code))action='<span class="faction-status">برای عضویت، ابتدا باید کشور رهبر در بازی فعال باشد</span>';
+        else if(!eligible)action='<span class="faction-status is-locked">نوع حکومت کشور شما با شرط‌های این جناح مطابقت ندارد</span>';
+        else action='<button type="button" class="btn btn-gold faction-apply" onclick="requestFactionJoin(\''+group.id+'\')">درخواست عضویت در جناح</button>';
+        const leader='<div class="faction-leader faction-leader-featured"><img src="'+escapeHtml(group.leader_flag_url||FALLBACK_FLAG)+'" alt=""><div><span>رهبر جناح</span><strong>'+escapeHtml(group.leader_name||group.leader_code||'بدون رهبر')+'</strong><small>'+escapeHtml(group.leader_ruler||'فرمانروای فعال ثبت نشده')+' · '+escapeHtml(group.leader_code||'—')+'</small></div></div>';
+        return '<article class="faction-card" style="--faction-color:'+escapeHtml(group.color||'#94a3b8')+'"><header><img src="'+escapeHtml(group.badge_url||'static/badges/no-faction.svg')+'" alt=""><div><small>فکشن</small><strong>'+escapeHtml(group.name)+'</strong></div><span>'+Number(group.member_count||0)+' عضو فعال</span></header>'+leader+ruleEditor+'<div class="faction-members-title"><strong>اعضای فعال</strong><small>کشورهای بازیکنان عضو</small></div><div class="faction-members">'+(members||'<div class="faction-empty">هنوز کشور فعالی به این جناح نپیوسته است.</div>')+'</div>'+action+(group.can_manage?'<section class="faction-requests"><div class="faction-members-title"><strong>درخواست‌های عضویت</strong><small>'+(group.requests||[]).length+' درخواست در انتظار</small></div>'+(requests||'<div class="faction-empty">درخواست تازه‌ای وجود ندارد.</div>')+'</section>':'')+'</article>';
+      }).join('');
+      const currentLabel=FACTION_GOVERNMENT_LABELS_UI[myGovernment]||'نامشخص';
+      return '<div class="faction-page"><section class="faction-intro"><div><h3>فکشن‌های فعال</h3><p>اعضا، رهبران و قوانین ورود به هر فکشن را مشاهده کنید. درخواست عضویت پس از بررسی شرایط برای رهبر ارسال می‌شود.</p></div><div class="faction-current"><small>کشور شما</small><strong>'+escapeHtml(myCode)+'</strong><span>نوع حکومت: '+escapeHtml(currentLabel)+'</span></div></section>'+(myFaction?'<div class="faction-notice">کشور شما در حال حاضر عضو «'+escapeHtml(myFaction.name)+'» است.</div>':pending?'<div class="faction-notice">درخواست شما برای عضویت در یکی از فکشن‌ها در انتظار بررسی است.</div>':'')+'<div class="faction-grid">'+(cards||'<div class="faction-empty">در حال حاضر فکشن فعالی برای نمایش وجود ندارد.</div>')+'</div></div>';
+    }
+
+    function startNationalFocus(id){
+      if(!/^[a-z_]+$/.test(String(id)))return;
+      if(!confirm('این تصمیم ملی را آغاز می‌کنید؟ برای شروع، قدرت سیاسی کسر می‌شود.'))return;
+      gameAction('national_focus',{focus_id:id});
+    }
+
     function startRevolution(target){
       if(!['communism','fascism','democracy'].includes(target))return;
       if(!confirm('این تصمیم برگشت‌ناپذیر است و هر کشور فقط یک‌بار می‌تواند انقلاب کند. آیا از آغاز انقلاب مطمئن هستید؟'))return;
@@ -3285,7 +3619,13 @@
 
     function showManagementView() {
       const dossier=document.getElementById('player-command-dossier'), title=document.getElementById('season-screen-title'), message=document.getElementById('season-screen-message');
-      if(!dossier||!S||!S.p||!S.p.c)return;
+      if (!dossier || !S || !S.p || !S.p.c) return;
+      if (S.season !== 'live') {
+        if (title) title.textContent = 'مدیریت کشور قفل است';
+        if (message) message.textContent = 'امکانات مدیریتی پس از آغاز رسمی سیزن در دسترس قرار می‌گیرند.';
+        dossier.innerHTML = '<section class="season-management-lock"><span class="season-management-lock-icon">⌑</span><strong>اتاق فرماندهی هنوز فعال نشده است</strong><p>در حال حاضر سیزن در مرحلهٔ انتظار یا انتخاب کشور قرار دارد. پس از اعلام آغاز رسمی توسط مدیر، بخش‌های اقتصاد، دیپلماسی و سازمان اطلاعات باز می‌شوند.</p><small>وضعیت فعلی: ' + (S.season === 'wait' ? 'در انتظار آغاز سیزن' : 'مرحلهٔ انتخاب کشور') + '</small></section>';
+        return;
+      }
       const r=S.p, catalog=S.economy_buildings||{}, buildings=r.buildings||{}, materials=r.materials||{};
       const num=v=>new Intl.NumberFormat('fa-IR').format(Number(v)||0);
       if(r.alive===false){
@@ -3295,6 +3635,7 @@
       }
       const back='<button type="button" class="management-back" onclick="setManagementSection(\'overview\')">بازگشت به مدیریت کشور</button>';
       const economyBack='<button type="button" class="management-back" onclick="setManagementSection(\'economy\')">بازگشت به اقتصاد و رفاهیات</button>';
+      const managementHero=(title,eyebrow,description,imageUrl,alt)=>'<div class="intelligence-cover management-section-hero"><img src="'+imageUrl+'" alt="'+alt+'" loading="eager" decoding="async" onerror="if(!this.dataset.fallback){this.dataset.fallback=\'1\';this.src=\'/static/diplomacy/economy.svg\'}else{this.onerror=null;this.parentElement.classList.add(\'image-missing\');this.remove()}"><div class="intelligence-cover-copy"><small>'+eyebrow+'</small><strong>'+title+'</strong><span>'+description+'</span></div></div>';
       const sectionTitle=(eyebrow,heading)=>'<div class="management-section-title"><div><small>'+eyebrow+'</small><h3>'+heading+'</h3></div></div>';
       const image=(url,alt)=>'<div class="management-photo"><img src="'+(url||'/static/diplomacy/economy.svg')+'" alt="'+alt+'" loading="lazy" onerror="this.onerror=null;this.src=\'/static/diplomacy/economy.svg\'"></div>';
       const menuCard=(id,name,desc,img)=>'<button class="management-feature-card" type="button" onclick="setManagementSection(\''+id+'\')">'+image(img,name)+'<span class="management-feature-copy"><strong>'+name+'</strong><small>'+desc+'</small></span><b>‹</b></button>';
@@ -3309,6 +3650,8 @@
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'economy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/1930-67B.png?width=1280','اقتصاد و رفاهیات')+'<span><small>مدیریت منابع کشور</small><strong>اقتصاد و رفاهیات</strong><em>بانک، معادن، مالیات، کشاورزی و خدمات عمومی</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'diplomacy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/League_of_Nations_Session_Manchurian_Crisis_1932.jpeg?width=1280','دیپلماسی')+'<span><small>ارتباط با جهان</small><strong>دیپلماسی</strong><em>مشاهده کشورهای فعال و فرمانروایان</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'internal\')">'+image('static/diplomacy/pact.svg','تصمیمات داخلی')+'<span><small>سیاست داخلی کشور</small><strong>تصمیمات داخلی</strong><em>انقلاب، تغییر نظام حاکم و اصلاحات داخلی</em></span><b>‹</b></button>'+
+        '<button class="management-root-card" type="button" onclick="setManagementSection(\'intelligence\')">'+image(INTELLIGENCE_BUILDING_IMAGE,'ساختمان مرکزی سازمان اطلاعات')+'<span><small>امنیت ملی</small><strong>سرویس اطلاعات</strong><em>شناخت تهدیدها و حفاظت از منافع کشور</em></span><b>‹</b></button>'+
+        '<button class="management-root-card" type="button" onclick="setManagementSection(\'military\')">'+image('static/military/infantry.svg','نیروی نظامی')+'<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · خرید و موجودی ارتش</em></span><b>‹</b></button>'+
         '</div>';
       const makeCards=(category)=>Object.entries(catalog).filter(([key,b])=>b.category===category && !(category==='mines' && key==='mine_oil')).map(([key,b])=>{
         const owned=Number(buildings[key]||0), locked=Boolean(b.unique&&owned>0);
@@ -3316,7 +3659,11 @@
         return '<article class="management-building-card">'+image(b.image||'',b.fa)+'<div class="management-building-content"><strong>'+b.fa+'</strong><div class="building-fact"><span>هزینه ساخت</span><strong>'+num(b.cost)+' دلار</strong></div>'+yieldText+'<div class="building-fact"><span>ساخته‌شده</span><strong>'+num(owned)+'</strong></div><button class="btn btn-gold" '+(locked?'disabled':'')+' onclick="buyEconomyBuilding(\''+key+'\')">'+(locked?'بانک ساخته شده':'ساخت')+'</button></div></article>';
       }).join('');
       let body=root, heading='مدیریت کشور';
-      if(managementSection==='economy'){body=back+sectionTitle('بخش اصلی','اقتصاد و رفاهیات')+economyMenu;heading='اقتصاد و رفاهیات';}
+      if(managementSection==='military'){
+        body=back+sectionTitle('ارتش و تدارکات','نیروی نظامی')+managementHero('نیروی نظامی','ارتش کشور','مدیریت موجودی یگان‌ها و تجهیزات تاریخی ارتش کشور.','static/military/infantry.svg','تصویر نیروی نظامی')+renderMilitaryStore(r,S.military_catalog||{},num);
+        heading='نیروی نظامی';
+      }
+      if(managementSection==='economy'){body=back+sectionTitle('بخش اصلی','اقتصاد و رفاهیات')+managementHero('اقتصاد و رفاهیات','مدیریت منابع کشور','سامان‌دهی خزانه، تولید، زیرساخت و خدمات عمومی برای پایداری اقتصادی و بهبود زندگی شهروندان.','https://commons.wikimedia.org/wiki/Special:FilePath/1930-67B.png?width=1280','تصویر اقتصاد و رفاهیات')+economyMenu;heading='اقتصاد و رفاهیات';}
       if(managementSection==='bank'){
         const owned=Number(buildings.bank||0)>0, bank=catalog.bank;
         body=economyBack+sectionTitle('خدمات مالی','بانک ملی')+
@@ -3350,11 +3697,126 @@
 
       const internalMenu='<div class="management-feature-grid">'+
         menuCard('revolution','انقلاب و تغییر نظام حاکم','تغییر حزب حاکم، ساختار سیاسی، رهبر و پرچم کشور','static/ui/power.svg')+
+        menuCard('national_focus','روحیه ملی','درخت تصمیمات ملی، مسیرهای توسعه و دستاوردهای کشور','static/ui/focus.svg')+
         '</div>';
+      if(managementSection==='intelligence'){
+        const agency=INTELLIGENCE_AGENCIES[r.c]||['سازمان اطلاعات ملی','','این نهاد مسئول گردآوری و تحلیل اطلاعات مرتبط با امنیت ملی کشور است.'];
+        const established=Boolean(r.intelligence_agency_established);
+        const countryInfo = COUNTRIES[r.c] || {};
+        const agencyImage = agency[1] || '/static/images/intelligence/agency-placeholder.svg';
+        const agencyImageError = "this.onerror=null;this.src='/static/images/intelligence/agency-placeholder.svg';this.parentElement.classList.add('image-missing');";
+        const agencyPhoto = '<div class="intelligence-agency-photo"><img src="' + escapeHtml(agencyImage) + '" alt="نشان سازمان ' + escapeHtml(agency[0]) + '" loading="eager" decoding="async" onerror="' + agencyImageError + '"><span class="agency-country-code">' + escapeHtml(r.c) + '</span></div>';
+        const intel=r.intelligence||{},level=Math.max(1,Math.min(10,Number(intel.level)||1)),spies=Number(intel.spies)||0;
+        const recruiting=(intel.recruiting||[]).filter(x=>x.status==='training'),missions=(intel.missions||[]).filter(x=>x.status==='active'),completed=(intel.missions||[]).filter(x=>x.status==='completed'&&x.kind!=='influence').slice(-5).reverse();
+        const spyRoster=intel.spy_roster||[],available=spyRoster.filter(x=>x.status==='available').length,detainedSpies=spyRoster.filter(x=>x.status==='detained').length,capacity=Math.min(10,level);
+        const infiltrations=(intel.infiltrations||[]).filter(x=>x.status==='active');
+        const upgradeCosts={2:15000,3:25000,4:40000,5:60000,6:85000,7:115000,8:150000,9:190000,10:240000};
+        const levelNotes=['شبکهٔ پایه؛ ظرفیت یک جاسوس و اثر نفوذ سیاسی تا ۵ واحد محبوبیت.','ظرفیت دو جاسوس و اثر نفوذ سیاسی تا ۶ واحد محبوبیت.','ظرفیت سه جاسوس و اثر نفوذ سیاسی تا ۷ واحد محبوبیت.','ظرفیت چهار جاسوس و اثر نفوذ سیاسی تا ۸ واحد محبوبیت.','ظرفیت پنج جاسوس و اثر نفوذ سیاسی تا ۹ واحد محبوبیت.','ظرفیت شش جاسوس و اثر نفوذ سیاسی تا ۱۰ واحد محبوبیت.','ظرفیت هفت جاسوس و اثر نفوذ سیاسی تا ۱۱ واحد محبوبیت.','ظرفیت هشت جاسوس و اثر نفوذ سیاسی تا ۱۲ واحد محبوبیت.','ظرفیت نه جاسوس و اثر نفوذ سیاسی تا ۱۳ واحد محبوبیت.','شبکهٔ کامل با ظرفیت ده جاسوس و اثر نفوذ سیاسی تا ۱۴ واحد محبوبیت.'];
+        const ideologyNames={democracy:'جریان دموکراتیک',fascism:'جریان فاشیستی',communism:'جریان کمونیستی'};
+        const targets=(S.active_countries||[]).filter(x=>x.code!==r.c);
+        const targetOptions='<option value="">انتخاب کشور هدف</option>'+targets.map(x=>'<option value="'+escapeHtml(x.code)+'">'+escapeHtml(x.name_fa||x.code)+'</option>').join('');
+        const missionNames={protest:'مدیریت اعتراضات',counterintel:'ضد اطلاعات',influence:'نفوذ سیاسی',sources:'دریافت گزارش اطلاعاتی'};
+        const missionMarkup=missions.map(m=>'<div class="intel-queue-item"><strong>'+missionNames[m.kind]+'</strong><span>'+num(m.spies_used||1)+' جاسوس اعزام‌شده · در حال انجام · پایان '+new Date(Number(m.finish_at||0)*1000).toLocaleString('fa-IR')+'</span></div>').join('');
+        const recruitMarkup=recruiting.map(m=>'<div class="intel-queue-item"><strong>آموزش جاسوس</strong><span>آماده‌سازی تا '+new Date(Number(m.finish_at||0)*1000).toLocaleString('fa-IR')+'</span></div>').join('');
+        const completedMarkup=completed.map(m=>{const pop=m.party_popularity?'<div class="intel-report-grid">'+Object.entries(ideologyNames).map(([key,label])=>'<span>'+label+': '+Number(m.party_popularity[key]||0)+'٪</span>').join('')+'</div>':'';const detail=(m.kind==='sources'||m.kind==='influence')?'<small>'+num(m.spies_used||1)+' جاسوس اعزامی · نتیجه عملیات · موفقیت '+num(m.success_chance||0)+'٪ · شکست '+num(m.failure_chance||0)+'٪ · دستگیری '+num(m.capture_chance||0)+'٪'+(m.captured_spies?' · دستگیرشده: '+num(m.captured_spies):'')+'</small>':'<small>'+num(m.spies_used||1)+' جاسوس به‌کارگرفته‌شده</small>';return '<div class="intel-queue-item is-complete"><strong>'+missionNames[m.kind]+'</strong><span>'+(m.result||'ماموریت تکمیل شد')+'</span>'+detail+pop+'</div>';}).join('');
+        const reports=(intel.reports||[]).slice(-5).reverse().map((report,index)=>{const country=COUNTRIES[report.country]||{};const reportIndex=(intel.reports||[]).length-1-index;const isCapture=report.type==='capture';const summary=isCapture?'گزارش شناسایی و دستگیری جاسوس':'گزارش وضعیت کشور';return '<button type="button" class="intel-report-card intel-report-file" onclick="openIntelReport('+reportIndex+')"><span class="intel-file-stamp">محرمانه · '+(isCapture?'امنیتی':'اطلاعاتی')+'</span><strong>'+escapeHtml(country.name_fa||report.country)+' · '+summary+'</strong><div class="intel-file-preview">'+(isCapture?'یک جاسوس شبکه نفوذ توسط ضد اطلاعات کشور هدف شناسایی شده است.':'گزارش گردآوری‌شده از وضعیت اقتصادی، سیاسی و نظامی کشور هدف.')+'</div><div class="intel-file-meta"><span>شماره پرونده: BK-'+String(reportIndex+1).padStart(4,'0')+'</span><small>'+new Date(Number(report.created_at||0)*1000).toLocaleString('fa-IR')+'</small></div><span class="intel-file-open">باز کردن پرونده ←</span></button>';}).join('');
+        const levelRoadmap='<div class="intel-level-roadmap">'+levelNotes.map((note,index)=>{const n=index+1;return '<div class="intel-level-step '+(n===level?'is-current':n<level?'is-unlocked':'')+'"><strong>سطح '+num(n)+'</strong><span>ظرفیت '+num(n)+' جاسوس · '+note+'</span><small>'+(n===1?'سطح آغازین':n<=level?'تکمیل شده':num(upgradeCosts[n])+' دلار برای ارتقا')+'</small></div>';}).join('')+'</div>';
+        const intelSecurityIndex=Math.max(0,Math.min(100,Number(intel.security_index)||0));const levelPanel=established?'<section class="intel-level-panel"><div class="intel-level-top"><div><small>سطح سازمان</small><strong>سطح '+num(level)+' از ۱۰</strong></div><div><small>ظرفیت جاسوس</small><strong>'+num(spies)+' / '+num(capacity)+'</strong></div><div><small>جاسوس آزاد</small><strong>'+num(available)+'</strong></div><div><small>شاخص امنیت</small><strong>'+num(intelSecurityIndex)+' / ۱۰۰</strong></div></div><div class="intel-level-track"><i style="width:'+(level*10)+'%"></i></div><p>'+levelNotes[level-1]+'</p>'+(level<10?'<div class="intel-upgrade-row"><span>ارتقای سطح '+num(level+1)+' · '+num(upgradeCosts[level+1])+' دلار</span><button class="btn btn-gold" onclick="intelligenceUpgrade()">ارتقای سازمان</button></div>':'<div class="intel-upgrade-row"><span>سازمان به حداکثر سطح رسیده است.</span><span class="intel-max-level">حداکثر سطح</span></div>')+'<details class="intel-level-details"><summary>مشاهدهٔ مسیر کامل ارتقا و توضیحات ۱۰ سطح</summary>'+levelRoadmap+'</details></section>':'';
+        const establishment=established?'':'<section class="intel-establish-panel"><strong>تأسیس سازمان اطلاعاتی</strong><p>برای راه‌اندازی شبکهٔ اطلاعاتی کشور، ۲۵٬۰۰۰ دلار از خزانه پرداخت می‌شود. پس از تأسیس، سازمان در سطح اول قرار می‌گیرد و ظرفیت استخدام یک جاسوس را خواهد داشت.</p><button class="btn btn-gold" onclick="establishIntelligenceAgency()">تأسیس سازمان · ۲۵٬۰۰۰ دلار</button></section>';
+        // Historical intelligence and security archive photographs from Wikimedia Commons.
+        const spyPortraits=[
+          'https://upload.wikimedia.org/wikipedia/commons/3/38/British_Intelligence_Agent_ST-1_Sidney_Reilly.jpg',
+          'https://upload.wikimedia.org/wikipedia/commons/2/2f/Photograph_of_Noor_Inayat_Khan.jpg',
+          'https://upload.wikimedia.org/wikipedia/commons/d/d0/FBI_agent%2C_1939.jpg',
+          'https://upload.wikimedia.org/wikipedia/commons/f/ff/Virginia_Hall_%28cropped%29.jpg',
+          'https://upload.wikimedia.org/wikipedia/commons/9/9e/Toifl_1934.jpg'
+        ];
+        const spyStatus={available:'آماده',mission:'در مأموریت',infiltrating:'در شبکه نفوذ',detained:'دستگیرشده'};
+        const spyMarkup=spyRoster.map((spy,index)=>'<article class="spy-card"><div class="spy-portrait '+(spy.status==='detained'?'is-detained':'')+'"><img src="'+spyPortraits[Math.abs(Number(spy.portrait)||index)%spyPortraits.length]+'" alt="تصویر تاریخی جاسوس '+(index+1)+'" loading="lazy" onerror="this.onerror=null;this.src=\'/static/flags/default.svg\'"></div><strong>جاسوس شماره '+num(index+1)+'</strong><small>'+(spyStatus[spy.status]||'وضعیت نامشخص')+'</small></article>').join('');
+        const intelRecruitMarkup=recruiting.map(m=>'<div class="intel-queue-item"><strong>آموزش جاسوس</strong><span>آماده‌سازی تا '+new Date(Number(m.finish_at||0)*1000).toLocaleString('fa-IR')+'</span></div>').join('');
+        const intelMissionNames={protest:'مدیریت اعتراضات',counterintel:'ضد اطلاعات',sources:'شبکه اطلاعاتی'};
+        const intelMissionMarkup=missions.map(m=>'<div class="intel-queue-item"><strong>'+intelMissionNames[m.kind]+'</strong><span>'+num(m.spies_used||1)+' جاسوس · در حال انجام · پایان '+new Date(Number(m.finish_at||0)*1000).toLocaleString('fa-IR')+'</span></div>').join('');
+        const intelCompletedMarkup=completed.map(m=>{const detail=(m.kind==='sources')?'<small>'+num(m.spies_used||1)+' جاسوس اعزامی · نتیجه عملیات · موفقیت '+num(m.success_chance||0)+'٪ · شکست '+num(m.failure_chance||0)+'٪ · دستگیری '+num(m.capture_chance||0)+'٪'+(m.captured_spies?' · دستگیرشده: '+num(m.captured_spies):'')+'</small>':'';return '<div class="intel-queue-item is-complete"><strong>'+intelMissionNames[m.kind]+'</strong><span>'+(m.result||'ماموریت تکمیل شد')+'</span>'+detail+'</div>';}).join('');
+        const intelReportsMarkup=(intel.reports||[]).slice(-8).reverse().map(report=>{const country=COUNTRIES[report.country]||{};return '<div class="intel-report-card"><strong>گزارش '+escapeHtml(country.name_fa||report.country)+'</strong><div class="intel-report-grid"><span>خزانه: '+num(report.money)+' دلار</span><span>قدرت سیاسی: '+num(report.power)+'</span><span>رضایت: '+num(report.satisfaction)+'٪</span><span>نفت: '+num(report.oil)+'</span><span>غذا: '+num(report.food)+'</span><span>نیروی زمینی: '+num(report.infantry)+'</span></div><small>'+new Date(Number(report.created_at||0)*1000).toLocaleString('fa-IR')+'</small></div>';}).join('');
+        const intelLevelRoadmap='<div class="intel-level-roadmap">'+levelNotes.map((note,index)=>{const n=index+1;return '<div class="intel-level-step '+(n===level?'is-current':n<level?'is-unlocked':'')+'"><strong>سطح '+num(n)+'</strong><span>ظرفیت '+num(n)+' جاسوس · '+note+'</span><small>'+(n===1?'سطح آغازین':n<=level?'تکمیل شده':num(upgradeCosts[n])+' دلار برای ارتقا')+'</small></div>';}).join('')+'</div>';
+        const securityIndex=Math.max(0,Math.min(100,Number(intel.security_index)||0));
+        const securityPanel='<div class="intel-home-security"><div><small>شاخص ضد اطلاعات کشور</small><strong>'+num(securityIndex)+' / ۱۰۰</strong><i><b style="width:'+securityIndex+'%"></b></i></div><span>افزایش ۶ واحد پس از هر عملیات یک‌ساعته ضد اطلاعات</span></div>';
+        const intelLevelPanel=established?'<section class="intel-level-panel"><div class="intel-level-top"><div><small>سطح سازمان</small><strong>سطح '+num(level)+' از ۱۰</strong></div><div><small>ظرفیت کل</small><strong>'+num(spies)+' / '+num(capacity)+'</strong></div><div><small>جاسوس آزاد</small><strong>'+num(available)+'</strong></div><div><small>دستگیرشده</small><strong>'+num(detainedSpies)+'</strong></div></div>'+securityPanel+'<div class="intel-level-track"><i style="width:'+(level*10)+'%"></i></div><p>'+levelNotes[level-1]+'</p>'+(level<10?'<div class="intel-upgrade-row"><span>ارتقای سطح '+num(level+1)+' · '+num(upgradeCosts[level+1])+' دلار</span><button class="btn btn-gold" onclick="intelligenceUpgrade()">ارتقای سازمان</button></div>':'<div class="intel-upgrade-row"><span>سازمان به حداکثر سطح رسیده است.</span><span class="intel-max-level">حداکثر سطح</span></div>')+'<details class="intel-level-details"><summary>مشاهدهٔ مسیر کامل ارتقا و توضیحات ۱۰ سطح</summary>'+intelLevelRoadmap+'</details></section>':'';
+        const intelEstablishment=established?'':'<section class="intel-establish-panel"><strong>تأسیس سازمان اطلاعاتی</strong><p>برای راه‌اندازی سازمان اطلاعاتی کشور، ۲۵٬۰۰۰ دلار از خزانه پرداخت می‌شود. ظرفیت استخدام در سطح اول یک جاسوس است.</p><button class="btn btn-gold" onclick="establishIntelligenceAgency()">تأسیس سازمان · ۲۵٬۰۰۰ دلار</button></section>';
+        const agencyPage='<div class="intel-subpage-cover"><img src="'+INTELLIGENCE_BUILDING_IMAGE+'" alt="ساختمان مرکزی سازمان اطلاعات" loading="lazy"><div><small>ساختار و مدیریت</small><strong>سازمان اطلاعات ملی</strong></div></div><article class="intelligence-agency-card">'+agencyPhoto+'<div class="intelligence-agency-info"><strong>'+agency[0]+'</strong><span class="intelligence-agency-description">'+(agency[2]||'این نهاد مسئول گردآوری و تحلیل اطلاعات مرتبط با امنیت ملی کشور است.')+'</span><div class="intelligence-agency-role"><b>وظایف سازمان</b><span>حفاظت اطلاعاتی داخلی، ارزیابی تهدیدها و تهیه گزارش‌های راهبردی</span></div><span class="intelligence-agency-status '+(established?'is-established':'')+'">'+(established?'سازمان اطلاعات فعال است':'سازمان هنوز تأسیس نشده است')+'</span></div></article>'+intelEstablishment+intelLevelPanel;
+        const recruitment=established?'<div class="intel-subpage-cover"><img src="'+INTELLIGENCE_BUILDING_IMAGE+'" alt="ساختمان مرکزی سازمان اطلاعات" loading="lazy"><div><small>نیروی انسانی</small><strong>استخدام و پرونده جاسوسان</strong></div></div><section class="intel-section-panel"><div class="intel-panel-heading"><strong>استخدام و آموزش جاسوس</strong><small>هر جاسوس پس از یک ساعت آموزش آماده می‌شود.</small></div><div class="intel-recruit-row"><div><strong>'+num(spies+recruiting.length)+' / '+num(capacity)+' نفر</strong><span>ظرفیت شامل جاسوسان آزاد، اعزام‌شده و دستگیرشده است؛ دستگیری ظرفیت استخدام را آزاد نمی‌کند.</span></div><button class="btn btn-gold" '+(spies+recruiting.length>=capacity?'disabled':'')+' onclick="intelligenceRecruit()">استخدام جاسوس · ۳٬۰۰۰ دلار</button></div>'+(intelRecruitMarkup||'<div class="intel-empty-note">جاسوسی در حال آموزش نیست.</div>')+'<div class="intel-panel-heading" style="margin-top:14px"><strong>پرونده‌های جاسوسان</strong><small>تصویر و وضعیت جداگانه هر مأمور</small></div><div class="spy-roster-grid">'+(spyMarkup||'<div class="intel-empty-note">هنوز جاسوسی استخدام نشده است.</div>')+'</div></section>':'<section class="intel-section-panel">ابتدا سازمان اطلاعاتی را تأسیس کنید.</section>';
+        const internal=established?'<div class="intel-subpage-cover"><img src="'+INTELLIGENCE_BUILDING_IMAGE+'" alt="نشان سازمان‌های اطلاعاتی" loading="lazy"><div><small>حفاظت داخلی</small><strong>امنیت داخلی و ضد اطلاعات</strong></div></div><section class="intel-section-panel"><div class="intel-panel-heading"><strong>شاخص ضد اطلاعات</strong><small>هر عملیات موفق یک‌ساعته، ۶ واحد به شاخص اضافه می‌کند. شاخص بالا خطر نفوذ خارجی را افزایش می‌دهد.</small></div>'+securityPanel+'<div class="intel-divider">عملیات امنیت داخلی</div><div class="intel-group-note">اقداماتی برای کنترل ناآرامی و حفاظت از امنیت کشور</div><div class="intel-operation-grid"><article class="intel-operation-card"><div class="intel-operation-symbol">◈</div><strong>مدیریت اعتراضات</strong><p>عملیات داخلی زمان‌دار برای کاهش شاخص ناآرامی و بهبود ثبات کشور.</p><small>۳۰ دقیقه · ۴٬۰۰۰ دلار · یک جاسوس</small><button class="btn btn-gold" '+(available<1?'disabled':'')+' onclick="runIntelligenceOperation(\'protest\')">آغاز عملیات</button></article><article class="intel-operation-card"><div class="intel-operation-symbol">⌑</div><strong>ضد اطلاعات</strong><p>با هر بار اجرای موفق، شاخص امنیت ۶ واحد افزایش می‌یابد و احتمال موفقیت شبکه‌های جاسوسی خارجی را کاهش می‌دهد.</p><small>۱ ساعت · ۶٬۰۰۰ دلار · یک جاسوس</small><button class="btn btn-gold" '+(available<1?'disabled':'')+' onclick="runIntelligenceOperation(\'counterintel\')">فعال‌سازی</button></article></div></section>':'<section class="intel-section-panel">ابتدا سازمان اطلاعاتی را تأسیس کنید.</section>';
+        const influenceTargets=targets.filter(x=>!infiltrations.some(net=>net.status==='active'&&net.target_code===x.code));
+        const countryRows=(page)=>(page==='influence'?influenceTargets:targets).map(x=>{const info=COUNTRIES[x.code]||{},factionKey=info.faction||x.faction||'neutral',fx=FACTIONS[factionKey]||FACTIONS.neutral||{},regime=getRegimeCategory({...info,...x}),name=x.name_fa||info.name_fa||x.code,search=(name+' '+(x.name_en||info.name_en||'')+' '+x.code+' '+(fx.fa||'')+' '+regime.label).toLowerCase();return '<button type="button" class="intel-country-row '+(intelTargetSelections[page]===x.code?'is-selected':'')+'" data-intel-country-page="'+page+'" data-search="'+escapeHtml(search)+'" onclick="selectIntelCountry(\''+page+'\',\''+x.code+'\')"><img src="'+escapeHtml(x.flag_url||info.flag_url||FALLBACK_FLAG)+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><span><strong>'+escapeHtml(name)+'</strong><small class="intel-country-tags"><em><img src="'+escapeHtml(fx.badge_url||'static/badges/no-faction.svg')+'" alt="">'+escapeHtml(fx.fa||'بدون جناح')+'</em><em><img src="'+escapeHtml(regime.badge_url||'static/badges/no-faction.svg')+'" alt="">'+escapeHtml(regime.label)+'</em></small></span></button>';}).join('');
+        const countryBrowser=(page)=>{const source=page==='influence'?influenceTargets:targets;const selected=source.find(x=>x.code===intelTargetSelections[page]);return '<div class="intel-country-browser"><div class="intel-country-search-wrap"><input class="intel-country-search" id="intel-country-search-'+page+'" type="search" placeholder="برای انتخاب کشور لمس کنید و جست‌وجو کنید..." onfocus="openIntelCountrySearch(\''+page+'\')" oninput="filterIntelCountries(\''+page+'\')">'+(selected?'<small class="intel-country-selected">کشور انتخاب‌شده: <b>'+escapeHtml(selected.name_fa||selected.code)+'</b></small>':'')+'</div><div class="intel-country-results" id="intel-country-results-'+page+'">'+(countryRows(page)||'<div class="intel-empty-note">کشور فعالی برای انتخاب وجود ندارد.</div>')+'</div></div>';};
+        const selectedInfluence=influenceTargets.find(x=>x.code===intelTargetSelections.influence);
+        const selectedSources=targets.find(x=>x.code===intelTargetSelections.sources);
+        const ideologyCards=Object.entries(ideologyNames).map(([key,label])=>{const tag=getRegimeCategory({government_type:key});return '<button type="button" class="intel-ideology-choice '+(intelSelectedIdeology===key?'is-selected':'')+'" onclick="selectIntelIdeology(\''+key+'\')"><img src="'+escapeHtml(tag.badge_url)+'" alt=""><strong>'+label+'</strong></button>';}).join('');
+        const influenceCount=Math.max(1,Math.min(available,Number(intelInfluenceCount)||1));
+        const influenceRate=(influenceCount*2).toFixed(0);
+        const selectedPopularity=selectedInfluence?.party_popularity||{};
+        const influencePreview=selectedInfluence?'<div class="intel-party-preview"><strong>'+escapeHtml(selectedInfluence.name_fa||selectedInfluence.code)+'</strong>'+Object.entries(ideologyNames).map(([key,label])=>'<div><span>'+label+'</span><b>'+Number(selectedPopularity[key]||0)+'٪</b></div>').join('')+'</div>':'<div class="intel-empty-note">برای مشاهده محبوبیت فعلی، یک کشور را انتخاب کنید.</div>';
+        const activeInfluenceMarkup=infiltrations.map(item=>{const target=targets.find(x=>x.code===item.target_code)||S.active_countries.find(x=>x.code===item.target_code)||{},tag=getRegimeCategory({government_type:item.ideology}),rate=(Math.max(1,Number(item.spies_used)||1)*2).toFixed(0);return '<div class="intel-active-infiltration"><img src="'+escapeHtml(target.flag_url||FALLBACK_FLAG)+'" alt=""><div><strong>'+escapeHtml(target.name_fa||item.target_code)+' · '+(ideologyNames[item.ideology]||item.ideology)+'</strong><small>'+num(item.spies_used||1)+' جاسوس مستقر · '+rate+' واحد درصد در ساعت · سقف محبوبیت ۷۵٪</small></div><button class="btn btn-danger" onclick="cancelIntelligenceInfluence(\''+item.id+'\')">لغو</button></div>';}).join('');
+        const influence=established?'<div class="intel-subpage-cover"><img src="'+INTELLIGENCE_BUILDING_IMAGE+'" alt="ساختمان مرکزی سازمان اطلاعات" loading="lazy"><div><small>نفوذ سیاسی مستمر</small><strong>شبکه‌های نفوذ سیاسی</strong></div></div><section class="intel-section-panel"><p class="intel-section-description">جاسوسان پس از استقرار در کشور هدف باقی می‌مانند تا زمانی که شبکه را لغو کنی. به‌ازای هر جاسوس، هر ساعت ۲ واحد درصد به محبوبیت جریان انتخابی اضافه می‌شود و همین مقدار از دو جریان دیگر به‌صورت متعادل کم می‌شود؛ سقف محبوبیت جریان منتخب ۷۵٪ است.</p><div class="intel-panel-heading"><strong>شبکه‌های فعال</strong><small>جاسوسان مستقر و نرخ اثرگذاری ساعتی</small></div>'+(activeInfluenceMarkup||'<div class="intel-empty-note">شبکه نفوذ فعالی ندارید.</div>')+'<div class="intel-panel-heading" style="margin-top:16px"><strong>ایجاد شبکه جدید</strong><small>کشور هدف و گرایش سیاسی را انتخاب کنید.</small></div>'+countryBrowser('influence')+influencePreview+'<label>گرایش مورد حمایت</label><div class="intel-ideology-grid">'+ideologyCards+'</div><div class="intel-count-control"><span>تعداد جاسوس برای استقرار<small>هر جاسوس ۲ واحد درصد اثرگذاری ساعتی دارد</small></span><select id="intel-influence-spies" onchange="updateIntelInfluenceRate()">'+Array.from({length:available},(_,i)=>'<option value="'+(i+1)+'"'+((i+1)===influenceCount?' selected':'')+'>'+num(i+1)+' جاسوس</option>').join('')+'</select></div><div class="intel-home-security"><div><small>افزایش محبوبیت در هر ساعت</small><strong id="intel-influence-rate">'+influenceRate+' واحد درصد</strong></div><small>به‌ازای '+num(influenceCount)+' جاسوس</small></div><small>هزینه استقرار: ۱۰٬۰۰۰ دلار · بدون زمان پایان · لغو دستی</small><button class="btn btn-gold" '+(available<1||!selectedInfluence?'disabled':'')+' onclick="startIntelligenceInfluence()">استقرار شبکه نفوذ</button></section>':'<section class="intel-section-panel">ابتدا سازمان اطلاعاتی را تأسیس کنید.</section>';
+        const sourcesRiskNotice='شاخص امنیتی کشور هدف محرمانه است؛ نتیجه پس از پایان عملیات اعلام می‌شود.';
+        const network=established?'<div class="intel-subpage-cover"><img src="'+INTELLIGENCE_BUILDING_IMAGE+'" alt="ساختمان مرکزی سازمان اطلاعات" loading="lazy"><div><small>عملیات زمان‌دار</small><strong>شبکه اطلاعاتی و گردآوری گزارش</strong></div></div><section class="intel-section-panel"><p class="intel-section-description">این بخش فقط مأموریت‌های زمان‌دار دارد. میزان امنیت کشور هدف محرمانه است و جزئیات نتیجه پس از پایان مأموریت در گزارش اطلاعاتی ثبت می‌شود. اعزام جاسوس بیشتر می‌تواند شانس موفقیت را افزایش دهد.</p>'+countryBrowser('sources')+'<div class="intel-count-control"><span>تعداد جاسوس اعزامی<small>تعداد بیشتر، ریسک مأموریت را کاهش می‌دهد</small></span><select id="intel-sources-spies" onchange="updateIntelSourcesRisk()">'+Array.from({length:available},(_,i)=>'<option value="'+(i+1)+'"'+((i+1)===Number(intelSourcesCount)?' selected':'')+'>'+num(i+1)+' جاسوس</option>').join('')+'</select></div><div id="intel-sources-risk-preview" class="intel-risk-readout"><span>'+sourcesRiskNotice+'</span></div><small>۳۰ دقیقه · ۷٬۰۰۰ دلار · پس از پایان جاسوسان بازمی‌گردند مگر آنکه دستگیر شوند.</small><button class="btn btn-gold" '+(available<1||!selectedSources?'disabled':'')+' onclick="startIntelligenceSources()">آغاز شبکه اطلاعاتی</button></section><section class="intel-section-panel"><div class="intel-panel-heading"><strong>عملیات در حال انجام</strong></div>'+(intelMissionMarkup||'<div class="intel-empty-note">عملیات زمان‌داری فعال نیست.</div>')+'</section>':'<section class="intel-section-panel">ابتدا سازمان اطلاعاتی را تأسیس کنید.</section>';
+        const reportPage='<div class="intel-subpage-cover"><img src="'+INTELLIGENCE_BUILDING_IMAGE+'" alt="ساختمان مرکزی سازمان اطلاعات" loading="lazy"><div><small>بایگانی</small><strong>گزارش‌ها و سوابق عملیات</strong></div></div><section class="intel-section-panel"><div class="intel-panel-heading"><strong>نتایج اخیر عملیات</strong></div>'+(intelCompletedMarkup||'<div class="intel-empty-note">نتیجه‌ای برای نمایش وجود ندارد.</div>')+'</section><section class="intel-section-panel"><div class="intel-panel-heading"><strong>گزارش‌های شبکه اطلاعاتی</strong><small>اطلاعات جمع‌آوری‌شده از کشورهای هدف</small></div>'+(intelReportsMarkup||'<div class="intel-empty-note">هنوز گزارشی دریافت نشده است.</div>')+'</section>';
+        if(!established) intelligencePage='overview';
+        const intelIcon=(kind)=>{
+          const paths={
+            agency:'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1m4 0h1m-6 4h1m4 0h1m-5 7v-4h4v4"/>',
+            spies:'<circle cx="12" cy="7" r="3.2"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M9 13l3 2 3-2"/>',
+            internal:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+            influence:'<path d="M4 20h16M6 20V9l6-5 6 5v11M9 12h6M9 16h6"/>',
+            network:'<circle cx="12" cy="17" r="2"/><path d="M12 15V4m-4 4a6 6 0 0 1 8 0m-11 3a10 10 0 0 1 14 0M2 7a14 14 0 0 1 20 0"/>',
+            reports:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7m-7 4h7"/>'
+          };
+          return '<svg class="intel-tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[kind]||paths.agency)+'</svg>';
+        };
+        const overviewNav=established?securityPanel+'<div class="intel-pages-nav"><div class="intel-divider">ساختار و امنیت داخلی</div><div class="intel-nav-group"><button class="intel-page-tile" onclick="openIntelligencePage(\'agency\')">'+intelIcon('agency')+'<span><strong>ساختار سازمان</strong><small>سطح، ارتقا و شاخص امنیت</small></span></button><button class="intel-page-tile" onclick="openIntelligencePage(\'spies\')">'+intelIcon('spies')+'<span><strong>جاسوسان</strong><small>استخدام و پرونده مأموران</small></span></button><button class="intel-page-tile" onclick="openIntelligencePage(\'internal\')">'+intelIcon('internal')+'<span><strong>امنیت داخلی</strong><small>اعتراضات و ضد اطلاعات</small></span></button></div><div class="intel-divider">نفوذ و عملیات خارجی</div><div class="intel-nav-group"><button class="intel-page-tile" onclick="openIntelligencePage(\'influence\')">'+intelIcon('influence')+'<span><strong>نفوذ سیاسی</strong><small>تأثیر بر احزاب کشورهای دیگر</small></span></button><button class="intel-page-tile" onclick="openIntelligencePage(\'network\')">'+intelIcon('network')+'<span><strong>شبکه اطلاعاتی</strong><small>عملیات و دریافت گزارش</small></span></button><button class="intel-page-tile" onclick="openIntelligencePage(\'reports\')">'+intelIcon('reports')+'<span><strong>پرونده‌ها</strong><small>گزارش‌ها و نتایج عملیات</small></span></button></div></div>':intelEstablishment;
+        const overview = '<div class="intel-subpage-cover intel-building-cover"><img src="'+INTELLIGENCE_BUILDING_IMAGE+'" alt="ساختمان مرکزی سازمان اطلاعات آمریکا در لنگلی" loading="eager" decoding="async" onerror="this.onerror=null;this.src=\'/static/flags/default.svg\'"><div><small>ساختمان سازمان اطلاعات</small><strong>مرکز فرماندهی و تحلیل اطلاعات</strong></div></div><section class="intel-agency-hero"><div class="intel-agency-hero-top"><div class="intel-agency-mark">' + agencyPhoto + '</div><div class="intel-agency-identity"><small>پروندهٔ امنیت ملی · ' + escapeHtml(countryInfo.name_fa || r.c) + '</small><h3>' + escapeHtml(agency[0]) + '</h3><p>' + escapeHtml(agency[2] || 'نهاد مسئول گردآوری و تحلیل اطلاعات امنیت ملی کشور.') + '</p><span class="intelligence-agency-status ' + (established ? 'is-established' : '') + '">' + (established ? 'سازمان اطلاعات فعال است' : 'سازمان هنوز تأسیس نشده است') + '</span></div></div><div class="intel-agency-hero-foot"><span>شناسهٔ کشور</span><b>' + escapeHtml(r.c) + '</b><span>دورهٔ سناریو</span><b>۱۹۳۴</b></div></section>' + overviewNav;
+        const pages={overview:overview,agency:agencyPage,spies:recruitment,internal:internal,influence:influence,network:network,reports:reportPage};
+        const pageTitles={overview:'نمای کلی',agency:'سازمان اطلاعات',spies:'جاسوسان',internal:'امنیت داخلی',influence:'نفوذ سیاسی',network:'شبکه اطلاعاتی',reports:'گزارش‌ها'};
+        const intelPageNav='<div class="intel-page-back"><button class="management-back" onclick="openIntelligencePage(\'overview\')">بازگشت به نمای کلی</button></div>';
+        body=back+sectionTitle('امنیت ملی',pageTitles[intelligencePage]||'سازمان اطلاعات')+(intelligencePage==='overview'?'':intelPageNav)+(pages[intelligencePage]||overview);
+        heading='سازمان اطلاعات';
+      }
       if(managementSection==='internal'){
-        body=back+sectionTitle('سیاست داخلی','تصمیمات داخلی')+
+        body=back+sectionTitle('سیاست داخلی','تصمیمات داخلی')+managementHero('تصمیمات داخلی','سیاست و ساختار حکومت','تصمیم‌های سیاسی، اصلاحات حکومتی و مسیر تغییر ساختار قدرت کشور در این بخش مدیریت می‌شود.','https://commons.wikimedia.org/wiki/Special:FilePath/Reichstag_session_1932.jpg?width=1600','نشست پارلمان در دهه ۱۹۳۰')+
           '<div class="management-empty"><strong>تصمیمات داخلی کشور</strong><span>در این بخش، تصمیم‌های مهم سیاسی و ساختاری کشور ثبت می‌شوند. در حال حاضر فقط سامانه انقلاب و تغییر نظام حاکم فعال است.</span></div>'+internalMenu;
         heading='تصمیمات داخلی';
+      }
+      if(managementSection==='national_focus'){
+        const defs=[
+          {id:'institutions',branch:'نهادهای ملی',title:'سامان‌دهی نهادهای حکومتی',desc:'هماهنگی بهتر نهادهای اداری و افزایش توان تصمیم‌گیری دولت.',art:'static/ui/focus/institutions.svg',icon:'▤',cost:25,prereq:null,reward:'+۸ قدرت سیاسی'},
+          {id:'civil_service',branch:'نهادهای ملی',title:'اصلاح نظام اداری',desc:'بهبود کارآمدی دستگاه‌های اجرایی و خدمات عمومی.',art:'static/ui/focus/civil-service.svg',icon:'✓',cost:35,prereq:'institutions',reward:'+۱۲٬۰۰۰ دلار'},
+          {id:'national_unity',branch:'نهادهای ملی',title:'همبستگی ملی',desc:'تقویت انسجام اجتماعی و افزایش اعتماد عمومی.',art:'static/ui/focus/national-unity.svg',icon:'✦',cost:45,prereq:'civil_service',reward:'+۵٪ رضایت عمومی'},
+          {id:'industry',branch:'اقتصاد و صنعت',title:'برنامه توسعه صنعتی',desc:'تدوین برنامه‌ای برای رشد ظرفیت تولید کشور.',art:'static/ui/focus/industry.svg',icon:'⚙',cost:25,prereq:null,reward:'+۱۰٬۰۰۰ دلار'},
+          {id:'infrastructure',branch:'اقتصاد و صنعت',title:'گسترش زیرساخت‌ها',desc:'سرمایه‌گذاری در زیرساخت‌های پشتیبان اقتصاد.',art:'static/ui/focus/infrastructure.svg',icon:'⌁',cost:35,prereq:'industry',reward:'+۲٬۵۰۰ غذا'},
+          {id:'research',branch:'اقتصاد و صنعت',title:'پشتیبانی از پژوهش',desc:'تقویت نهادهای علمی و ظرفیت نوآوری کشور.',art:'static/ui/focus/research.svg',icon:'⌘',cost:45,prereq:'infrastructure',reward:'+۱۲ قدرت سیاسی'},
+          {id:'public_services',branch:'جامعه و رفاه',title:'بهبود خدمات عمومی',desc:'توجه بیشتر به نیازهای روزمره شهروندان.',art:'static/ui/focus/public-services.svg',icon:'✚',cost:25,prereq:null,reward:'+۴٪ رضایت عمومی'},
+          {id:'education',branch:'جامعه و رفاه',title:'گسترش آموزش',desc:'افزایش دسترسی به آموزش و تقویت سرمایه انسانی.',art:'static/ui/focus/education.svg',icon:'⌂',cost:35,prereq:'public_services',reward:'+۶ قدرت سیاسی و +۵٬۰۰۰ دلار'},
+          {id:'social_compact',branch:'جامعه و رفاه',title:'پیمان اجتماعی',desc:'تقویت همکاری اجتماعی و پایداری نهادهای مدنی.',art:'static/ui/focus/social-compact.svg',icon:'◇',cost:45,prereq:'education',reward:'+۶٪ رضایت عمومی'}
+        ];
+        const nf=r.national_focus||{completed:[],active:null},done=Array.isArray(nf.completed)?nf.completed:[],active=nf.active||null;
+        const branches=['نهادهای ملی','اقتصاد و صنعت','جامعه و رفاه'];
+        const completedCount=done.length;
+        const activeDef=active?defs.find(x=>x.id===active.id):null;
+        const activeMarkup=activeDef?'<div class="national-focus-active"><strong>در حال پیگیری: '+activeDef.title+'</strong><p>پاداش این تصمیم پس از پایان زمان اجرا به کشور اضافه می‌شود: '+activeDef.reward+'.</p></div>':'';
+        const tree=branches.map(branch=>{
+          const nodes=defs.filter(x=>x.branch===branch).map(x=>{
+            const isDone=done.includes(x.id),isActive=active?.id===x.id,unlocked=!x.prereq||done.includes(x.prereq),canStart=unlocked&&!isDone&&!active;
+            const cls=isDone?'is-complete':isActive?'is-active':canStart?'is-ready':'';
+            const status=isDone?'✓ تکمیل‌شده':isActive?'◷ در حال اجرا':!unlocked?'قفل · پیش‌نیاز لازم':'هزینه آغاز: '+x.cost+' قدرت سیاسی';
+            return '<button type="button" class="national-focus-node '+cls+'" '+(canStart?'':'disabled')+' onclick="startNationalFocus(\''+x.id+'\')"><img class="nf-art" src="'+x.art+'" alt="'+x.title+'" loading="lazy"><span class="nf-icon">'+(isDone?'✓':x.icon)+'</span><strong>'+x.title+'</strong><small class="nf-desc">'+x.desc+'</small><small class="nf-reward">سود پس از تکمیل: '+x.reward+'</small><small class="nf-status">'+status+'</small></button>';
+          }).join('');
+          return '<section class="national-focus-branch"><h4>'+branch+'</h4>'+nodes+'</section>';
+        }).join('');
+        body=back+sectionTitle('راهبرد کشور','روحیه ملی')+
+          '<div class="national-focus-intro"><div><strong>درخت تصمیمات ملی</strong><p>هر فوکوس یک هدف مشخص، زمان اجرا و پاداش مستقل دارد. با تکمیل پیش‌نیازها مسیرهای بعدی باز می‌شوند.</p></div><div class="national-focus-progress"><b>'+completedCount+'/9</b><span>تصمیم تکمیل‌شده</span></div></div>'+
+          activeMarkup+'<div class="national-focus-legend"><span><i class="national-focus-dot done"></i> تکمیل‌شده</span><span><i class="national-focus-dot active"></i> در حال اجرا</span><span><i class="national-focus-dot ready"></i> آماده انتخاب</span><span><i class="national-focus-dot"></i> قفل‌شده</span></div>'+
+          '<div class="national-focus-tree">'+tree+'</div>';
+        heading='روحیه ملی';
       }
       if(managementSection==='revolution'){
         const country=COUNTRIES[r.c]||{},current=String(country.government_type||getRegimeCategory(country).key).toLowerCase();
@@ -3447,7 +3909,7 @@
         }
         const requests=(pactInbox||moneyInbox)?'<div class="diplomacy-inbox-section"><div class="diplomacy-section-caption">درخواست‌های دریافتی</div><div class="management-building-grid">'+pactInbox+moneyInbox+'</div></div>':'';
         const list='<div class="diplomacy-list-panel"><div class="diplomacy-list-heading"><div><strong>کشورهای فعال</strong><small>'+num(others.length)+' کشور در دسترس</small></div><input id="diplomacy-country-search" type="search" placeholder="جست‌وجوی کشور..." oninput="filterDiplomacyCountries(this.value)"></div><div class="management-country-list diplomacy-country-list">'+(cards||'<div class="management-empty">کشور فعال دیگری وجود ندارد.</div>')+'</div><div id="diplomacy-search-empty" class="management-empty" style="display:none">کشوری با این نام پیدا نشد.</div></div>';
-        body=back+sectionTitle('ارتباط میان کشورها','دیپلماسی')+warCard+requests+pactOutgoing+moneyOutgoing+(selected?detail:list);
+        body=back+sectionTitle('ارتباط میان کشورها','دیپلماسی')+managementHero('دیپلماسی','روابط خارجی کشور','مدیریت روابط رسمی، تأسیس سفارت‌ها و پیگیری توافق‌ها و مناسبات با دیگر کشورهای فعال.','https://commons.wikimedia.org/wiki/Special:FilePath/League_of_Nations_Session_Manchurian_Crisis_1932.jpeg?width=1600','نشست جامعه ملل در دهه ۱۹۳۰')+warCard+requests+pactOutgoing+moneyOutgoing+(selected?detail:list);
         heading=selected?'دیپلماسی · '+countryName(selected):'دیپلماسی';
       }
       if(title)title.textContent=heading;
@@ -3456,19 +3918,64 @@
     }
 
     async function gameAction(action, payload) {
+      if (!S || S.season !== 'live') { showToast('این امکان پس از آغاز رسمی سیزن فعال می‌شود.'); return false; }
       try {
         const initData = await getTelegramInitData();
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.diplomacy=data.s.diplomacy||S.diplomacy;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
-        if(liveTab==='manage')showManagementView();else showWaitingRoom();
+        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else showWaitingRoom();
         return true;
       } catch(e) {showToast('ارتباط با سرور برقرار نشد.');return false;}
     }
     function buyEconomyBuilding(id){gameAction('economy_build',{id,amount:1});}
+    function establishIntelligenceAgency(){gameAction('intelligence_establish',{});}
+    function intelligenceUpgrade(){gameAction('intelligence_upgrade',{});}
+    function intelligenceRecruit(){gameAction('intelligence_recruit',{});}
+    function runIntelligenceOperation(kind){gameAction('intelligence_'+kind,{});}
+    function openIntelligencePage(page) {
+      if (!S || S.season !== 'live') { showToast('سازمان اطلاعات پس از آغاز رسمی سیزن در دسترس خواهد بود.'); return; }
+      if (!S.p?.intelligence_agency_established && page !== 'overview') { showToast('ابتدا سازمان اطلاعات را تأسیس کنید.'); intelligencePage='overview'; showManagementView(); return; }
+      intelligencePage = page || 'overview'; showManagementView();
+    }
+    function selectIntelCountry(page,code){intelTargetSelections[page]=code;showManagementView();}
+    function selectIntelIdeology(ideology){intelSelectedIdeology=ideology;showManagementView();}
+    function updateIntelInfluenceRate(){const count=Math.max(1,Number(document.getElementById('intel-influence-spies')?.value||1));intelInfluenceCount=count;const rate=document.getElementById('intel-influence-rate');if(rate)rate.textContent=(count*2).toFixed(0)+' واحد درصد';}
+    function updateIntelSourcesRisk(){const count=Math.max(1,Number(document.getElementById('intel-sources-spies')?.value||1));intelSourcesCount=count;const box=document.getElementById('intel-sources-risk-preview');if(box)box.innerHTML='<span>شاخص امنیتی کشور هدف محرمانه است؛ نتیجه پس از پایان عملیات اعلام می‌شود.</span>';}
+    function openIntelCountrySearch(page){const box=document.getElementById("intel-country-results-"+page);if(box)box.style.display="block";filterIntelCountries(page);}
+    function filterIntelCountries(page){const q=String(document.getElementById('intel-country-search-'+page)?.value||'').trim().toLowerCase();document.querySelectorAll('[data-intel-country-page="'+page+'"]').forEach(row=>{row.style.display=(!q||row.dataset.search.includes(q))?'flex':'none';});}
+    function startIntelligenceInfluence(){const target_code=intelTargetSelections.influence||'',ideology=intelSelectedIdeology,spy_count=Number(document.getElementById('intel-influence-spies')?.value||1);if(!target_code){showToast('کشور هدف را از فهرست انتخاب کنید.');return;}gameAction('intelligence_influence',{target_code,ideology,spy_count});}
+    function renderIntelPopularity(code){
+      const box=document.getElementById('intel-party-preview');if(!box)return;
+      const country=(S.active_countries||[]).find(x=>x.code===code);
+      if(!country){box.textContent='برای مشاهدهٔ ترکیب محبوبیت سیاسی، کشور را انتخاب کنید.';return;}
+      const labels={democracy:'دموکراتیک',fascism:'فاشیستی',communism:'کمونیستی'};
+      const values=country.party_popularity||{};
+      box.innerHTML='<strong>ترکیب محبوبیت سیاسی · '+escapeHtml(country.name_fa||code)+'</strong>'+Object.entries(labels).map(([key,label])=>'<div><span>جریان '+label+'</span><b>'+Number(values[key]||0)+'٪</b><i><b style="width:'+Math.max(0,Math.min(100,Number(values[key])||0))+'%"></b></i></div>').join('')+'<small>اطلاعات ضدجاسوسی کشور هدف محرمانه است.</small>';
+    }
+    function renderIntelSourcesRisk(code){
+      const box=document.getElementById('intel-sources-risk-preview');if(!box)return;
+      box.innerHTML='<span>شاخص امنیتی کشور هدف محرمانه است؛ نتیجه پس از پایان عملیات اعلام می‌شود.</span>';
+    }
+    function startIntelligenceSources(){const target_code=intelTargetSelections.sources||'',spy_count=Number(document.getElementById('intel-sources-spies')?.value||1);if(!target_code){showToast('کشور هدف را از فهرست انتخاب کنید.');return;}gameAction('intelligence_sources',{target_code,spy_count});}
+    function cancelIntelligenceInfluence(id){if(!confirm('شبکه نفوذ لغو شود و جاسوسان باقی‌مانده بازگردند؟'))return;gameAction('intelligence_cancel_influence',{infiltration_id:id});}
+    function openIntelReport(index){
+      const reports=S?.p?.intelligence?.reports||[],report=reports[Number(index)];
+      if(!report){showToast('پرونده اطلاعاتی پیدا نشد.');return;}
+      const country=COUNTRIES[report.country]||{},countryName=country.name_fa||report.country||'کشور نامشخص';
+      const date=new Date(Number(report.created_at||0)*1000).toLocaleString('fa-IR');
+      const formatNum=value=>new Intl.NumberFormat('fa-IR').format(Number(value)||0);
+      const isCapture=report.type==='capture';
+      const rows=isCapture
+        ? [['نوع رویداد','دستگیری جاسوس'],['جریان سیاسی',({democracy:'دموکراتیک',fascism:'فاشیستی',communism:'کمونیستی'}[report.ideology]||'نامشخص')],['تعداد جاسوسان مستقر',String(report.spies_used||1)],['شناسه جاسوس',String(report.captured_spy||'ثبت نشده')]]
+        : [['خزانه',formatNum(report.money)+' دلار'],['قدرت سیاسی',formatNum(report.power)],['رضایت عمومی',formatNum(report.satisfaction)+'٪'],['ذخیره نفت',formatNum(report.oil)],['ذخیره غذا',formatNum(report.food)],['نیروی زمینی',formatNum(report.infantry)],['نوع حکومت',String(report.government||'نامشخص')]];
+      let overlay=document.getElementById('intel-dossier-overlay');
+      if(!overlay){overlay=document.createElement('div');overlay.id='intel-dossier-overlay';overlay.className='intel-dossier-overlay';overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});document.body.appendChild(overlay);}
+      overlay.innerHTML='<article class="intel-dossier-paper" role="dialog" aria-modal="true" aria-label="پرونده اطلاعاتی"><header class="intel-dossier-head"><div><small>BURNТ KINGDOMS · INTELLIGENCE ARCHIVE</small><strong>پرونده اطلاعاتی '+escapeHtml(countryName)+'</strong></div><button class="intel-dossier-close" type="button" aria-label="بستن" onclick="document.getElementById(\'intel-dossier-overlay\')?.remove()">×</button></header><div class="intel-dossier-classification">محرمانه · فقط برای فرماندهی عالی</div><section class="intel-dossier-section"><h4>مشخصات پرونده</h4><div class="intel-dossier-grid"><div><small>کشور هدف</small><b>'+escapeHtml(countryName)+'</b></div><div><small>شماره پرونده</small><b>BK-'+String(Number(index)+1).padStart(4,'0')+'</b></div><div><small>تاریخ ثبت</small><b>'+escapeHtml(date)+'</b></div><div><small>وضعیت</small><b>'+(isCapture?'رویداد امنیتی ثبت‌شده':'اطلاعات دریافت‌شده')+'</b></div></div></section><section class="intel-dossier-section"><h4>'+(isCapture?'شرح رویداد':'خلاصه اطلاعات گردآوری‌شده')+'</h4><p style="margin:0;color:#cbd5e1;font-size:11px;line-height:2">'+(isCapture?'ضد اطلاعات کشور هدف یکی از جاسوسان شبکه نفوذ را شناسایی و دستگیر کرده است. جاسوس دستگیرشده از شبکه خارج شده و همچنان ظرفیت سازمان را اشغال می‌کند.':'این پرونده شامل آخرین اطلاعات ثبت‌شده از وضعیت اقتصادی، سیاسی و نظامی کشور هدف در زمان انجام عملیات است.')+'</p></section><section class="intel-dossier-section"><h4>جزئیات ثبت‌شده</h4><div class="intel-dossier-grid">'+rows.map(([label,value])=>'<div><small>'+escapeHtml(label)+'</small><b>'+escapeHtml(value)+'</b></div>').join('')+'</div></section><footer class="intel-dossier-foot">این پرونده به‌صورت خودکار توسط سامانه اطلاعاتی ثبت شده است. زمان ثبت: '+escapeHtml(date)+'</footer></article>';
+    }
     function collectEconomyTax(){gameAction('economy_tax',{});}
     function economyBank(kind){const amount=Number(document.getElementById('economy-bank-amount')?.value||0);if(!Number.isInteger(amount)||amount<1000){showToast('مبلغ باید حداقل ۱٬۰۰۰ دلار و عدد صحیح باشد.');return;}if(kind==='loan'&&amount>150000){showToast('سقف هر وام ۱۵۰٬۰۰۰ دلار است.');return;}if(['deposit','withdraw'].includes(kind)&&amount>250000){showToast('سقف هر عملیات بانکی ۲۵۰٬۰۰۰ دلار است.');return;}gameAction('economy_bank',{kind,amount});}
 
@@ -3537,6 +4044,35 @@
       if(input)input.value='';if(img){if(img.src.startsWith('blob:'))URL.revokeObjectURL(img.src);img.removeAttribute('src');}if(wrap)wrap.style.display='none';
     }
 
+    function openMilitaryView(){
+      if(!S||!S.p||!S.p.c){showToast('ابتدا باید یک کشور داشته باشید.');return;}
+      if(S.season!=='live'){showToast('نیروی نظامی پس از آغاز رسمی سیزن فعال می‌شود.');return;}
+      militaryCategory='land';
+      setManagementSection('military');
+    }
+    function selectMilitaryCategory(category){
+      if(!['land','air','sea'].includes(category))return;
+      militaryCategory=category;
+      showManagementView();
+    }
+    function closeMilitaryView(){setManagementSection('overview');}
+    function purchaseMilitaryItem(itemId){
+      const input=document.getElementById('military-qty-'+itemId);
+      const amount=Math.max(1,Math.min(50,Math.floor(Number(input?.value)||1)));
+      gameAction('military_purchase',{item_id:itemId,amount});
+    }
+    function renderMilitaryStore(r,catalog,num){
+      const inventory=r.military_inventory||{};
+      const categories={land:'نیروی زمینی',air:'نیروی هوایی',sea:'نیروی دریایی'};
+      const items=Object.entries(catalog||{}).filter(([id,item])=>item.category===militaryCategory);
+      const totalItems=Object.values(inventory).reduce((sum,value)=>sum+(Number(value)||0),0);
+      const cards=items.map(([id,item])=>{
+        const owned=Number(inventory[id])||0, safeId=escapeHtml(id);
+        return '<article class="military-item-card"><div class="military-item-art"><img src="'+escapeHtml(item.image||'static/military/engineering.svg')+'" alt="'+escapeHtml(item.name)+'" loading="lazy" onerror="this.onerror=null;this.src=\'static/military/engineering.svg\'"></div><div class="military-item-copy"><strong>'+escapeHtml(item.name)+'</strong><div class="military-item-meta"><span>کشور سازنده: '+escapeHtml(item.manufacturer)+'</span><span>سال: '+escapeHtml(item.year)+'</span><span>'+escapeHtml(item.unit_label||'هر واحد')+'</span></div><div class="military-item-price"><b>'+num(item.price)+' دلار</b><span class="military-item-owned">موجودی: '+num(owned)+'</span></div><div class="military-buy-row"><input id="military-qty-'+safeId+'" type="number" min="1" max="50" value="1" inputmode="numeric" aria-label="تعداد خرید"><button class="btn btn-gold" onclick="purchaseMilitaryItem(\''+safeId+'\')">خرید</button></div></div></article>';
+      }).join('');
+      return '<div class="military-store"><section class="military-store-head"><strong>نیروی نظامی · '+escapeHtml(categories[militaryCategory])+'</strong><small>خرید و مدیریت موجودی یگان‌ها در ارتش کشور شما</small><div class="military-summary"><span>خزانه: '+num(r.money)+' دلار</span><span>پیاده‌نظام: '+num(r.infantry)+' نفر</span><span>اقلام خریداری‌شده: '+num(totalItems)+'</span></div></section><div class="military-category-tabs">'+Object.entries(categories).map(([key,label])=>'<button class="'+(key===militaryCategory?'active':'')+'" onclick="selectMilitaryCategory(\''+key+'\')">'+label+'</button>').join('')+'</div><div class="military-items-grid">'+(cards||'<div class="management-note">در این بخش هنوز موردی ثبت نشده است.</div>')+'</div></div>';
+    }
+
     function renderLiveTab(tab) {
       const nav=document.getElementById('live-bottom-nav');
       const waitScreen=document.getElementById('section-waiting-room');
@@ -3553,6 +4089,12 @@
       showWaitingRoom();
       const title=document.getElementById('season-screen-title'),message=document.getElementById('season-screen-message'),dossier=document.getElementById('player-command-dossier');
       if(tab==='manage'){showManagementView();return;}
+      if(tab==='faction'){
+        if(title)title.textContent='جناح‌ها';
+        if(message)message.textContent='مشاهده جناح‌های فعال، اعضا، رهبران و قوانین عضویت.';
+        if(dossier){dossier.style.display='block';dossier.innerHTML='<div class="management-dashboard">'+renderFactionView()+'</div>';}
+        return;
+      }
       if(tab==='statement'){
         if(title)title.textContent='صدور بیانیه';
         if(message)message.textContent='بیانیه کشور شما پس از بررسی محدودیت‌ها در کانال رسمی منتشر می‌شود.';
@@ -3606,6 +4148,110 @@
       const tier = seed % 5 === 0 ? 0.78 : seed % 3 === 0 ? 0.64 : 0.48;
       const factionBoost = c.faction === 'allies' ? 1.04 : c.faction === 'comintern' ? 1.02 : c.faction === 'axis' ? 1 : 0.88;
       return {power:Math.round((30+seed%38)*factionBoost),money:Math.round((16000+(seed%15)*1800)*tier),income:Math.round((900+(seed%11)*170)*tier),infantry:Math.round((45000+(seed%16)*18000)*tier),satisfaction:55+seed%31,oil:Math.round((500+(seed%13)*900)*tier),food:Math.round((8000+(seed%17)*2100)*tier)};
+    }
+
+    const HISTORICAL_POLITICAL_GROUPS = {
+      DE:[['حزب ملی سوسیالیست کارگران آلمان (NSDAP)','نازیسم / فاشیسم','۱۹۲۰–۱۹۴۵','حزب حاکم؛ رژیم تک‌حزبی در ۱۹۳۴.'],['حزب سوسیال‌دموکرات آلمان (SPD)','سوسیال‌دموکراسی','۱۸۹۰–۱۹۳۳','در ۱۹۳۳ ممنوع شد؛ در تبعید و فعالیت مخفی ادامه یافت.'],['حزب کمونیست آلمان (KPD)','کمونیسم','۱۹۱۸–۱۹۳۳','پس از آتش‌سوزی رایشتاگ سرکوب و ممنوع شد.']],
+      IT:[['حزب ملی فاشیست (PNF)','فاشیسم','۱۹۲۱–۱۹۴۳','حزب حاکم ایتالیا در دوره موسولینی.'],['حزب سوسیالیست ایتالیا (PSI)','سوسیالیسم','۱۸۹۲–۱۹۲۶','در دوره دیکتاتوری ممنوع شد؛ فعالیت آن در تبعید ادامه یافت.']],
+      JP:[['ریکّن سی‌یُوکای (Rikken Seiyūkai)','محافظه‌کار / ملی‌گرا','۱۹۰۰–۱۹۴۰','یکی از دو حزب بزرگ پارلمانی پیش از سلطه کامل نظامیان.'],['ریکّن مین‌سِیتو (Rikken Minseitō)','لیبرال / میانه‌رو','۱۹۲۷–۱۹۴۰','رقیب اصلی سی‌یُوکای در سیاست حزبی پیش از جنگ.'],['گروه‌های نظامی ارتش و نیروی دریایی','نظامی‌گری','دههٔ ۱۹۳۰','جریان‌های درون ساختار نظامی بودند، نه یک حزب واحد.']],
+      HU:[['حزب وحدت (Egységes Párt) / حزب وحدت ملی','محافظه‌کار / حاکم','۱۹۲۲–۱۹۳۹','حزب اصلی دولت در اوایل دههٔ ۱۹۳۰.'],['حزب صلیب پیکانی (Arrow Cross)','فاشیسم','۱۹۳۵–۱۹۴۵','در ۱۹۳۴ هنوز به شکل حزب بعدی تأسیس نشده بود؛ جریان‌های ناسیونال‌سوسیالیست فعال بودند.']],
+      RO:[['حزب ملی لیبرال','لیبرال','۱۸۷۵–۱۹۴۷','یکی از احزاب اصلی نظام پارلمانی رومانی.'],['حزب ملی دهقانان','دهقانی / دموکراتیک','۱۹۲۶–۱۹۴۷','نیروی مهم مخالف و رقیب لیبرال‌ها.'],['گارد آهنین / جنبش لژیونری','فاشیسم / اولتراناسیونالیسم','۱۹۲۷–۱۹۴۱','جنبش راست افراطی؛ در دوره‌هایی ممنوع و سرکوب شد.']],
+      BG:[['اتحادیه ملی کشاورزان بلغارستان','کشاورزی / دهقانی','۱۸۹۹–۱۹۳۴','پس از کودتای ۱۹۲۳ تضعیف شد؛ شاخه‌ها و هوادارانش باقی بودند.'],['زِوِنو (Zveno)','اقتدارگرا / فن‌سالار','۱۹۲۷–۱۹۴۴','گروه سیاسی-نظامی؛ در کودتای مه ۱۹۳۴ نقش محوری داشت.'],['بلوک خلق','ائتلاف میانه‌رو','۱۹۳۱–۱۹۳۴','ائتلاف احزاب پیروز انتخابات ۱۹۳۱؛ در ۱۹۳۴ کنار زده شد.']],
+      FI:[['حزب سوسیال‌دموکرات فنلاند','سوسیال‌دموکراسی','۱۸۹۹–اکنون','از احزاب اصلی پارلمانی.'],['اتحادیه کشاورزان','کشاورزی / میانه‌رو','۱۹۰۶–۱۹۶۵','نماینده منافع کشاورزان؛ بعدها حزب مرکز شد.'],['جنبش میهن‌پرستانه مردم (IKL)','ملی‌گرایی رادیکال','۱۹۳۲–۱۹۴۴','جریان راست افراطیِ فعال در دههٔ ۱۹۳۰.']],
+      TH:[['حزب مردم (Khana Ratsadon)','مشروطه‌خواه / ملی‌گرا','۱۹۳۲–دههٔ ۱۹۴۰','ائتلاف نظامیان و غیرنظامیانِ انقلاب ۱۹۳۲؛ جناح‌های گوناگون داشت.']],
+      GB:[['حزب محافظه‌کار','محافظه‌کاری','۱۸۳۴–اکنون','یکی از دو حزب اصلی بریتانیا.'],['حزب کارگر','سوسیال‌دموکراسی','۱۹۰۰–اکنون','اپوزیسیون اصلی در انتخابات ۱۹۳۱ و دولت ائتلافی ملی.'],['حزب لیبرال','لیبرالیسم','۱۸۵۹–اکنون','در دههٔ ۱۹۳۰ کوچک‌تر از دو حزب اصلی بود.']],
+      US:[['حزب دموکرات','لیبرالیسم آمریکایی / ائتلاف نیو دیل','۱۸۲۸–اکنون','حزب دولت فرانکلین روزولت از ۱۹۳۳.'],['حزب جمهوری‌خواه','محافظه‌کاری / جمهوری‌خواهی','۱۸۵۴–اکنون','رقیب اصلی دموکرات‌ها.'],['حزب کمونیست ایالات متحده (CPUSA)','کمونیسم','۱۹۱۹–اکنون','حزب کوچک‌تر و قانونی در آن دوره.']],
+      FR:[['بخش فرانسوی انترناسیونال کارگری (SFIO)','سوسیالیسم','۱۹۰۵–۱۹۶۹','حزب سوسیالیست اصلی فرانسه.'],['حزب رادیکال','رادیکالیسم / جمهوری‌خواهی','۱۹۰۱–۲۰۱۷','نیروی مهم جمهوری‌خواه میانه‌رو.'],['حزب کمونیست فرانسه (PCF)','کمونیسم','۱۹۲۰–اکنون','از احزاب مهم چپ.'],['اتحادیه جمهوری‌خواهان ملی (از جمله Croix-de-Feu)','ملی‌گرایی راست','دههٔ ۱۹۳۰','چند جریان راست‌گرا؛ همه را نباید یک حزب واحد دانست.']],
+      PL:[['بلوک غیرحزبی همکاری با دولت (BBWR)','اقتدارگرا / سناتور-محور','۱۹۲۸–۱۹۳۵','ائتلاف حامی حکومت پیاستسوفسکی.'],['حزب سوسیالیست لهستان (PPS)','سوسیالیسم','۱۸۹۲–اکنون','حزب سوسیالیست و استقلال‌طلب.'],['اردوگاه ملی (Endecja)','ملی‌گرایی ملی‌دموکرات','دههٔ ۱۸۹۰–۱۹۴۷','جریان ملی‌گرای بانفوذ.'],['حزب کمونیست لهستان (KPP)','کمونیسم','۱۹۱۸–۱۹۳۸','غیرقانونی و زیرزمینی.']],
+      CN:[['کومینتانگ (Kuomintang / KMT)','ملی‌گرایی چینی','۱۹۱۹–اکنون','حزب حاکم دولت جمهوری چین.'],['حزب کمونیست چین (CCP)','کمونیسم','۱۹۲۱–اکنون','درگیر جنگ داخلی با کومینتانگ؛ پایگاه اصلی در مناطق شورایی.']],
+      CA:[['حزب لیبرال کانادا','لیبرالیسم','۱۸۶۷–اکنون','حزب حاکم در بخش عمدهٔ دههٔ ۱۹۳۰.'],['حزب محافظه‌کار','محافظه‌کاری','۱۸۶۷–۲۰۰۳','رقیب اصلی لیبرال‌ها.'],['فدراسیون مشترک‌المنافع (CCF)','سوسیال‌دموکراسی','۱۹۳۲–۱۹۶۱','جنبش نوپای چپ که بعدها به حزب دموکرات جدید انجامید.']],
+      AU:[['حزب کارگر استرالیا','سوسیال‌دموکراسی','۱۹۰۱–اکنون','یکی از دو حزب اصلی.'],['حزب استرالیای متحد (UAP)','محافظه‌کار','۱۹۳۱–۱۹۴۵','حزب اصلی دولت جوزف لیونز.']],
+      NZ:[['حزب کارگر نیوزیلند','سوسیال‌دموکراسی','۱۹۱۶–اکنون','در انتخابات ۱۹۳۵ به قدرت رسید.'],['حزب متحد و حزب اصلاحات','لیبرال / محافظه‌کار','۱۹۲۷–۱۹۳۶','ائتلاف رقیب کارگر در آغاز دههٔ ۱۹۳۰.']],
+      IN:[['کنگره ملی هند (INC)','ملی‌گرایی استقلال‌طلب','۱۸۸۵–اکنون','جنبش اصلی استقلال؛ در ۱۹۳۴ فعالیت سیاسی و انتخاباتی داشت.'],['اتحادیه مسلمانان سراسر هند','مسلمانان هند / خودمختاری','۱۹۰۶–اکنون','نماینده بخشی از نخبگان و جامعه مسلمان هند.'],['حزب کمونیست هند (CPI)','کمونیسم','۱۹۲۵–اکنون','در دورهٔ راج بریتانیا فعالیتش محدود و زیرزمینی بود.'],['ماهاسابها هندو','ملی‌گرایی هندو','۱۹۱۵–اکنون','جریان سیاسی-اجتماعی ملی‌گرای هندو.']],
+      ZA:[['حزب متحد (United Party)','میانه‌رو / لیبرال-محافظه‌کار','۱۹۳۴–۱۹۷۷','با ادغام نیروهای اسموتس و هرتزوگ در ۱۹۳۴ شکل گرفت.'],['حزب ملی آفریقای جنوبی','ملی‌گرایی آفریکانر','۱۹۱۴–اکنون','رقیب اصلی حزب متحد؛ در ۱۹۳۴ بخشی از ائتلاف دولت بود.']],
+      NL:[['حزب کارگر سوسیال‌دموکرات (SDAP)','سوسیال‌دموکراسی','۱۸۹۴–۱۹۴۶','حزب اصلی چپ پارلمانی.'],['حزب ضدانقلابی (ARP)','پروتستان / محافظه‌کار','۱۸۷۹–۱۹۸۰','حزب مسیحی-محافظه‌کار.'],['جنبش ملی‌سوسیالیستی هلند (NSB)','فاشیسم','۱۹۳۱–۱۹۴۵','جنبش راست افراطی؛ در ۱۹۳۵ در انتخابات استانی رشد کرد.']],
+      BE:[['حزب کارگر بلژیک (POB/BWP)','سوسیالیسم','۱۸۸۵–۱۹۴۰','حزب بزرگ کارگری.'],['حزب کاتولیک','مسیحی‌دموکرات / محافظه‌کار','۱۸۸۴–۱۹۴۵','از نیروهای اصلی سیاست بلژیک.'],['حزب رِکس (Rex)','راست اقتدارگرا','۱۹۳۵–۱۹۴۵','در ۱۹۳۴ هنوز به عنوان حزب انتخاباتی شکل نگرفته بود؛ جنبش لئون دگرل بعدتر رشد کرد.']],
+      NO:[['حزب کارگر نروژ','سوسیال‌دموکراسی','۱۸۸۷–اکنون','در ۱۹۳۰ها به نیروی اصلی سیاست نروژ تبدیل شد.'],['حزب محافظه‌کار','محافظه‌کاری','۱۸۸۴–اکنون','یکی از احزاب اصلی پارلمانی.'],['اتحادیه ملی (Nasjonal Samling)','فاشیسم','۱۹۳۳–۱۹۴۵','حزب ویدکون کوئیسلینگ؛ در ۱۹۳۳ تأسیس شد.']],
+      DK:[['حزب سوسیال‌دموکرات دانمارک','سوسیال‌دموکراسی','۱۸۷۱–اکنون','حزب اصلی دولت در ۱۹۳۴.'],['ونستر (Venstre)','لیبرال / کشاورزی','۱۸۷۰–اکنون','حزب لیبرال و نماینده کشاورزان.'],['حزب محافظه‌کار خلق','محافظه‌کاری','۱۹۱۵–اکنون','نیروی مهم راست پارلمانی.']],
+      GR:[['حزب لیبرال (Venizelists)','لیبرالیسم','۱۹۱۰–دههٔ ۱۹۵۰','جریان مهم جمهوری‌خواه.'],['حزب مردم','محافظه‌کار / پادشاهی‌طلب','۱۹۲۰–۱۹۵۰','حامیان پادشاهی و راست پارلمانی.'],['حزب کمونیست یونان (KKE)','کمونیسم','۱۹۱۸–اکنون','در دوره‌های مختلف تحت فشار و محدودیت.']],
+      YU:[['حزب ملی یوگسلاوی','ملی‌گرایی یوگسلاوی / اقتدارگرا','۱۹۳۲–۱۹۴۱','حزب حکومتی پس از دیکتاتوری شاه الکساندر.'],['حزب دهقانان کرواسی','دهقانی / فدرالیست','۱۹۰۴–۱۹۴۱','مهم‌ترین نیروی اپوزیسیون کرواسی.'],['حزب کمونیست یوگسلاوی (KPJ)','کمونیسم','۱۹۱۹–۱۹۴۱','در ۱۹۲۱ ممنوع شد و مخفی فعالیت می‌کرد.']],
+      CZ:[['حزب کشاورزی جمهوری‌خواه','کشاورزی / محافظه‌کار','۱۸۹۹–۱۹۳۸','یکی از احزاب اصلی ائتلاف‌های دولتی.'],['حزب سوسیال‌دموکرات چکسلواکی','سوسیال‌دموکراسی','۱۸۷۸–۱۹۴۸','حزب مهم چپ پارلمانی.'],['حزب کمونیست چکسلواکی (KSČ)','کمونیسم','۱۹۲۱–۱۹۹۲','حزب قانونی و دارای نمایندگی پارلمانی.'],['حزب آلمانی سودت (SdP)','ملی‌گرایی آلمانی','۱۹۳۳–۱۹۳۸','در ۱۹۳۴ تازه تأسیس شده بود.']],
+      LU:[['حزب راست (Party of the Right)','مسیحی‌محافظه‌کار','۱۹۱۴–۱۹۴۴','نیروی اصلی دولت در دههٔ ۱۹۳۰.'],['حزب کارگر سوسیالیست لوکزامبورگ','سوسیال‌دموکراسی','۱۹۰۲–اکنون','حزب اصلی چپ پارلمانی.']],
+      BR:[['اقدام یکپارچه‌گرای برزیل (AIB)','فاشیسم / یکپارچه‌گرایی','۱۹۳۲–۱۹۳۷','جنبش ملی‌گرای راست افراطی.'],['حزب کمونیست برزیل (PCB)','کمونیسم','۱۹۲۲–اکنون','پس از ۱۹۳۵ ممنوع شد؛ در ۱۹۳۴ فعالیت سیاسی داشت.'],['ائتلاف لیبرال','لیبرال / اصلاح‌طلب','۱۹۲۹–۱۹۳۰','ائتلافی که به انقلاب ۱۹۳۰ انجامید.']],
+      MX:[['حزب ملی انقلابی (PNR)','ملی‌گرایی انقلابی / حاکم','۱۹۲۹–۱۹۳۸','پیش‌ساز حزب PRI؛ حزب حاکم مکزیک.'],['حزب کمونیست مکزیک (PCM)','کمونیسم','۱۹۱۹–اکنون','در دههٔ ۱۹۳۰ با محدودیت و فراز و فرود فعالیت کرد.']],
+      SU:[['حزب کمونیست سراسری (بلشویک) / VKP(b)','کمونیسم / استالینیسم','۱۹۲۵–۱۹۵۲','حزب یگانهٔ حاکم اتحاد شوروی.'],['اپوزیسیون‌های درون‌حزبی','کمونیسمِ مخالف استالین','تا اوایل دههٔ ۱۹۳۰','جریان‌های مخالف تا ۱۹۳۴ سرکوب یا حذف شده بودند.']],
+      MN:[['حزب انقلابی خلق مغولستان (MPRP)','کمونیسم','۱۹۲۱–اکنون','حزب حاکم جمهوری خلق مغولستان.']],
+      IR:[['حزب کمونیست ایران','کمونیسم','۱۹۲۰–۱۹۳۱','در دوره رضاشاه و بر اساس قانون ۱۳۱۰/۱۹۳۱ ممنوع و سرکوب شد.'],['گروه ۵۳ نفرِ تقی ارانی','مارکسیسم / کمونیسم','۱۹۳۷–۱۹۴۱','شبکه روشنفکران مارکسیست؛ اعضا در ۱۹۳۷ بازداشت شدند.'],['حزب توده ایران','کمونیسم / مارکسیسم-لنینیسم','از ۲۹ سپتامبر ۱۹۴۱','پس از کناره‌گیری رضاشاه تأسیس شد؛ در تاریخ ۱۹۳۴ هنوز وجود نداشت.']],
+      TR:[['حزب جمهوری‌خواه خلق (CHP)','کمالیسم / جمهوری‌خواهی','۱۹۲۳–اکنون','حزب حاکم و تنها حزب قانونی در بیشتر دههٔ ۱۹۳۰.'],['حزب جمهوری‌خواه ترقی‌خواه','محافظه‌کار / مخالف','۱۹۲۴–۱۹۲۵','در ۱۹۲۵ منحل شد.'],['حزب جمهوری‌خواه آزاد','لیبرال','۱۹۳۰','تشکیل شد و همان سال منحل گردید.']],
+      ES:[['کنفدراسیون راست‌گرایان خودمختار (CEDA)','محافظه‌کار / کاتولیک','۱۹۳۳–۱۹۳۷','ائتلاف بزرگ راست‌گرا در جمهوری دوم.'],['حزب سوسیالیست کارگران اسپانیا (PSOE)','سوسیالیسم','۱۸۷۹–اکنون','از احزاب اصلی چپ.'],['حزب کمونیست اسپانیا (PCE)','کمونیسم','۱۹۲۱–اکنون','در جمهوری دوم فعالیت داشت.'],['فالانژ اسپانیا','فاشیسم','۱۹۳۳–۱۹۳۷','در ۱۹۳۳ تأسیس شد؛ بعدتر با JONS ادغام شد.']],
+      PT:[['اتحادیه ملی (União Nacional)','اقتدارگرای ملی / حامی دولت','۱۹۳۰–۱۹۷۴','سازمان سیاسی پشتیبان دولت سالازار؛ نه حزب رقابتی عادی.'],['حزب کمونیست پرتغال (PCP)','کمونیسم','۱۹۲۱–اکنون','در دولت استادو نوو غیرقانونی و مخفی بود.']],
+      SE:[['حزب سوسیال‌دموکرات سوئد','سوسیال‌دموکراسی','۱۸۸۹–اکنون','از ۱۹۳۲ دولت را در اختیار داشت.'],['اتحادیه کشاورزان','کشاورزی / میانه‌رو','۱۹۱۳–۱۹۵۷','شریک سیاسی مهم دولت در دههٔ ۱۹۳۰.'],['حزب ائتلاف عمومی (محافظه‌کاران)','محافظه‌کاری','۱۹۰۴–اکنون','حزب اصلی راست پارلمانی.']],
+      CH:[['حزب رادیکال دموکرات','لیبرال / رادیکال','۱۸۹۴–۲۰۰۹','یکی از ستون‌های نظام توافقی سوئیس.'],['حزب محافظه‌کار کاتولیک','مسیحی‌دموکرات','۱۹۱۲–۱۹۷۰','نماینده جریان کاتولیک محافظه‌کار.'],['حزب سوسیال‌دموکرات سوئیس','سوسیال‌دموکراسی','۱۸۸۸–اکنون','حزب اصلی چپ.']],
+      IE:[['فیانا فایل (Fianna Fáil)','جمهوری‌خواه / میانه‌رو','۱۹۲۶–اکنون','حزب دولت ایمون دو والرا در ۱۹۳۲ به بعد.'],['کومان نا nGaedheal','محافظه‌کار / طرفدار پیمان','۱۹۲۳–۱۹۳۳','در ۱۹۳۳ با احزاب دیگر در فاین گائل ادغام شد.'],['حزب کارگر ایرلند','سوسیال‌دموکراسی','۱۹۱۲–اکنون','حزب چپ پارلمانی.']],
+      AF:[['جنبش مشروطه‌خواه و جوانان افغان','اصلاح‌طلب / مشروطه‌خواه','دههٔ ۱۹۰۰–۱۹۳۰','جریان فکری و درباری؛ حزب سیاسی سراسریِ رقابتی وجود نداشت.'],['دربار محمدنادرشاه','پادشاهی‌طلب / محافظه‌کار','۱۹۲۹–۱۹۳۳','ساختار قدرت عمدتاً دربار و شبکه‌های قبیله‌ای بود.']],
+      SA:[['دولت و خاندان آل سعود','پادشاهی مطلقه','۱۹۳۲–اکنون','حزب سیاسی سراسری و انتخابات حزبی وجود نداشت.']],
+      IQ:[['حزب ملی (حزب الوطنی)','ملی‌گرا / استقلال‌طلب','۱۹۲۲–دههٔ ۱۹۳۰','از احزاب اولیه عراق پس از استقلال.'],['حزب مردم (حزب الشعب)','ملی‌گرا','۱۹۲۵–دههٔ ۱۹۳۰','از احزاب اولیه و نزدیک به جریان‌های سیاسی شهری.'],['حزب کمونیست عراق (ICP)','کمونیسم','۱۹۳۴–اکنون','در ۱۹۳۴ شکل گرفت و فعالیتش مخفی بود.']],
+      EG:[['حزب وفد','ملی‌گرا / مشروطه‌خواه','۱۹۱۹–اکنون','بزرگ‌ترین حزب مردمی و استقلال‌طلب مصر.'],['حزب لیبرال مشروطه‌خواه','لیبرال','۱۹۲۲–۱۹۵۳','جریان لیبرالِ رقیب وفد.'],['حزب اتحاد (Ittihad)','پادشاهی‌طلب / حامی دربار','۱۹۳۰–۱۹۳۵','حزب نزدیک به پادشاه فؤاد و سپس فاروق.']],
+      ET:[['دربار هایله سلاسی و اشراف امپراتوری','پادشاهی امپراتوری','۱۹۳۰–۱۹۷۴','حزب سیاسی مدرن و رقابتی در اتیوپیِ ۱۹۳۴ وجود نداشت.']],
+      AR:[['اتحادیه مدنی رادیکال (UCR)','لیبرال / جمهوری‌خواه','۱۸۹۱–اکنون','حزب مهم مخالف و دارای پایگاه انتخاباتی.'],['ائتلاف کنکوردانسیا','محافظه‌کار / حاکم','۱۹۳۱–۱۹۴۳','ائتلاف حاکم در دورهٔ موسوم به دههٔ بدنام.'],['حزب سوسیالیست آرژانتین','سوسیالیسم','۱۸۹۶–اکنون','حزب چپ پارلمانی.']],
+      CL:[['حزب رادیکال شیلی','لیبرال / سکولار','۱۸۶۳–۱۹۴۰','حزب مهم میانه‌رو.'],['حزب سوسیالیست شیلی','سوسیالیسم','۱۹۳۳–اکنون','در ۱۹۳۳ تأسیس شد.'],['جنبش ملی‌سوسیالیست شیلی (MNS)','فاشیسم / ناسیونال‌سوسیالیسم','۱۹۳۲–۱۹۳۸','جنبش راست افراطی بومی.'],['حزب کمونیست شیلی','کمونیسم','۱۹۲۲–اکنون','در دوره‌هایی غیرقانونی یا محدود بود.']],
+      CO:[['حزب لیبرال کلمبیا','لیبرالیسم','۱۸۴۸–اکنون','در ۱۹۳۰ به قدرت بازگشت.'],['حزب محافظه‌کار کلمبیا','محافظه‌کاری','۱۸۴۹–اکنون','رقیب اصلی لیبرال‌ها.']],
+      PE:[['اتحاد انقلابی مردمی آمریکا (APRA)','ملی‌گرایی چپ / اصلاح‌طلب','۱۹۲۴؛ حزب پرویی از ۱۹۳۱','در دههٔ ۱۹۳۰ سرکوب و ممنوع شد.'],['حزب کمونیست پرو','کمونیسم','۱۹۲۸–اکنون','در دورهٔ ۱۹۳۰ها مخفی و تحت فشار بود.'],['اتحادیه انقلابی (Unión Revolucionaria)','ملی‌گرایی اقتدارگرا','۱۹۳۱–۱۹۳۹','جریان راست اقتدارگرای دورهٔ سانچز سرو.']],
+      VE:[['حزب کمونیست ونزوئلا (PCV)','کمونیسم','۱۹۳۱–اکنون','در ۱۹۳۴ غیرقانونی و زیرزمینی بود.'],['جنبش دانشجویی نسل ۲۸','دموکراتیک / ضد دیکتاتوری','۱۹۲۸–دههٔ ۱۹۳۰','جریان مخالف حکومت خوان ویسنته گومز؛ حزب رسمی نبود.'],['حکومت خوان ویسنته گومز','اقتدارگرایی شخصی','۱۹۰۸–۱۹۳۵','حزب رقابتی قانونی و آزاد وجود نداشت.']],
+      CU:[['حزب کمونیست کوبا (PCC تاریخی)','کمونیسم','۱۹۲۵–۱۹۴۴','حزب کمونیست آن دوره؛ با حزب کمونیست پس از ۱۹۶۵ یکی نیست.'],['جنبش ABC','ملی‌گرا / ضدماچادو','۱۹۳۱–۱۹۳۵','سازمان مخفی مخالف دیکتاتوری ماچادو.'],['حزب انقلابی کوبا (Auténtico)','ملی‌گرای اصلاح‌طلب','۱۹۳۴–۱۹۵۲','در ۱۹۳۴ بنیان‌گذاری شد.']],
+      EE:[['اتحادیه مبارزان آزادی (Vaps)','ملی‌گرایی اقتدارگرا','۱۹۲۹–۱۹۳۵','در مارس ۱۹۳۴ ممنوع شد.'],['حزب مرکز ملی','میانه‌رو / کشاورزی','۱۹۱۷–۱۹۳۵','از احزاب اصلی پیش از دوره سکوت.'],['حزب کارگران سوسیالیست استونی','سوسیال‌دموکراسی','۱۹۲۵–۱۹۳۵','از احزاب پارلمانی پیش از ممنوعیت احزاب.']],
+      LV:[['اتحادیه کشاورزان لتونی','کشاورزی / محافظه‌کار','۱۹۱۷–۱۹۳۴','حزب کِرلیس اولمانیس؛ پس از کودتای ۱۹۳۴ نظام حزبی تعلیق شد.'],['حزب کارگران سوسیال‌دموکرات لتونی','سوسیال‌دموکراسی','۱۹۱۸–۱۹۳۴','از احزاب اصلی پارلمانی پیش از کودتا.'],['صلیب آذرخش (Pērkonkrusts)','ملی‌گرایی رادیکال','۱۹۳۳–۱۹۴۴','جنبش راست افراطی؛ در ۱۹۳۴ ممنوع شد.']],
+      LT:[['اتحادیه ملی‌گرایان لیتوانی (Tautininkai)','ملی‌گرایی اقتدارگرا','۱۹۲۴–۱۹۴۰','حزب حاکم آنتاناس اسمتونا.'],['حزب دموکرات مسیحی لیتوانی','مسیحی‌دموکرات','۱۹۱۷–۱۹۳۶','از احزاب مهم جمهوری بین دو جنگ.'],['اتحادیه گرگ آهنین','ملی‌گرایی رادیکال','۱۹۲۷–۱۹۳۰ها','سازمان راست افراطی نزدیک به برخی محافل حکومتی.']],
+      TB:[['دولت تبت و نهادهای دینی-اشرافی','حکومت دینی / سنتی','۱۹۱۲–۱۹۵۱','حزب سیاسی مدرن و رقابتی وجود نداشت.']],
+      NP:[['دربار رانا','الیگارشی موروثی','۱۸۴۶–۱۹۵۱','حکومت موروثی رانا؛ فعالیت حزبی قانونی وجود نداشت.']],
+      BT:[['دربار پادشاهی بوتان','پادشاهی سنتی','۱۹۰۷–اکنون','حزب سیاسی مدرن وجود نداشت.']],
+      YE:[['امامت زیدیه یمن','امامت / پادشاهی دینی','۱۹۱۸–۱۹۶۲','ساختار سیاسی بر امامت و قبایل استوار بود؛ حزب مدرن وجود نداشت.']],
+      OM:[['پادشاهی مسقط و عمان','پادشاهی','دههٔ ۱۹۳۰','حزب سیاسی سراسری وجود نداشت.']],
+      IS:[['حزب ترقی‌خواه','کشاورزی / میانه‌رو','۱۹۱۶–اکنون','از احزاب اصلی ایسلند.'],['حزب استقلال','محافظه‌کار / لیبرال','۱۹۲۹–اکنون','حزب بزرگ راست میانه.'],['حزب سوسیال‌دموکرات','سوسیال‌دموکراسی','1916–اکنون','حزب چپ پارلمانی.']],
+      AL:[['حزب پیشرفت (حزب زوگو)','پادشاهی‌طلب / محافظه‌کار','دههٔ ۱۹۲۰–۱۹۳۹','ساختار قدرت تحت سلطهٔ شاه زوگو بود؛ رقابت حزبی محدود.'],['گروه‌های جمهوری‌خواه و ملی‌گرا','جمهوری‌خواه / ملی‌گرا','دههٔ ۱۹۲۰–۱۹۳۰','بیشتر شبکه و گروه سیاسی بودند تا احزاب پایدار.']],
+      UY:[['حزب کلرادو','لیبرال / جمهوری‌خواه','۱۸۳۶–اکنون','یکی از دو حزب تاریخی اصلی اروگوئه.'],['حزب ملی (بلانکو)','محافظه‌کار','۱۸۳6–اکنون','رقیب تاریخی کلرادوها.'],['حزب کمونیست اروگوئه','کمونیسم','۱۹۲۰–اکنون','حزب کوچک‌تر اما فعال.']],
+      PY:[['حزب لیبرال','لیبرال','۱۸۸۷–۱۹۴۲','یکی از دو حزب سنتی پاراگوئه.'],['حزب ملی جمهوری‌خواه (کلورادو)','محافظه‌کار / ملی‌گرا','۱۸۸۷–اکنون','رقیب اصلی لیبرال‌ها.']],
+      BO:[['حزب جمهوری‌خواه اصیل','محافظه‌کار / جمهوری‌خواه','۱۹۲۱–دههٔ ۱۹۳۰','از احزاب مهم دوره پیش از جنگ چاکو.'],['حزب لیبرال بولیوی','لیبرالیسم','۱۸۸۳–۱۹۴۰ها','جریان سیاسی تاریخی.'],['حزب سوسیالیست','سوسیالیسم','۱۹۳۰ها','جریان‌های سوسیالیستی در دههٔ ۱۹۳۰ رشد کردند.']],
+      EC:[['حزب لیبرال رادیکال','لیبرالیسم','۱۸۹۰ها–اکنون','از احزاب تاریخی اکوادور.'],['حزب محافظه‌کار اکوادور','محافظه‌کاری','۱۸۶۹–اکنون','رقیب لیبرال‌ها.'],['حزب سوسیالیست اکوادور','سوسیالیسم','۱۹۲۶–اکنون','در ۱۹۳۴ فعال بود.']],
+      GT:[['حزب لیبرال ترقی‌خواه','لیبرال / حامی دولت','۱۹۳۱–۱۹۴۴','حزب حاکم خورخه اوبیکو.']],
+      HN:[['حزب ملی هندوراس','محافظه‌کار','۱۹۰۲–اکنون','یکی از دو حزب اصلی کشور.'],['حزب لیبرال هندوراس','لیبرال','۱۸۹۱–اکنون','رقیب اصلی حزب ملی.']],
+      SV:[['حزب ملی پاتریا (Pro Patria)','ملی‌گرای اقتدارگرا','۱۹۳۱–۱۹۴۴','حزب حاکم ماکسیمیلیانو هرناندز مارتینز.'],['حزب کمونیست السالوادور','کمونیسم','۱۹۳۰–اکنون','پس از قیام ۱۹۳۲ به‌شدت سرکوب شد.']],
+      NI:[['حزب محافظه‌کار نیکاراگوئه','محافظه‌کاری','قرن ۱۹–اکنون','از دو حزب سنتی کشور.'],['حزب لیبرال ناسیونالیست','لیبرال / حامی سوموزا','۱۹۳۶–اکنون','در ۱۹۳۴ هنوز به شکل بعدیِ حزب سوموزا تثبیت نشده بود.']],
+      CR:[['حزب جمهوری‌خواه ملی','لیبرال / جمهوری‌خواه','۱۹۰۰–۱۹۴۰ها','از احزاب اصلی کاستاریکا.'],['حزب کمونیست کاستاریکا / بلوک کارگران و دهقانان','کمونیسم','۱۹۳۱–۱۹۴۳','در ۱۹۳۱ تأسیس شد.']],
+      PA:[['حزب لیبرال پاناما','لیبرالیسم','قرن ۱۹–اکنون','از احزاب تاریخی کشور.'],['حزب محافظه‌کار پاناما','محافظه‌کاری','قرن ۱۹–میانه قرن ۲۰','از احزاب سنتی پیش از تثبیت سیاست مدرن.']],
+      DO:[['حزب دومینیکن (Partido Dominicano)','اقتدارگرای شخص‌محور','۱۹۳۱–۱۹۶۱','حزب اجباری و ابزار سیاسی رژیم تروخیو؛ از ۱۹۳۱ تأسیس شد.']],
+      HT:[['حلقه‌های لیبرال و ملی‌گرا','لیبرال / ملی‌گرا','دههٔ ۱۹۲۰–۱۹۳۰','در دورهٔ استنیو ونسان رقابت حزبی پایدار و آزاد محدود بود.']],
+      LR:[['حزب ویگ حقیقی (True Whig Party)','محافظه‌کار / الیگارشیک','۱۸۶۹–۱۹۸۰','حزب مسلط و تقریباً انحصاری لیبریا.']],
+      PH:[['حزب ناسیونالیستا','ملی‌گرایی استقلال‌طلب','۱۹۰۷–اکنون','حزب اصلی سیاست مشترک‌المنافع فیلیپین.'],['حزب دموکرات فیلیپین','لیبرال / استقلال‌طلب','۱۹۰۷–دههٔ ۱۹۳۰','جریان پارلمانی رقیب.'],['جنبش ساکدالیستا','پوپولیست / استقلال‌طلب','۱۹۳۴–۱۹۳۵','جنبش اعتراضی دهقانی که در ۱۹۳۴ پدیدار شد.']],
+      SK:[['حزب مردم اسلواک (Hlinka’s Slovak People’s Party)','ملی‌گرایی اسلواک / کاتولیک','۱۹۱۳–۱۹۴۵','در ۱۹۳۴ بخشی از سیاست چکسلواکی؛ بعدتر به قدرت رسید.'],['حزب کمونیست چکسلواکی','کمونیسم','۱۹۲۱–۱۹۹۲','حزب قانونی در سطح کشور چکسلواکی.']],
+      CP:[['حزب کمونیست چین (CCP)','کمونیسم','۱۹۲۱–اکنون','رهبری جمهوری شورایی چین در منطقه یان‌آن و پایگاه‌های کمونیستی.']],
+      TU:[['حزب انقلابی خلق تووا (TNRP)','کمونیسم','۱۹۲۱–۱۹۴۴','حزب حاکم جمهوری خلق تووا.']],
+      MZ:[['انجمن کنکوردیا (Concordia Association)','همکاری‌گرایی / اقتدارگرایی','۱۹۳۲–۱۹۴۵','سازمان سیاسی منچوکوئو؛ ساختار آن حزب رقابتی مستقل نبود.']]
+    };
+    function getPoliticalSupport(country){
+      const code=String(country?.code||S.p?.c||'XX');
+      const ideology=String(country?.ideology||'').toLowerCase();
+      const regime=String(country?.regime_type||'').toLowerCase();
+      const monarchy=isMonarchy(country);
+      let weights;
+      if(code==='SU') weights={democracy:1,communism:99,fascism:0};
+      else if(code==='MN') weights={democracy:2,communism:96,fascism:2};
+      else if(ideology==='communism') weights=/one_party|communist/.test(regime)?{democracy:2,communism:97,fascism:1}:{democracy:5,communism:90,fascism:5};
+      else if(ideology==='fascism') weights={democracy:5,communism:5,fascism:90};
+      else if(monarchy) weights=/absolute|imperial|theocratic/.test(regime)?{democracy:5,communism:3,fascism:7,monarchy:85}:{democracy:15,communism:5,fascism:10,monarchy:70};
+      else if(ideology==='democracy') weights={democracy:78,communism:10,fascism:12};
+      else if(/one_party|military|dictatorship|personalist/.test(regime)) weights={democracy:10,communism:15,fascism:75};
+      else weights={democracy:60,communism:20,fascism:20};
+      const palette={democracy:{label:'دموکراسی',color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{label:'کمونیسم',color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{label:'فاشیسم',color:'#a855f7',emblem:'https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg'},monarchy:{label:'پادشاهی',color:'#eab308',emblem:'static/badges/monarchy.svg'}};
+      return Object.keys(weights).map(key=>({key,value:weights[key],...palette[key]}));
+    }
+    function renderPoliticalSupport(country){
+      const parts=getPoliticalSupport(country).sort((a,b)=>b.value-a.value);
+      const code=String(country?.code||S.p?.c||'XX');
+      let cursor=0;
+      const gradient=parts.map(item=>{const start=cursor;cursor+=item.value;return item.color+' '+start+'% '+cursor+'%';}).join(',');
+      const legend=parts.map((item,index)=>{const leading=index===0?' is-leading':'';return '<div class="political-support-item'+leading+'"><img class="political-support-emblem" src="'+item.emblem+'" alt="'+item.label+'" loading="lazy"><span class="political-support-copy"><span>'+item.label+'</span></span><b>'+item.value.toLocaleString('fa-IR')+'٪</b></div>';}).join('');
+      return '<section class="political-support-panel" aria-label="محبوبیت گرایش‌ها و احزاب سیاسی"><div class="political-support-head"><div><strong>محبوبیت گرایش‌های سیاسی</strong><small>ترکیب گرایش‌های سیاسی کشور</small></div><span class="political-support-kicker">'+escapeHtml(country?.name_fa||code)+'</span></div><div class="political-support-body"><div class="political-support-pie" role="img" aria-label="'+parts.map(item=>item.label+' '+item.value+' درصد').join('، ')+'" style="background:conic-gradient('+gradient+')"><div class="political-support-center"><b>۱۰۰٪</b><span>محبوبیت</span></div></div><div class="political-support-legend">'+legend+'</div></div></section>';
     }
 
     function renderHomeAnnouncements(){
@@ -3687,6 +4333,8 @@
               <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/food.svg" alt=""> ذخیره غذا</span><strong>${fmt(resources.food)} واحد</strong></div>
             </div>
           </section>
+          ${renderPoliticalSupport(c)}
+          <section class="intel-home-security"><div><small>شاخص ضد اطلاعات کشور</small><strong>${new Intl.NumberFormat('fa-IR').format(Math.max(0,Math.min(100,Number(S.p.intelligence?.security_index)||0)))} / ۱۰۰</strong><i><b style="width:${Math.max(0,Math.min(100,Number(S.p.intelligence?.security_index)||0))}%"></b></i></div><button class="management-back" onclick="setLiveTab('manage');setManagementSection('intelligence')">سازمان اطلاعات</button></section>
           ${renderHomeAnnouncements()}
           <div style="margin-top: 14px; background: rgba(30, 41, 59, 0.5); padding: 10px; border-radius: 8px; font-size: 12px; color: var(--text-muted);">
             <b>وضعیت آمادگی:</b> تمامی لشکرهای پیاده و زرهی سازماندهی شده‌اند. با دستور ستاد کل در لحظه آغاز سیزن، نبرد در سراسر جبهه‌ها آغاز خواهد شد.
@@ -3733,7 +4381,7 @@
       const type = String(c?.regime_type || '').toLowerCase();
       const label = String(c?.regime_fa || '').toLowerCase();
       return /monarchy|regency_theocracy|royal_dictatorship|hereditary_oligarchy/.test(type)
-        || /پادشاهی|امپراتوری|سلطنت|امامت زیدی|زیر پادشاهی/.test(label);
+        || /پادشاهی|امپراتوری|پادشاهی|امامت زیدی|زیر پادشاهی/.test(label);
     }
 
     function getRegimeCategory(c) {
@@ -3741,7 +4389,7 @@
       const tags = {
         fascism: { key:'fascism', label:'فاشیسم', color:'#c084fc', badge_url:IDEOLOGIES.fascism?.badge_url || 'static/badges/no-faction.svg' },
         communism: { key:'communism', label:'کمونیسم', color:'#f87171', badge_url:IDEOLOGIES.communism?.badge_url || 'static/badges/communism.svg' },
-        monarchy: { key:'monarchy', label:'سلطنت', color:'#fbbf24', badge_url:'static/badges/monarchy.svg' },
+        monarchy: { key:'monarchy', label:'پادشاهی', color:'#fbbf24', badge_url:'static/badges/monarchy.svg' },
         democracy: { key:'democracy', label:'دموکراسی', color:'#38bdf8', badge_url:IDEOLOGIES.democracy?.badge_url || 'static/badges/democracy.svg' }
       };
       if (tags[key]) return tags[key];
