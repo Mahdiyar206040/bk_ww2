@@ -3651,7 +3651,7 @@
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'diplomacy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/League_of_Nations_Session_Manchurian_Crisis_1932.jpeg?width=1280','دیپلماسی')+'<span><small>ارتباط با جهان</small><strong>دیپلماسی</strong><em>مشاهده کشورهای فعال و فرمانروایان</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'internal\')">'+image('static/diplomacy/pact.svg','تصمیمات داخلی')+'<span><small>سیاست داخلی کشور</small><strong>تصمیمات داخلی</strong><em>انقلاب، تغییر نظام حاکم و اصلاحات داخلی</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'intelligence\')">'+image(INTELLIGENCE_BUILDING_IMAGE,'ساختمان مرکزی سازمان اطلاعات')+'<span><small>امنیت ملی</small><strong>سرویس اطلاعات</strong><em>شناخت تهدیدها و حفاظت از منافع کشور</em></span><b>‹</b></button>'+
-        '<button class="management-root-card" type="button" onclick="setManagementSection(\'military\')">'+image('static/military/infantry.svg','نیروی نظامی')+'<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · خرید و موجودی ارتش</em></span><b>‹</b></button>'+
+        '<button class="management-root-card" type="button" onclick="setManagementSection(\'military\')">'+image('https://upload.wikimedia.org/wikipedia/commons/4/4c/A_United_States_Army_truck_convoy_carrying_supplies_for_Russia.jpg','نیروی نظامی')+'<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · خرید و موجودی ارتش</em></span><b>‹</b></button>'+
         '</div>';
       const makeCards=(category)=>Object.entries(catalog).filter(([key,b])=>b.category===category && !(category==='mines' && key==='mine_oil')).map(([key,b])=>{
         const owned=Number(buildings[key]||0), locked=Boolean(b.unique&&owned>0);
@@ -3660,7 +3660,7 @@
       }).join('');
       let body=root, heading='مدیریت کشور';
       if(managementSection==='military'){
-        body=back+sectionTitle('ارتش و تدارکات','نیروی نظامی')+managementHero('نیروی نظامی','ارتش کشور','مدیریت موجودی یگان‌ها و تجهیزات تاریخی ارتش کشور.','static/military/infantry.svg','تصویر نیروی نظامی')+renderMilitaryStore(r,S.military_catalog||{},num);
+        body=back+sectionTitle('ارتش و تدارکات','نیروی نظامی')+managementHero('نیروی نظامی','ارتش کشور','در این بخش می‌توانید موجودی نیروی نظامی کشور را بررسی کنید، تدارکات و تجهیزات تاریخی را تهیه کنید و وضعیت خریدها را زیر نظر داشته باشید. هزینهٔ خرید از خزانهٔ کشور کسر می‌شود.','https://upload.wikimedia.org/wikipedia/commons/4/4c/A_United_States_Army_truck_convoy_carrying_supplies_for_Russia.jpg','تصویر نیروی نظامی')+renderMilitaryStore(r,S.military_catalog||{},num);
         heading='نیروی نظامی';
       }
       if(managementSection==='economy'){body=back+sectionTitle('بخش اصلی','اقتصاد و رفاهیات')+managementHero('اقتصاد و رفاهیات','مدیریت منابع کشور','سامان‌دهی خزانه، تولید، زیرساخت و خدمات عمومی برای پایداری اقتصادی و بهبود زندگی شهروندان.','https://commons.wikimedia.org/wiki/Special:FilePath/1930-67B.png?width=1280','تصویر اقتصاد و رفاهیات')+economyMenu;heading='اقتصاد و رفاهیات';}
@@ -4746,6 +4746,6 @@
     }
     window.addEventListener('DOMContentLoaded', init);
   </script>
-  <script src="/static/bk_military.js?v=20261208shop1"></script>
+  
 </body>
 </html>
