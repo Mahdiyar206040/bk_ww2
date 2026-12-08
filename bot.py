@@ -675,11 +675,21 @@ MILITARY_CATALOG = {
     "rescue_flotilla": {"name": "واحد امداد و نجات دریایی", "category": "sea", "price": 11000, "manufacturer": "بریتانیا", "year": "دههٔ ۱۹۳۰", "unit_label": "هر واحد", "image": "static/military/rescue-ship.svg"},
 }
 
+from military_forces import country_catalog
+
+
+def military_catalog_for(player):
+    catalog = dict(MILITARY_CATALOG)
+    code = str((player or {}).get("c") or "").strip().upper()
+    if code:
+        catalog.update(country_catalog(code))
+    return catalog
+
 
 def military_purchase(player, body):
     item_id = str(body.get("item_id") or "").strip()
     amount = safe_int(body.get("amount", 1))
-    item = MILITARY_CATALOG.get(item_id)
+    item = military_catalog_for(player).get(item_id)
     if not item or not 1 <= amount <= 50:
         return "مورد یا تعداد انتخاب‌شده معتبر نیست."
     total_cost = safe_int(item.get("price")) * amount
@@ -1965,7 +1975,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "diplomacy": diplomacy_state_for(uid),
         "factions": faction_state_for(uid, player, players),
         "economy_buildings": ECONOMY_BUILDINGS,
-        "military_catalog": MILITARY_CATALOG,
+        "military_catalog": military_catalog_for(player),
         "bg_music": BACKGROUND_MUSIC_URL,
         "membership": membership_info or {"ok": True, "missing": [], "channels": REQUIRED_CHANNELS},
         "required_channels": REQUIRED_CHANNELS,
