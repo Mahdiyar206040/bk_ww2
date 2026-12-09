@@ -384,17 +384,41 @@
       ".mil-tabs button.active{color:#fbbf24;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)}" +
       ".mil-meta{display:flex;flex-direction:column;gap:3px;color:var(--text-muted);font-size:10px;line-height:1.7}" +
       ".mil-meta b{color:#e2e8f0;font-weight:700;direction:ltr;text-align:right;overflow-wrap:anywhere}" +
+      ".mil-unit{font-size:10px;color:var(--text-muted)}" +
+      ".mil-card .military-buy-row input{width:52px}" +
       ".mil-year{align-self:flex-start;font-size:10px;color:#fbbf24;border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.08);border-radius:7px;padding:2px 7px}";
     document.head.appendChild(st);
   }
 
   /* ---- نمایش ---- */
-  function card(item, icon) {
+  var CAT_OF = { ground: "land", air: "air", navy: "sea" };
+  function serverCatalog() {
+    return (typeof S !== "undefined" && S && S.military_catalog) || {};
+  }
+  /* قیمت و شناسهٔ خرید هر مورد از فهرست سرور (military_forces.py) پیدا می‌شود؛
+     نام، نقش، سال و تصویر فقط از DATA همین فایل می‌آید. */
+  function shopIndex(code) {
+    var cat = serverCatalog(), idx = {};
+    Object.keys(cat).forEach(function (id) {
+      var it = cat[id];
+      if (it && it.force && it.country === code) idx[it.category + "|" + it.name + "|" + it.en] = { id: id, price: it.price, unit: it.unit_label };
+    });
+    return idx;
+  }
+  function card(item, icon, shop, owned) {
+    var buy = "";
+    if (shop) {
+      var sid = esc(shop.id);
+      buy = '<span class="mil-unit">' + esc(shop.unit || "هر واحد") + '</span>' +
+        '<div class="military-item-price"><b>' + fa(shop.price) + ' دلار</b><span class="military-item-owned">موجودی: ' + fa(owned) + '</span></div>' +
+        '<div class="military-buy-row" style="margin-top:0"><input id="military-qty-' + sid + '" type="number" min="1" max="50" value="1" inputmode="numeric" aria-label="تعداد خرید">' +
+        '<button class="btn btn-gold" onclick="purchaseMilitaryItem(\'' + sid + '\')">خرید</button></div>';
+    }
     return '<article class="management-building-card mil-card">' +
       '<div class="management-photo mil-photo" data-ph="' + icon + '"><img data-wiki="' + esc(item[4]) + '" alt="' + esc(item[0]) + '" loading="lazy"></div>' +
       '<div class="management-building-content"><strong>' + esc(item[0]) + '</strong>' +
       '<div class="mil-meta"><span>' + esc(item[2]) + '</span><b>' + esc(item[1]) + '</b></div>' +
-      '<span class="mil-year">' + esc(String(item[3]).replace(/[0-9]/g, function (c) { return "۰۱۲۳۴۵۶۷۸۹"[c]; })) + '</span></div></article>';
+      '<span class="mil-year">' + esc(String(item[3]).replace(/[0-9]/g, function (c) { return "۰۱۲۳۴۵۶۷۸۹"[c]; })) + '</span>' + buy + '</div></article>';
   }
 
   function viewHtml() {
@@ -404,8 +428,10 @@
     var back = '<button type="button" class="management-back" onclick="setManagementSection(\'overview\')">بازگشت به مدیریت کشور</button>';
     var head = '<div class="management-section-title"><div><small>توان رزمی · ۱۹۳۴</small><h3>نیروی نظامی · ' + esc(cname) + '</h3></div></div>';
     var hero = '<div class="intelligence-cover management-section-hero"><img src="' + COVER_IMG + '" alt="تصویر نیروی نظامی" loading="eager" decoding="async" onerror="if(!this.dataset.fallback){this.dataset.fallback=\'1\';this.src=\'static/military/infantry.svg\'}else{this.onerror=null;this.parentElement.classList.add(\'image-missing\');this.remove()}">' +
-      '<div class="intelligence-cover-copy"><small>ارتش کشور</small><strong>نیروی نظامی</strong><span>در این بخش ترکیب نیروی زمینی، هوایی و دریایی کشور در سال ۱۹۳۴ را می‌بینید: نام دقیق تاریخی هر یگان و تجهیزات، نقش آن در ارتش و سال ورودش به خدمت.</span></div></div>';
-    var strip = '<div class="management-resource-strip"><div><small>پیاده‌نظام</small><strong>' + fa(r.infantry) + ' نفر</strong></div></div>';
+      '<div class="intelligence-cover-copy"><small>ارتش کشور</small><strong>نیروی نظامی</strong><span>در این بخش ترکیب نیروی زمینی، هوایی و دریایی کشور در سال ۱۹۳۴ را می‌بینید: نام دقیق تاریخی هر یگان و تجهیزات، نقش آن در ارتش و سال ورودش به خدمت. می‌توانید هر مورد را بخرید؛ هزینه از خزانهٔ کشور کسر می‌شود.</span></div></div>';
+    var inv = r.military_inventory || {};
+    var total = Object.keys(inv).reduce(function (a, k) { return a + (Number(inv[k]) || 0); }, 0);
+    var strip = '<div class="management-resource-strip"><div><small>خزانه</small><strong>' + fa(r.money) + ' دلار</strong></div><div><small>پیاده‌نظام</small><strong>' + fa(r.infantry) + ' نفر</strong></div><div><small>اقلام خریداری‌شده</small><strong>' + fa(total) + '</strong></div></div>';
     if (!d) return back + head + hero + strip;
     var avail = BRANCHES.filter(function (x) { return (d[x.id] || []).length; });
     if (avail.length && !avail.some(function (x) { return x.id === tab; })) tab = avail[0].id;
@@ -414,14 +440,18 @@
     }).join("") + "</div>";
     var b = BRANCHES.filter(function (x) { return x.id === tab; })[0] || BRANCHES[0];
     var items = d[b.id] || [];
-    var list = '<div class="management-building-grid">' + items.map(function (it) { return card(it, b.icon); }).join("") + "</div>";
+    var shop = shopIndex(code);
+    var list = '<div class="management-building-grid">' + items.map(function (it) {
+      var sh = shop[CAT_OF[b.id] + "|" + it[0] + "|" + it[1]];
+      return card(it, b.icon, sh, sh ? (Number(inv[sh.id]) || 0) : 0);
+    }).join("") + "</div>";
     return back + head + hero + strip + tabs + list;
   }
 
   function overviewCard() {
     return '<button class="management-root-card" type="button" onclick="setManagementSection(\'military\')">' +
       '<div class="management-photo"><img src="' + COVER_IMG + '" alt="نیروی نظامی" loading="lazy" onerror="this.onerror=null;this.src=\'static/military/infantry.svg\'"></div>' +
-      "<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · مشاهدهٔ یگان‌ها و تجهیزات</em></span><b>‹</b></button>";
+      "<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · خرید و موجودی ارتش</em></span><b>‹</b></button>";
   }
 
   function augment() {
