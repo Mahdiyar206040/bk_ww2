@@ -23,6 +23,7 @@ ECONOMY_BUILDINGS = {
     "mine_rubber": {"fa": "مزرعهٔ کائوچو (لاستیک)", "category": "mines", "cost": 120000, "income": 95000, "resource": "rubber", "production": 60, "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Rubber_tapping_2.jpg?width=1280"},
     "mine_chromium": {"fa": "معدن کروم", "category": "mines", "cost": 175000, "income": 140000, "resource": "chromium", "production": 35, "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Old_chromite_mine_%28Beartooth_Plateau%2C_Montana%2C_USA%29_5.jpg?width=1280"},
     "mine_tungsten": {"fa": "معدن تنگستن", "category": "mines", "cost": 190000, "income": 150000, "resource": "tungsten", "production": 20, "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Carrock_Fell_Tungsten_Mine_-_geograph.org.uk_-_3470789.jpg?width=1280"},
+    "mine_uranium": {"fa": "معدن اورانیوم", "category": "mines", "cost": 600000, "income": 60000, "resource": "uranium", "production": 4, "requires_tech": "atomic_research", "image": "https://commons.wikimedia.org/wiki/Special:FilePath/A_miner_hauling_a_car_of_silver_radium_ore%2C_340_feet_below_the_surface%2C_Eldorado_Mine_of_Great_Bear_Lake.jpg?width=1280"},
     "farm_s": {"fa": "مزرعه گندم", "category": "food", "cost": 28000, "food": 360, "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Wheat_Farm.jpg?width=1280"},
     "farm_l": {"fa": "مزرعه صنعتی", "category": "food", "cost": 82000, "food": 1050, "image": "https://commons.wikimedia.org/wiki/Special:FilePath/StateLibQld_2_204084_Making_hay_on_the_farm%2C_1930s.jpg?width=1280"},
     "park": {"fa": "پارک عمومی", "category": "welfare", "cost": 30000, "happy": 2.2, "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/City_Park%2C_Denver.jpg/1280px-City_Park%2C_Denver.jpg"},
@@ -42,11 +43,12 @@ RESOURCE_TYPES = {
     "rubber": {"fa": "لاستیک", "unit": "تن"},
     "chromium": {"fa": "کروم", "unit": "تن"},
     "tungsten": {"fa": "تنگستن", "unit": "تن"},
+    "uranium": {"fa": "اورانیوم", "unit": "کیلوگرم"},
     "gold": {"fa": "طلا", "unit": "واحد"},
     "oil": {"fa": "نفت", "unit": "بشکه"},
     "food": {"fa": "غذا", "unit": "واحد"},
 }
-MATERIAL_KEYS = ("gold", "iron", "coal", "copper", "bauxite", "rubber", "chromium", "tungsten")
+MATERIAL_KEYS = ("gold", "iron", "coal", "copper", "bauxite", "rubber", "chromium", "tungsten", "uranium")
 
 FACTIONS = {
     "axis": {

@@ -676,6 +676,9 @@ MILITARY_CATALOG = {
 }
 
 from military_forces import country_catalog, production_fields
+from research import (BUILDING_TECH, TECHS, TECH_ITEMS, advance_research, required_tech_for, research_action,
+                      research_slots, researched, reset_game_clock, start_game_clock, tech_tree_payload, year_info,
+                      game_year as research_game_year)
 
 
 def military_catalog_for(player):
@@ -683,6 +686,18 @@ def military_catalog_for(player):
     code = str((player or {}).get("c") or "").strip().upper()
     if code:
         catalog.update(country_catalog(code))
+    for key, item in TECH_ITEMS.items():
+        entry = {k: v for k, v in item.items() if k != "tech"}
+        entry["tech_item"] = True
+        entry["manufacturer"] = ""
+        entry.update(production_fields(item))
+        entry["requires_tech"] = item["tech"]
+        catalog[key] = entry
+    for key, entry in catalog.items():
+        tech = entry.get("requires_tech") or required_tech_for(entry)
+        entry["requires_tech"] = tech
+        entry["requires_tech_name"] = TECHS[tech]["fa"] if tech in TECHS else ""
+        entry["unlocked"] = researched(player, tech)
     return catalog
 
 
@@ -710,6 +725,8 @@ def military_factory_build(player, body):
     item = military_catalog_for(player).get(item_id)
     if not item or not 1 <= amount <= MILITARY_FACTORY_BUILD_LIMIT:
         return "محصول یا تعداد کارخانهٔ انتخاب‌شده معتبر نیست."
+    if not item.get("unlocked", True):
+        return "برای تولید این محصول ابتدا باید فناوری «" + str(item.get("requires_tech_name") or "") + "» را در بخش پژوهش‌ها و فناوری‌ها تحقیق کنید."
     cost = safe_int(item.get("factory_cost")) * amount
     if safe_int(player.get("money")) < cost:
         return "موجودی خزانه برای ساخت این کارخانه کافی نیست."
@@ -894,6 +911,9 @@ def economy_action(player, action, body):
         data = ECONOMY_BUILDINGS.get(key)
         if not data or not 1 <= amount <= 10:
             return "ساختمان یا تعداد انتخاب‌شده معتبر نیست."
+        needed_tech = BUILDING_TECH.get(key)
+        if needed_tech and not researched(player, needed_tech):
+            return "ساخت این ساختمان نیازمند پژوهش «" + TECHS[needed_tech]["fa"] + "» است."
         owned = safe_int(player["buildings"].get(key))
         if data.get("unique") and owned:
             return "هر کشور فقط یک بانک ملی می‌تواند داشته باشد."
@@ -1985,8 +2005,10 @@ def get_api_state(uid, player, season, membership_info=None):
     for owner_uid, owner_player in players:
         if owner_player and refresh_intelligence(owner_uid, owner_player):
             pset(owner_uid, owner_player)
+    if season == "live":
+        start_game_clock(kget, kset)
     player = pget(uid) or player
-    if player and advance_national_focus(player):
+    if player and (advance_national_focus(player) | advance_research(player)):
         pset(uid, player)
     player = pget(uid) or player
     active_countries = []
@@ -2037,6 +2059,10 @@ def get_api_state(uid, player, season, membership_info=None):
         "economy_buildings": ECONOMY_BUILDINGS,
         "military_catalog": military_catalog_for(player),
         "resource_types": RESOURCE_TYPES,
+        "tech_tree": tech_tree_payload(),
+        "game_year": year_info(kget),
+        "research_slots": research_slots(player) if player else 0,
+        "building_tech": BUILDING_TECH,
         "bg_music": BACKGROUND_MUSIC_URL,
         "membership": membership_info or {"ok": True, "missing": [], "channels": REQUIRED_CHANNELS},
         "required_channels": REQUIRED_CHANNELS,
@@ -2251,6 +2277,23 @@ async def api_handler(request):
             else:
                 error = intelligence_action(uid, player, action, body)
                 if error is None:
+                    pset(uid, player)
+
+        elif action in ("research_start", "research_cancel"):
+            if not player or not player.get("c"):
+                error = "ابتدا باید یک کشور انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            elif season != "live":
+                error = "پژوهش پس از آغاز رسمی سیزن فعال می‌شود."
+            else:
+                changed = apply_daily_economy(player)
+                error = research_action(
+                    player, action, body, research_game_year(kget),
+                    lambda: safe_int(player.get("money")),
+                    lambda value: player.__setitem__("money", max(0, safe_int(value))),
+                )
+                if error is None or changed:
                     pset(uid, player)
 
         elif action == "national_focus":
@@ -2603,6 +2646,7 @@ if dp:
             )
         if p[1].lower() in ("reset", "restart"):
             number, released = reset_season(msg.from_user.id)
+            reset_game_clock(kset)
             await announce_season_status("wait", number)
             return await msg.answer(
                 f"سیزن ریست شد.\nشمارهٔ سیزن جدید: {number}\n"
@@ -2616,14 +2660,38 @@ if dp:
         if previous == phase:
             return await msg.answer(f"وضعیت سیزن از قبل «{labels[phase]}» است؛ تغییری انجام نشد.")
         kset("season", phase)
+        if phase == "live":
+            start_game_clock(kget, kset)
         await announce_season_status(phase)
         await msg.answer(f"وضعیت سیزن تغییر کرد: {labels[phase]}.")
+
+    @dp.message(Command("gameyear"))
+    async def cmd_gameyear(msg: Message):
+        if not is_admin(msg.from_user.id):
+            return await msg.answer("شما دسترسی مدیریت ندارید.")
+        p = (msg.text or "").split()
+        info = year_info(kget)
+        if len(p) < 2:
+            status = "در جریان" if info["running"] else "متوقف (با /season live شروع می‌شود)"
+            return await msg.answer(
+                f"سال فعلی بازی: {info['year']}\nهر سال بازی = {info['days_per_year']} روز واقعی\nتقویم: {status}\n"
+                "تنظیم دستی: /gameyear 1938"
+            )
+        try:
+            year = int(p[1])
+        except ValueError:
+            return await msg.answer("سال معتبر نیست. مثال: /gameyear 1938")
+        if not 1934 <= year <= 1950:
+            return await msg.answer("سال باید بین ۱۹۳۴ تا ۱۹۵۰ باشد.")
+        start_game_clock(kget, kset, year)
+        await msg.answer(f"سال بازی روی {year} تنظیم شد و تقویم از امروز ادامه پیدا می‌کند.")
 
     @dp.message(Command("resetseason"))
     async def cmd_resetseason(msg: Message):
         if msg.from_user.id not in ADMIN_IDS:
             return await msg.answer("شما دسترسی مدیریت ندارید.")
         number, released = reset_season(msg.from_user.id)
+        reset_game_clock(kset)
         await announce_season_status("wait", number)
         await msg.answer(
             f"سیزن ریست شد.\nشمارهٔ جدید: {number}\nکشورهای آزادشده: {released}\n"

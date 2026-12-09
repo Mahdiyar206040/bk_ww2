@@ -312,7 +312,8 @@
   var BRANCHES = [
     { id: "ground", fa: "نیروی زمینی", icon: "🪖" },
     { id: "air", fa: "نیروی هوایی", icon: "✈️" },
-    { id: "navy", fa: "نیروی دریایی", icon: "⚓" }
+    { id: "navy", fa: "نیروی دریایی", icon: "⚓" },
+    { id: "tech", fa: "پیشرفته", icon: "🔬" }
   ];
   var tab = "ground";
   var COVER_IMG = "https://commons.wikimedia.org/wiki/Special:FilePath/Medium_Tank_Mk_II_and_a_Scammell_Pioneer_tank_transporter.jpg?width=1280";
@@ -392,6 +393,17 @@
       ".mil-assets-link{width:100%;margin:0 0 4px;font-size:11px}" +
       ".mil-panel{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:#0a1423}.mil-panel h4{margin:0 0 8px;font-size:13px;color:#f5d58d}.mil-panel h4 small{color:var(--text-muted);font-size:10px;font-weight:400;margin-right:6px}" +
       ".mil-table-wrap{overflow-x:auto}.mil-table{width:100%;border-collapse:collapse;font-size:11px}.mil-table th{color:var(--text-muted);font-weight:400;font-size:10px;text-align:right;padding:5px 4px;border-bottom:1px solid var(--border)}.mil-table td{padding:6px 4px;border-bottom:1px solid rgba(148,163,184,.08);color:#e2e8f0;white-space:nowrap}.mil-table td small{color:var(--text-muted)}.mil-table td.neg{color:#fca5a5}.mil-table td.pos{color:#86efac}.mil-note{margin:6px 0 0;font-size:10px;color:var(--text-muted);line-height:1.8}" +
+      ".mil-recipe-box{margin:8px 0 6px;padding:9px;border-radius:12px;background:linear-gradient(180deg,rgba(30,41,59,.55),rgba(15,23,42,.55));border:1px solid rgba(148,163,184,.14)}" +
+      ".mil-recipe-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}.mil-recipe-head strong{font-size:10.5px;color:#f5d58d}.mil-recipe-head span{font-size:9px;padding:2px 7px;border-radius:999px}.mil-recipe-head span.ok{background:rgba(34,197,94,.14);color:#86efac}.mil-recipe-head span.bad{background:rgba(239,68,68,.15);color:#fca5a5}" +
+      ".mil-res{display:grid;grid-template-columns:22px 1fr 56px auto;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed rgba(148,163,184,.1)}.mil-res:first-of-type{border-top:0}" +
+      ".mil-res i{font-style:normal;font-size:13px;width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:rgba(148,163,184,.1)}" +
+      ".mil-res span{display:flex;flex-direction:column;line-height:1.35}.mil-res span b{font-size:10.5px;color:#e2e8f0}.mil-res span small{font-size:9px;color:var(--text-muted)}.mil-res span small em{font-style:normal;color:#93c5fd;margin-right:5px}" +
+      ".mil-res u{display:block;height:5px;border-radius:9px;background:rgba(148,163,184,.15);overflow:hidden;text-decoration:none}.mil-res u s{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#22c55e,#86efac);text-decoration:none}" +
+      ".mil-res code{font-family:inherit;font-size:9.5px;color:#cbd5e1;min-width:34px;text-align:left}.mil-res.short u s{background:linear-gradient(90deg,#ef4444,#f97316)}.mil-res.short code{color:#fca5a5}" +
+      ".mil-recipe-box p{margin:5px 0 0;font-size:8.5px;color:var(--text-muted)}" +
+      ".mil-lock{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 2px;padding:8px 10px;border-radius:11px;border:1px solid rgba(167,139,250,.35);background:linear-gradient(135deg,rgba(91,33,182,.28),rgba(30,27,75,.5));color:#ede9fe;font-family:inherit;cursor:pointer;text-align:right}" +
+      ".mil-lock b{font-size:16px}.mil-lock span{display:flex;flex-direction:column;flex:1}.mil-lock small{font-size:9px;color:#c4b5fd}.mil-lock strong{font-size:11px}.mil-lock em{font-style:normal;font-size:9px;color:#c4b5fd}" +
+      ".mil-card.is-locked .mil-photo img{filter:grayscale(.85) brightness(.7)}" +
       ".mil-year{align-self:flex-start;font-size:10px;color:#fbbf24;border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.08);border-radius:7px;padding:2px 7px}";
     document.head.appendChild(st);
   }
@@ -402,7 +414,7 @@
   var RES_FALLBACK = {
     iron: { fa: "آهن", unit: "تن" }, coal: { fa: "زغال‌سنگ", unit: "تن" }, copper: { fa: "مس", unit: "تن" },
     bauxite: { fa: "بوکسیت", unit: "تن" }, rubber: { fa: "لاستیک", unit: "تن" }, chromium: { fa: "کروم", unit: "تن" },
-    tungsten: { fa: "تنگستن", unit: "تن" }, gold: { fa: "طلا", unit: "واحد" }, oil: { fa: "نفت", unit: "بشکه" }, food: { fa: "غذا", unit: "واحد" }
+    tungsten: { fa: "تنگستن", unit: "تن" }, uranium: { fa: "اورانیوم", unit: "کیلوگرم" }, gold: { fa: "طلا", unit: "واحد" }, oil: { fa: "نفت", unit: "بشکه" }, food: { fa: "غذا", unit: "واحد" }
   };
   function resTypes() { return (typeof S !== "undefined" && S && S.resource_types) || RES_FALLBACK; }
   function resLabel(k) { var t = resTypes()[k] || RES_FALLBACK[k]; return t ? t.fa : k; }
@@ -416,13 +428,24 @@
   }
   function faDigits(s) { return String(s).replace(/[0-9]/g, function (c) { return "۰۱۲۳۴۵۶۷۸۹"[c]; }); }
 
-  function recipeHtml(recipe, r) {
+  var RES_ICON = { iron: "⛓️", coal: "🪨", copper: "🟠", bauxite: "🧱", rubber: "⚫", chromium: "🔩", tungsten: "💎", uranium: "☢️", gold: "🥇", oil: "🛢️", food: "🌾" };
+  function recipeHtml(recipe, r, factories) {
     var keys = Object.keys(recipe || {});
     if (!keys.length) return "";
-    return '<div class="mil-recipe">' + keys.map(function (k) {
-      var short = stock(r, k) < Number(recipe[k]);
-      return '<span class="' + (short ? "short" : "") + '">' + esc(resLabel(k)) + " " + fa(recipe[k]) + "</span>";
-    }).join("") + "</div>";
+    var rows = keys.map(function (k) {
+      var need = Number(recipe[k]) || 0, have = stock(r, k), short = have < need;
+      var pct = need ? Math.max(4, Math.min(100, Math.round(have / need * 100))) : 100;
+      var daily = factories ? '<em>روزانه ' + fa(need * factories) + '</em>' : "";
+      return '<div class="mil-res' + (short ? " short" : "") + '"><i>' + (RES_ICON[k] || "▪") + '</i><span><b>' + esc(resLabel(k)) + '</b><small>' + fa(need) + " " + esc(resUnit(k)) + daily + '</small></span>' +
+        '<u><s style="width:' + pct + '%"></s></u><code>' + fa(have) + '</code></div>';
+    }).join("");
+    var ok = keys.every(function (k) { return stock(r, k) >= Number(recipe[k]); });
+    return '<div class="mil-recipe-box"><div class="mil-recipe-head"><strong>منابع مورد نیاز برای تولید هر واحد</strong><span class="' + (ok ? "ok" : "bad") + '">' + (ok ? "منابع کافی" : "کمبود منابع") + '</span></div>' + rows +
+      '<p>عدد سمت چپ موجودی فعلی انبار کشور است.</p></div>';
+  }
+  function lockHtml(sc) {
+    if (!sc || sc.unlocked !== false) return "";
+    return '<button type="button" class="mil-lock" onclick="setManagementSection(\'research\')"><b>🔒</b><span><small>نیازمند پژوهش</small><strong>' + esc(sc.requires_tech_name || "فناوری") + '</strong></span><em>رفتن به پژوهش‌ها ‹</em></button>';
   }
 
   function card(item, icon, id, sc, r) {
@@ -433,17 +456,19 @@
     if (sc) {
       var sid = esc(id);
       var daily = factories * (Number(sc.factory_output) || 1);
+      var locked = sc.unlocked === false;
       prod = '<div class="mil-attack">⚔️ قدرت تهاجمی: <b>' + fa(sc.attack) + '</b> <small>(هر ' + esc((sc.unit_label || "واحد").replace(/^هر\s*/, "")) + ')</small></div>' +
-        '<div class="mil-sub">مواد لازم برای هر واحد:</div>' + recipeHtml(sc.recipe, r) +
+        lockHtml(sc) + recipeHtml(sc.recipe, r, daily) +
         '<div class="military-item-price"><span>کارخانه: <b>' + fa(factories) + '</b></span><span class="military-item-owned">موجودی: ' + fa(owned) + '</span></div>' +
         '<div class="mil-sub">تولید روزانه: ' + fa(daily) + ' واحد' + (factories && last === 0 ? ' · <em class="mil-warn">دیروز به‌دلیل کمبود منابع تولیدی نداشت</em>' : "") + '</div>' +
         '<div class="mil-sub">هزینهٔ ساخت هر کارخانه: ' + fa(sc.factory_cost) + ' دلار</div>' +
+        (locked ? '<button class="btn" disabled style="margin-top:4px;opacity:.6">قفل: ابتدا پژوهش کنید</button>' :
         '<div class="military-buy-row" style="margin-top:0"><input id="military-factory-qty-' + sid + '" type="number" min="1" max="10" value="1" inputmode="numeric" aria-label="تعداد کارخانه">' +
-        '<button class="btn btn-gold" onclick="buildMilitaryFactory(\'' + sid + '\')">ساخت کارخانه</button></div>';
+        '<button class="btn btn-gold" onclick="buildMilitaryFactory(\'' + sid + '\')">ساخت کارخانه</button></div>');
     } else {
       prod = '<div class="mil-sub mil-warn">اطلاعات تولید این مورد از سرور دریافت نشد.</div>';
     }
-    return '<article class="management-building-card mil-card">' +
+    return '<article class="management-building-card mil-card' + (sc && sc.unlocked === false ? " is-locked" : "") + '">' +
       '<div class="management-photo mil-photo" data-ph="' + icon + '"><img data-wiki="' + esc(item[4]) + '" alt="' + esc(item[0]) + '" loading="lazy"></div>' +
       '<div class="management-building-content"><strong>' + esc(item[0]) + '</strong>' +
       '<div class="mil-meta"><span>' + esc(item[2]) + '</span><b>' + esc(item[1]) + '</b></div>' +
@@ -474,7 +499,14 @@
     var t = totals(r);
     var strip = '<div class="management-resource-strip"><div><small>خزانه</small><strong>' + fa(r.money) + ' دلار</strong></div><div><small>کارخانه‌های نظامی</small><strong>' + fa(t.factories) + '</strong></div><div><small>قدرت تهاجمی کل</small><strong>' + fa(t.attack) + '</strong></div></div>' +
       '<button type="button" class="btn mil-assets-link" onclick="setManagementSection(\'assets\')">مشاهدهٔ دارایی‌ها و موجودی منابع ‹</button>';
-    if (!d) return BACK + head + hero + strip;
+    var cat0 = serverCatalog();
+    var techItems = Object.keys(cat0).filter(function (k) { return cat0[k] && cat0[k].tech_item; }).map(function (k) {
+      var it = cat0[k];
+      var arr = [it.name, it.en || "", it.role || "", it.year || "", it.wiki || it.en || ""];
+      arr.__id = k;
+      return arr;
+    });
+    d = Object.assign({}, d || {}, { tech: techItems });
     var avail = BRANCHES.filter(function (x) { return (d[x.id] || []).length; });
     if (avail.length && !avail.some(function (x) { return x.id === tab; })) tab = avail[0].id;
     var tabs = '<div class="mil-tabs">' + avail.map(function (b) {
@@ -483,10 +515,11 @@
     var b = BRANCHES.filter(function (x) { return x.id === tab; })[0] || BRANCHES[0];
     var items = d[b.id] || [], cat = serverCatalog();
     var list = '<div class="management-building-grid">' + items.map(function (it) {
-      var id = itemId(code, it[1]);
+      var id = it.__id || itemId(code, it[1]);
       return card(it, b.icon, id, cat[id], r);
     }).join("") + "</div>";
-    return BACK + head + hero + strip + tabs + list;
+    var techNote = b.id === "tech" ? '<div class="management-note">این تجهیزات فقط با پژوهش در «تصمیمات داخلی › پژوهش‌ها و فناوری‌ها» باز می‌شوند. بمب اتمی به اورانیوم نیاز دارد که پس از «پژوهش اتمی» از معدن اورانیوم استخراج می‌شود.</div>' : "";
+    return BACK + head + hero + strip + tabs + techNote + list;
   }
 
   /* ---- پنل جداگانهٔ دارایی‌ها ---- */
@@ -511,7 +544,7 @@
       if (!it || !n) return;
       Object.keys(it.recipe || {}).forEach(function (res) { need[res] = (need[res] || 0) + Number(it.recipe[res]) * n; });
     });
-    var resKeys = ["iron", "coal", "copper", "bauxite", "rubber", "chromium", "tungsten", "gold", "oil", "food"];
+    var resKeys = ["iron", "coal", "copper", "bauxite", "rubber", "chromium", "tungsten", "uranium", "gold", "oil", "food"];
     var resRows = resKeys.map(function (k) {
       var bal = (made[k] || 0) - (need[k] || 0);
       return "<tr><td>" + esc(resLabel(k)) + "</td><td>" + fa(stock(r, k)) + " <small>" + esc(resUnit(k)) + "</small></td><td>" + fa(made[k] || 0) + "</td><td>" + fa(need[k] || 0) + '</td><td class="' + (bal < 0 ? "neg" : "pos") + '">' + (bal < 0 ? "−" : "+") + fa(Math.abs(bal)) + "</td></tr>";

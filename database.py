@@ -374,6 +374,7 @@ def reset_season(actor_id: int | None = None) -> tuple[int, int]:
                 data["c"] = ""
                 data["alive"] = True
                 data.pop("last_country", None)
+                data.pop("research", None)
                 _execute(
                     "UPDATE players SET country_code=NULL, data=?, updated_at=? WHERE uid=?",
                     (json.dumps(data, ensure_ascii=False), now, int(row["uid"])),

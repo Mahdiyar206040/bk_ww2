@@ -3426,6 +3426,10 @@
           (S.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});
           S.economy_buildings = data.s.economy_buildings || {};
           S.military_catalog = data.s.military_catalog || {};
+          S.tech_tree = data.s.tech_tree || S.tech_tree;
+          S.game_year = data.s.game_year || S.game_year;
+          S.research_slots = data.s.research_slots || S.research_slots;
+          S.resource_types = data.s.resource_types || S.resource_types;
           S.diplomacy = data.s.diplomacy || S.diplomacy;
           S.factions = data.s.factions || S.factions;
           if (data.s.bg_music) S.bg_music = data.s.bg_music;
@@ -3641,7 +3645,7 @@
       const menuCard=(id,name,desc,img)=>'<button class="management-feature-card" type="button" onclick="setManagementSection(\''+id+'\')">'+image(img,name)+'<span class="management-feature-copy"><strong>'+name+'</strong><small>'+desc+'</small></span><b>‹</b></button>';
       const economyMenu='<div class="management-feature-grid">'+
         menuCard('bank','بانک ملی','تأسیس، پس‌انداز و وام',catalog.bank?.image||'')+
-        menuCard('mines','معادن','آهن، زغال‌سنگ، مس، بوکسیت، لاستیک، کروم، تنگستن و طلا',catalog.mine_gold?.image||'')+
+        menuCard('mines','معادن','آهن، زغال‌سنگ، مس، بوکسیت، لاستیک، کروم، تنگستن، اورانیوم و طلا',catalog.mine_gold?.image||'')+
         menuCard('food','کشاورزی و غذا','مزارع معمولی و صنعتی',catalog.farm_s?.image||'')+
         menuCard('tax','مالیات','دریافت مالیات روزانه','https://commons.wikimedia.org/wiki/Special:FilePath/Tax_Office%3F_LCCN2016862907.jpg?width=1280')+
         menuCard('welfare','رفاهیات','خدمات شهری و رضایت عمومی',catalog.park?.image||'')+
@@ -3654,9 +3658,9 @@
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'military\')">'+image('https://upload.wikimedia.org/wikipedia/commons/4/4c/A_United_States_Army_truck_convoy_carrying_supplies_for_Russia.jpg','نیروی نظامی')+'<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · خرید و موجودی ارتش</em></span><b>‹</b></button>'+
         '</div>';
       const makeCards=(category)=>Object.entries(catalog).filter(([key,b])=>b.category===category && !(category==='mines' && key==='mine_oil')).map(([key,b])=>{
-        const owned=Number(buildings[key]||0), locked=Boolean(b.unique&&owned>0);
-        const yieldText=b.income?'<div class="building-fact"><span>درآمد روزانه</span><strong>'+num(b.income)+' دلار</strong></div>':b.food?'<div class="building-fact"><span>تولید غذا در روز</span><strong>'+num(b.food)+' واحد</strong></div>':b.resource?'<div class="building-fact"><span>تولید منبع در روز</span><strong>'+num(b.production)+' '+({gold:'طلا',iron:'تن آهن',coal:'تن زغال‌سنگ',oil:'بشکه نفت',copper:'تن مس',bauxite:'تن بوکسیت',rubber:'تن لاستیک',chromium:'تن کروم',tungsten:'تن تنگستن'}[b.resource]||b.resource)+'</strong></div>':'<div class="building-fact"><span>افزایش رضایت روزانه</span><strong>'+num(b.happy)+' واحد</strong></div>';
-        return '<article class="management-building-card">'+image(b.image||'',b.fa)+'<div class="management-building-content"><strong>'+b.fa+'</strong><div class="building-fact"><span>هزینه ساخت</span><strong>'+num(b.cost)+' دلار</strong></div>'+yieldText+'<div class="building-fact"><span>ساخته‌شده</span><strong>'+num(owned)+'</strong></div><button class="btn btn-gold" '+(locked?'disabled':'')+' onclick="buyEconomyBuilding(\''+key+'\')">'+(locked?'بانک ساخته شده':'ساخت')+'</button></div></article>';
+        const owned=Number(buildings[key]||0), locked=Boolean(b.unique&&owned>0), techLocked=Boolean(b.requires_tech&&!((r.research&&r.research.done)||[]).includes(b.requires_tech)), techName=(((S.tech_tree||{}).techs||[]).find(t=>t.id===b.requires_tech)||{}).fa||'';
+        const yieldText=b.income?'<div class="building-fact"><span>درآمد روزانه</span><strong>'+num(b.income)+' دلار</strong></div>':b.food?'<div class="building-fact"><span>تولید غذا در روز</span><strong>'+num(b.food)+' واحد</strong></div>':b.resource?'<div class="building-fact"><span>تولید منبع در روز</span><strong>'+num(b.production)+' '+({gold:'طلا',iron:'تن آهن',coal:'تن زغال‌سنگ',oil:'بشکه نفت',copper:'تن مس',bauxite:'تن بوکسیت',rubber:'تن لاستیک',chromium:'تن کروم',tungsten:'تن تنگستن',uranium:'کیلوگرم اورانیوم'}[b.resource]||b.resource)+'</strong></div>':'<div class="building-fact"><span>افزایش رضایت روزانه</span><strong>'+num(b.happy)+' واحد</strong></div>';
+        return '<article class="management-building-card">'+image(b.image||'',b.fa)+'<div class="management-building-content"><strong>'+b.fa+'</strong><div class="building-fact"><span>هزینه ساخت</span><strong>'+num(b.cost)+' دلار</strong></div>'+yieldText+'<div class="building-fact"><span>ساخته‌شده</span><strong>'+num(owned)+'</strong></div>'+(techLocked?'<div class="building-fact"><span>🔒 نیازمند پژوهش</span><strong>'+escapeHtml(techName)+'</strong></div>':'')+'<button class="btn btn-gold" '+(locked||techLocked?'disabled':'')+' onclick="buyEconomyBuilding(\''+key+'\')">'+(locked?'بانک ساخته شده':techLocked?'قفل: نیازمند پژوهش':'ساخت')+'</button></div></article>';
       }).join('');
       let body=root, heading='مدیریت کشور';
       if(managementSection==='military'){
@@ -3672,7 +3676,7 @@
         heading='بانک ملی';
       }
       if(managementSection==='mines'){
-        const resourceStrip='<div class="management-resource-strip">'+[['iron','آهن'],['coal','زغال‌سنگ'],['copper','مس'],['bauxite','بوکسیت'],['rubber','لاستیک'],['chromium','کروم'],['tungsten','تنگستن'],['gold','طلا']].map(([k,l])=>'<div><small>'+l+'</small><strong>'+num(materials[k])+'</strong></div>').join('')+'</div><div class="management-note">هر معدن روزانه مقدار مشخصی منبع استخراج می‌کند. کارخانه‌های نظامی هر روز مواد اولیهٔ خود را از همین موجودی برمی‌دارند.</div>';
+        const resourceStrip='<div class="management-resource-strip">'+[['iron','آهن'],['coal','زغال‌سنگ'],['copper','مس'],['bauxite','بوکسیت'],['rubber','لاستیک'],['chromium','کروم'],['tungsten','تنگستن'],['uranium','اورانیوم'],['gold','طلا']].map(([k,l])=>'<div><small>'+l+'</small><strong>'+num(materials[k])+'</strong></div>').join('')+'</div><div class="management-note">هر معدن روزانه مقدار مشخصی منبع استخراج می‌کند. کارخانه‌های نظامی هر روز مواد اولیهٔ خود را از همین موجودی برمی‌دارند.</div>';
         body=economyBack+sectionTitle('استخراج منابع','معادن')+resourceStrip+'<div class="management-building-grid">'+makeCards('mines')+'</div>';heading='معادن';
       }
       if(managementSection==='food'){
@@ -3698,6 +3702,7 @@
       const internalMenu='<div class="management-feature-grid">'+
         menuCard('revolution','انقلاب و تغییر نظام حاکم','تغییر حزب حاکم، ساختار سیاسی، رهبر و پرچم کشور','static/ui/power.svg')+
         menuCard('national_focus','روحیه ملی','درخت تصمیمات ملی، مسیرهای توسعه و دستاوردهای کشور','static/ui/focus.svg')+
+        menuCard('research','پژوهش‌ها و فناوری‌ها','درخت فناوری نظامی، موشکی و هسته‌ای با قفل سال','https://commons.wikimedia.org/wiki/Special:FilePath/Stagg_Field_reactor.jpg?width=900')+
         '</div>';
       if(managementSection==='intelligence'){
         const agency=INTELLIGENCE_AGENCIES[r.c]||['سازمان اطلاعات ملی','','این نهاد مسئول گردآوری و تحلیل اطلاعات مرتبط با امنیت ملی کشور است.'];
@@ -3783,7 +3788,7 @@
       }
       if(managementSection==='internal'){
         body=back+sectionTitle('سیاست داخلی','تصمیمات داخلی')+managementHero('تصمیمات داخلی','سیاست و ساختار حکومت','تصمیم‌های سیاسی، اصلاحات حکومتی و مسیر تغییر ساختار قدرت کشور در این بخش مدیریت می‌شود.','https://commons.wikimedia.org/wiki/Special:FilePath/Reichstag_session_1932.jpg?width=1600','نشست پارلمان در دهه ۱۹۳۰')+
-          '<div class="management-empty"><strong>تصمیمات داخلی کشور</strong><span>در این بخش، تصمیم‌های مهم سیاسی و ساختاری کشور ثبت می‌شوند. در حال حاضر فقط سامانه انقلاب و تغییر نظام حاکم فعال است.</span></div>'+internalMenu;
+          '<div class="management-empty"><strong>تصمیمات داخلی کشور</strong><span>تصمیم‌های مهم سیاسی، ساختاری و علمی کشور در این بخش ثبت می‌شوند: انقلاب و تغییر نظام حاکم، روحیهٔ ملی و پژوهش‌ها و فناوری‌ها.</span></div>'+internalMenu;
         heading='تصمیمات داخلی';
       }
       if(managementSection==='national_focus'){
@@ -3924,7 +3929,7 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
         if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else showWaitingRoom();
@@ -4746,7 +4751,8 @@
     }
     window.addEventListener('DOMContentLoaded', init);
   </script>
-  <script src="/static/bk_military.js?v=20261209prod1"></script>
+  <script src="/static/bk_military.js?v=20261209tech1"></script>
+  <script src="/static/bk_research.js?v=20261209tech1"></script>
   
 </body>
 </html>
