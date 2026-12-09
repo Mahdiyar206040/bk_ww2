@@ -3641,7 +3641,7 @@
       const menuCard=(id,name,desc,img)=>'<button class="management-feature-card" type="button" onclick="setManagementSection(\''+id+'\')">'+image(img,name)+'<span class="management-feature-copy"><strong>'+name+'</strong><small>'+desc+'</small></span><b>‹</b></button>';
       const economyMenu='<div class="management-feature-grid">'+
         menuCard('bank','بانک ملی','تأسیس، پس‌انداز و وام',catalog.bank?.image||'')+
-        menuCard('mines','معادن','طلا، آهن و زغال‌سنگ',catalog.mine_gold?.image||'')+
+        menuCard('mines','معادن','آهن، زغال‌سنگ، مس، بوکسیت، لاستیک، کروم، تنگستن و طلا',catalog.mine_gold?.image||'')+
         menuCard('food','کشاورزی و غذا','مزارع معمولی و صنعتی',catalog.farm_s?.image||'')+
         menuCard('tax','مالیات','دریافت مالیات روزانه','https://commons.wikimedia.org/wiki/Special:FilePath/Tax_Office%3F_LCCN2016862907.jpg?width=1280')+
         menuCard('welfare','رفاهیات','خدمات شهری و رضایت عمومی',catalog.park?.image||'')+
@@ -3655,7 +3655,7 @@
         '</div>';
       const makeCards=(category)=>Object.entries(catalog).filter(([key,b])=>b.category===category && !(category==='mines' && key==='mine_oil')).map(([key,b])=>{
         const owned=Number(buildings[key]||0), locked=Boolean(b.unique&&owned>0);
-        const yieldText=b.income?'<div class="building-fact"><span>درآمد روزانه</span><strong>'+num(b.income)+' دلار</strong></div>':b.food?'<div class="building-fact"><span>تولید غذا در روز</span><strong>'+num(b.food)+' واحد</strong></div>':b.resource?'<div class="building-fact"><span>تولید منبع در روز</span><strong>'+num(b.production)+' '+({gold:'طلا',iron:'آهن',coal:'زغال‌سنگ',oil:'بشکه نفت'}[b.resource]||b.resource)+'</strong></div>':'<div class="building-fact"><span>افزایش رضایت روزانه</span><strong>'+num(b.happy)+' واحد</strong></div>';
+        const yieldText=b.income?'<div class="building-fact"><span>درآمد روزانه</span><strong>'+num(b.income)+' دلار</strong></div>':b.food?'<div class="building-fact"><span>تولید غذا در روز</span><strong>'+num(b.food)+' واحد</strong></div>':b.resource?'<div class="building-fact"><span>تولید منبع در روز</span><strong>'+num(b.production)+' '+({gold:'طلا',iron:'تن آهن',coal:'تن زغال‌سنگ',oil:'بشکه نفت',copper:'تن مس',bauxite:'تن بوکسیت',rubber:'تن لاستیک',chromium:'تن کروم',tungsten:'تن تنگستن'}[b.resource]||b.resource)+'</strong></div>':'<div class="building-fact"><span>افزایش رضایت روزانه</span><strong>'+num(b.happy)+' واحد</strong></div>';
         return '<article class="management-building-card">'+image(b.image||'',b.fa)+'<div class="management-building-content"><strong>'+b.fa+'</strong><div class="building-fact"><span>هزینه ساخت</span><strong>'+num(b.cost)+' دلار</strong></div>'+yieldText+'<div class="building-fact"><span>ساخته‌شده</span><strong>'+num(owned)+'</strong></div><button class="btn btn-gold" '+(locked?'disabled':'')+' onclick="buyEconomyBuilding(\''+key+'\')">'+(locked?'بانک ساخته شده':'ساخت')+'</button></div></article>';
       }).join('');
       let body=root, heading='مدیریت کشور';
@@ -3672,7 +3672,7 @@
         heading='بانک ملی';
       }
       if(managementSection==='mines'){
-        const resourceStrip='<div class="management-resource-strip"><div><small>طلا</small><strong>'+num(materials.gold)+' واحد</strong></div><div><small>آهن</small><strong>'+num(materials.iron)+' واحد</strong></div><div><small>زغال‌سنگ</small><strong>'+num(materials.coal)+' واحد</strong></div></div>';
+        const resourceStrip='<div class="management-resource-strip">'+[['iron','آهن'],['coal','زغال‌سنگ'],['copper','مس'],['bauxite','بوکسیت'],['rubber','لاستیک'],['chromium','کروم'],['tungsten','تنگستن'],['gold','طلا']].map(([k,l])=>'<div><small>'+l+'</small><strong>'+num(materials[k])+'</strong></div>').join('')+'</div><div class="management-note">هر معدن روزانه مقدار مشخصی منبع استخراج می‌کند. کارخانه‌های نظامی هر روز مواد اولیهٔ خود را از همین موجودی برمی‌دارند.</div>';
         body=economyBack+sectionTitle('استخراج منابع','معادن')+resourceStrip+'<div class="management-building-grid">'+makeCards('mines')+'</div>';heading='معادن';
       }
       if(managementSection==='food'){
@@ -4746,7 +4746,7 @@
     }
     window.addEventListener('DOMContentLoaded', init);
   </script>
-  <script src="/static/bk_military.js?v=20261209shop3"></script>
+  <script src="/static/bk_military.js?v=20261209prod1"></script>
   
 </body>
 </html>

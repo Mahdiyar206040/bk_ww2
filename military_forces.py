@@ -1,8 +1,9 @@
 """Historical (1934-1938) equipment per country for the military store.
 
-Each item is purchasable: the price is validated on the server and the item is
-added to the player's military_inventory. Prices are balanced by class and can
-be changed freely here.
+Equipment is produced, not bought: a player builds a factory for one item, and
+every factory turns out one unit per day while the country's mines supply the
+resources in its recipe. Each item also carries an offensive power value.
+"price" is the item's value class; the factory cost and recipe derive from it.
 """
 
 FORCES = {
@@ -3791,6 +3792,84 @@ FORCES = {
 }
 
 
+# Offensive power per produced unit, by category and role (first matching keyword wins).
+ATTACK_RULES = {
+    "sea": [
+        ("battlecruiser", 380), ("ناو هواپیمابر", 320), ("پیش‌دردنات", 220), ("ناو جنگی", 420),
+        ("رزمناو سنگین", 200), ("رزمناو زرهی", 150), ("رزمناو سبک", 130), ("رزمناو", 150),
+        ("ناو دفاع ساحلی", 140), ("ناوشکن", 70), ("زیردریایی", 80), ("ناو اژدرافکن", 40),
+        ("ناوچهٔ توپدار", 30), ("گارد ساحلی", 20), ("گشتی", 20),
+    ],
+    "air": [
+        ("بمب‌افکن سنگین", 90), ("بمب‌افکن اژدرافکن", 65), ("بمب‌افکن", 55), ("پرنده‌قایقی", 35),
+        ("جنگنده", 40), ("آموزشی", 5), ("شناسایی", 12), ("ترابری", 3),
+    ],
+    "land": [
+        ("تانک سنگین", 75), ("تانک متوسط", 50), ("تانک پیاده‌نظام", 45), ("تانک سریع", 35),
+        ("تانکت", 15), ("تانک سبک", 25), ("تانک", 30), ("خودروی زرهی", 18),
+        ("توپخانه", 60), ("هویتزر", 60), ("مسلسل سنگین", 30), ("مسلسل", 22),
+        ("تفنگ", 35), ("تپانچه", 10),
+    ],
+}
+
+
+def attack_power(item):
+    if "attack" in item:
+        return int(item["attack"])
+    text = " ".join(str(item.get(k) or "") for k in ("role", "name"))
+    for key, value in ATTACK_RULES.get(item.get("category"), []):
+        if key in text:
+            return value
+    return max(0, round(int(item.get("price") or 0) / 150))
+
+
+def _is_vehicle(text):
+    return any(k in text for k in ("تانک", "خودرو", "کامیون"))
+
+
+def production_recipe(item):
+    """Resources consumed to produce one unit (oil/food come from the player's stock)."""
+    if isinstance(item.get("recipe"), dict):
+        return dict(item["recipe"])
+    price = int(item.get("price") or 0)
+    cat = item.get("category")
+    text = " ".join(str(item.get(k) or "") for k in ("role", "name"))
+    if item.get("people"):
+        return {"food": 300, "iron": 20}
+    if cat == "air":
+        r = {"bauxite": price * 0.02, "copper": price * 0.006, "rubber": price * 0.003, "oil": price * 0.01}
+    elif cat == "sea":
+        r = {"iron": price * 0.05, "coal": price * 0.02, "copper": price * 0.004,
+             "chromium": price * 0.002, "tungsten": price * 0.001, "oil": price * 0.008}
+    elif _is_vehicle(text):
+        r = {"iron": price * 0.06, "coal": price * 0.025, "rubber": price * 0.006,
+             "chromium": price * 0.003, "oil": price * 0.01}
+    elif "توپخانه" in text or "هویتزر" in text:
+        r = {"iron": 180, "coal": 90, "copper": 30}
+    elif any(k in text for k in ("تفنگ", "تپانچه", "مسلسل")):
+        r = {"iron": 60, "coal": 30, "copper": 10}
+    else:
+        r = {"iron": price * 0.05, "coal": price * 0.02}
+    return {k: max(1, int(round(v))) for k, v in r.items() if v > 0}
+
+
+def factory_cost(item):
+    return max(15000, int(item.get("price") or 0) * 4)
+
+
+FACTORY_DAILY_OUTPUT = 1
+
+
+def production_fields(item):
+    """Fields the client needs to show production for an item."""
+    return {
+        "attack": attack_power(item),
+        "recipe": production_recipe(item),
+        "factory_cost": factory_cost(item),
+        "factory_output": FACTORY_DAILY_OUTPUT,
+    }
+
+
 def country_catalog(code):
     """Return {item_id: item} for a country code (empty dict if unknown)."""
     items = FORCES.get(str(code or "").strip().upper(), [])
@@ -3800,5 +3879,6 @@ def country_catalog(code):
         entry["manufacturer"] = ""
         entry["country"] = str(code).strip().upper()
         entry["force"] = True
+        entry.update(production_fields(entry))
         catalog[item["id"]] = entry
     return catalog

@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 
 # COUNTRY_CODES was removed from game_data.py and is not used by this bot.
 # Import only symbols that the current game_data module actually exports.
-from game_data import COUNTRIES, DEFAULT_MUSIC_URL, ECONOMY_BUILDINGS, FACTIONS, IDEOLOGIES
+from game_data import COUNTRIES, DEFAULT_MUSIC_URL, ECONOMY_BUILDINGS, FACTIONS, IDEOLOGIES, MATERIAL_KEYS, RESOURCE_TYPES
 
 
 load_dotenv()
@@ -675,36 +675,88 @@ MILITARY_CATALOG = {
     "rescue_flotilla": {"name": "واحد امداد و نجات دریایی", "category": "sea", "price": 11000, "manufacturer": "بریتانیا", "year": "دههٔ ۱۹۳۰", "unit_label": "هر واحد", "image": "static/military/rescue-ship.svg"},
 }
 
-from military_forces import country_catalog
+from military_forces import country_catalog, production_fields
 
 
 def military_catalog_for(player):
-    catalog = dict(MILITARY_CATALOG)
+    catalog = {key: {**item, **production_fields(item)} for key, item in MILITARY_CATALOG.items()}
     code = str((player or {}).get("c") or "").strip().upper()
     if code:
         catalog.update(country_catalog(code))
     return catalog
 
 
-def military_purchase(player, body):
+MILITARY_FACTORY_BUILD_LIMIT = 10
+
+
+def resource_stock(player, key):
+    if key in ("oil", "food"):
+        return safe_int(player.get(key))
+    return safe_int((player.get("materials") or {}).get(key))
+
+
+def change_resource(player, key, delta):
+    if key in ("oil", "food"):
+        player[key] = max(0, safe_int(player.get(key)) + delta)
+    else:
+        materials = player.setdefault("materials", {})
+        materials[key] = max(0, safe_int(materials.get(key)) + delta)
+
+
+def military_factory_build(player, body):
+    """Production policy: equipment is no longer bought; a factory is built per item."""
     item_id = str(body.get("item_id") or "").strip()
     amount = safe_int(body.get("amount", 1))
     item = military_catalog_for(player).get(item_id)
-    if not item or not 1 <= amount <= 50:
-        return "مورد یا تعداد انتخاب‌شده معتبر نیست."
-    total_cost = safe_int(item.get("price")) * amount
-    if safe_int(player.get("money")) < total_cost:
-        return "موجودی خزانه برای این خرید کافی نیست."
-    player["money"] = safe_int(player.get("money")) - total_cost
-    inventory = player.setdefault("military_inventory", {})
+    if not item or not 1 <= amount <= MILITARY_FACTORY_BUILD_LIMIT:
+        return "محصول یا تعداد کارخانهٔ انتخاب‌شده معتبر نیست."
+    cost = safe_int(item.get("factory_cost")) * amount
+    if safe_int(player.get("money")) < cost:
+        return "موجودی خزانه برای ساخت این کارخانه کافی نیست."
+    player["money"] = safe_int(player.get("money")) - cost
+    factories = player.get("military_factories")
+    if not isinstance(factories, dict):
+        factories = {}
+    factories[item_id] = safe_int(factories.get(item_id)) + amount
+    player["military_factories"] = factories
+    return None
+
+
+def run_military_factories(player):
+    """One day of production: every factory makes its daily output if mines supplied the recipe."""
+    factories = player.get("military_factories")
+    if not isinstance(factories, dict) or not factories:
+        player["military_last_production"] = {}
+        return
+    catalog = military_catalog_for(player)
+    inventory = player.get("military_inventory")
     if not isinstance(inventory, dict):
         inventory = {}
-        player["military_inventory"] = inventory
-    inventory[item_id] = safe_int(inventory.get(item_id)) + amount
-    people = safe_int(item.get("people"))
-    if people:
-        player["infantry"] = safe_int(player.get("infantry")) + people * amount
-    return None
+    produced_today = {}
+    for item_id, count in factories.items():
+        item = catalog.get(item_id)
+        count = safe_int(count)
+        if not item or count <= 0:
+            continue
+        wanted = count * max(1, safe_int(item.get("factory_output"), 1))
+        recipe = item.get("recipe") or {}
+        possible = wanted
+        for res, need in recipe.items():
+            need = safe_int(need)
+            if need > 0:
+                possible = min(possible, resource_stock(player, res) // need)
+        if possible <= 0:
+            produced_today[item_id] = 0
+            continue
+        for res, need in recipe.items():
+            change_resource(player, res, -safe_int(need) * possible)
+        inventory[item_id] = safe_int(inventory.get(item_id)) + possible
+        people = safe_int(item.get("people"))
+        if people:
+            player["infantry"] = safe_int(player.get("infantry")) + people * possible
+        produced_today[item_id] = possible
+    player["military_inventory"] = inventory
+    player["military_last_production"] = produced_today
 
 
 def ensure_economy(player):
@@ -729,7 +781,9 @@ def ensure_economy(player):
         "statement_history": [],
         "statement_strikes": 0,
         "statement_suspended_until": 0,
-        "materials": {"gold": 0, "iron": 0, "coal": 0},
+        "materials": {key: 0 for key in MATERIAL_KEYS},
+        "military_factories": {},
+        "military_inventory": {},
         "famine_days": 0,
         "unrest_days": 0,
         "elimination_reason": "",
@@ -745,9 +799,13 @@ def ensure_economy(player):
         player["statement_history"] = []
         changed = True
     if not isinstance(player.get("materials"), dict):
-        player["materials"] = {"gold": 0, "iron": 0, "coal": 0}
+        player["materials"] = {key: 0 for key in MATERIAL_KEYS}
         changed = True
-    for material in ("gold", "iron", "coal"):
+    for key in ("military_factories", "military_inventory"):
+        if not isinstance(player.get(key), dict):
+            player[key] = {}
+            changed = True
+    for material in MATERIAL_KEYS:
         if material not in player["materials"]:
             player["materials"][material] = 0
             changed = True
@@ -773,7 +831,7 @@ def apply_daily_economy(player):
         cash_income = safe_int(player.get("income_base"))
         food_output = 0
         welfare = 0.0
-        materials = player.setdefault("materials", {"gold": 0, "iron": 0, "coal": 0})
+        materials = player.setdefault("materials", {key: 0 for key in MATERIAL_KEYS})
         for key, count in buildings.items():
             data = ECONOMY_BUILDINGS.get(key)
             amount = max(0, safe_int(count))
@@ -788,6 +846,8 @@ def apply_daily_economy(player):
             elif resource:
                 materials[resource] = safe_int(materials.get(resource)) + safe_int(data.get("production")) * amount
         player["money"] = safe_int(player.get("money")) + cash_income
+        # Mines have delivered today's resources; military factories now consume them.
+        run_military_factories(player)
         if safe_int(buildings.get("bank")) > 0:
             player["vault"] = safe_int(player.get("vault")) + int(safe_int(player.get("vault")) * 0.001)
         daily_food_need = 150 + max(0, safe_int(player.get("infantry"))) // 3000
@@ -1976,6 +2036,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "factions": faction_state_for(uid, player, players),
         "economy_buildings": ECONOMY_BUILDINGS,
         "military_catalog": military_catalog_for(player),
+        "resource_types": RESOURCE_TYPES,
         "bg_music": BACKGROUND_MUSIC_URL,
         "membership": membership_info or {"ok": True, "missing": [], "channels": REQUIRED_CHANNELS},
         "required_channels": REQUIRED_CHANNELS,
@@ -2142,15 +2203,18 @@ async def api_handler(request):
                     pset(uid, player)
 
         elif action == "military_purchase":
+            error = "سیاست خرید تجهیزات لغو شده است؛ برای هر محصول نظامی کارخانه بسازید تا روزانه تولید شود."
+
+        elif action == "military_factory_build":
             if not player or not player.get("c"):
                 error = "ابتدا باید یک کشور انتخاب کنید."
             elif player.get("alive", True) is False:
                 error = "کشور شما از بازی خارج شده است."
             elif season != "live":
-                error = "خرید تجهیزات پس از آغاز رسمی سیزن فعال می‌شود."
+                error = "ساخت کارخانهٔ نظامی پس از آغاز رسمی سیزن فعال می‌شود."
             else:
                 changed = apply_daily_economy(player)
-                error = military_purchase(player, body)
+                error = military_factory_build(player, body)
                 if error is None or changed:
                     pset(uid, player)
 

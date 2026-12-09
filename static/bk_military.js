@@ -386,103 +386,212 @@
       ".mil-meta b{color:#e2e8f0;font-weight:700;direction:ltr;text-align:right;overflow-wrap:anywhere}" +
       ".mil-unit{font-size:10px;color:var(--text-muted)}" +
       ".mil-card .military-buy-row input{width:52px}" +
+      ".mil-attack{font-size:11px;color:#fca5a5;margin-top:6px}.mil-attack b{color:#fecaca;font-size:13px}.mil-attack small{color:var(--text-muted);font-size:9px}" +
+      ".mil-sub{font-size:10px;color:var(--text-muted);line-height:1.7}.mil-warn{color:#fbbf24;font-style:normal}" +
+      ".mil-recipe{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px}.mil-recipe span{font-size:9px;padding:2px 6px;border-radius:6px;background:rgba(148,163,184,.12);color:#dbe4ef}.mil-recipe span.short{background:rgba(239,68,68,.14);color:#fca5a5}" +
+      ".mil-assets-link{width:100%;margin:0 0 4px;font-size:11px}" +
+      ".mil-panel{margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:#0a1423}.mil-panel h4{margin:0 0 8px;font-size:13px;color:#f5d58d}.mil-panel h4 small{color:var(--text-muted);font-size:10px;font-weight:400;margin-right:6px}" +
+      ".mil-table-wrap{overflow-x:auto}.mil-table{width:100%;border-collapse:collapse;font-size:11px}.mil-table th{color:var(--text-muted);font-weight:400;font-size:10px;text-align:right;padding:5px 4px;border-bottom:1px solid var(--border)}.mil-table td{padding:6px 4px;border-bottom:1px solid rgba(148,163,184,.08);color:#e2e8f0;white-space:nowrap}.mil-table td small{color:var(--text-muted)}.mil-table td.neg{color:#fca5a5}.mil-table td.pos{color:#86efac}.mil-note{margin:6px 0 0;font-size:10px;color:var(--text-muted);line-height:1.8}" +
       ".mil-year{align-self:flex-start;font-size:10px;color:#fbbf24;border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.08);border-radius:7px;padding:2px 7px}";
     document.head.appendChild(st);
   }
 
-  /* ---- نمایش ---- */
+  /* ---- نمایش: سیاست تولید ---- */
   var CAT_OF = { ground: "land", air: "air", navy: "sea" };
+  var ASSETS_IMG = "https://commons.wikimedia.org/wiki/Special:FilePath/M3_tank_production_LOC_fsa.8e10700.jpg?width=1280";
+  var RES_FALLBACK = {
+    iron: { fa: "آهن", unit: "تن" }, coal: { fa: "زغال‌سنگ", unit: "تن" }, copper: { fa: "مس", unit: "تن" },
+    bauxite: { fa: "بوکسیت", unit: "تن" }, rubber: { fa: "لاستیک", unit: "تن" }, chromium: { fa: "کروم", unit: "تن" },
+    tungsten: { fa: "تنگستن", unit: "تن" }, gold: { fa: "طلا", unit: "واحد" }, oil: { fa: "نفت", unit: "بشکه" }, food: { fa: "غذا", unit: "واحد" }
+  };
+  function resTypes() { return (typeof S !== "undefined" && S && S.resource_types) || RES_FALLBACK; }
+  function resLabel(k) { var t = resTypes()[k] || RES_FALLBACK[k]; return t ? t.fa : k; }
+  function resUnit(k) { var t = resTypes()[k] || RES_FALLBACK[k]; return t ? t.unit : ""; }
+  function stock(r, k) { return (k === "oil" || k === "food") ? (Number(r[k]) || 0) : (Number((r.materials || {})[k]) || 0); }
   function serverCatalog() {
     return (typeof S !== "undefined" && S && S.military_catalog) || {};
   }
-  /* قیمت و شناسهٔ خرید هر مورد از فهرست سرور (military_forces.py) پیدا می‌شود؛
-     نام، نقش، سال و تصویر فقط از DATA همین فایل می‌آید. */
-  /* قیمت پایهٔ هر نقش (همان قیمت‌های سرور در military_forces.py)؛ فقط وقتی سرور فهرست را نفرستد استفاده می‌شود. */
-  var PRICE = {"land|تفنگ استاندارد پیاده‌نظام": [500, "هر محموله: ۱٬۰۰۰ قبضه"], "land|مسلسل سبک آب‌خنک": [900, "هر محموله: ۱۰۰ قبضه"], "land|مسلسل سبک رایش‌سور": [900, "هر محموله: ۱۰۰ قبضه"], "land|توپخانهٔ صحرایی": [4000, "هر آتشبار: ۶ قبضه"], "land|تانک سبک آزمایشی رایش‌سور": [4500, "هر دستگاه"], "land|تانک سبک آموزشی؛ تحویل از ۱۹۳۴": [4500, "هر دستگاه"], "air|جنگندهٔ دوباله": [11000, "هر فروند"], "air|شناسایی و بمب‌افکن سبک": [14000, "هر فروند"], "air|بمب‌افکن": [14000, "هر فروند"], "air|ترابری و بمب‌افکن": [14000, "هر فروند"], "sea|رزمناو سنگین «جیبی»": [45000, "هر فروند"], "sea|رزمناو سنگین «جیبی»؛ تحویل نوامبر ۱۹۳۴": [45000, "هر فروند"], "sea|رزمناو سبک": [35000, "هر فروند"], "sea|ناو جنگی قدیمی (پیش‌دردنات)": [80000, "هر فروند"], "land|مسلسل متوسط": [900, "هر محموله: ۱۰۰ قبضه"], "land|تانک سبک": [4500, "هر دستگاه"], "land|تانکت شناسایی": [4500, "هر دستگاه"], "air|جنگنده": [11000, "هر فروند"], "air|بمب‌افکن و پرنده‌قایقی": [13000, "هر فروند"], "air|شناسایی": [8000, "هر فروند"], "sea|ناو جنگی": [80000, "هر فروند"], "sea|رزمناو سنگین": [45000, "هر فروند"], "sea|ناوشکن": [20000, "هر فروند"], "land|مسلسل سنگین": [900, "هر محموله: ۱۰۰ قبضه"], "land|تانک متوسط": [7000, "هر دستگاه"], "land|خودروی زرهی": [3500, "هر دستگاه"], "air|جنگندهٔ ارتش": [11000, "هر فروند"], "air|جنگندهٔ ناو هواپیمابر": [11000, "هر فروند"], "air|بمب‌افکن اژدرافکن ناو هواپیمابر": [14000, "هر فروند"], "sea|ناو هواپیمابر": [90000, "هر فروند"], "land|مسلسل متوسط آب‌خنک": [900, "هر محموله: ۱۰۰ قبضه"], "land|مسلسل سبک": [900, "هر محموله: ۱۰۰ قبضه"], "land|تانکت": [4500, "هر دستگاه"], "air|بمب‌افکن سبک": [14000, "هر فروند"], "air|بمب‌افکن سنگین": [20000, "هر فروند"], "air|پرنده‌قایقی گشتی": [13000, "هر فروند"], "sea|رزم‌ناو (battlecruiser)": [70000, "هر فروند"], "land|تفنگ خودکار": [500, "هر محموله: ۱٬۰۰۰ قبضه"], "land|تانک سنگین": [9000, "هر دستگاه"], "air|جنگندهٔ نیروی دریایی": [11000, "هر فروند"], "land|تفنگ پیاده‌نظام": [500, "هر محموله: ۱٬۰۰۰ قبضه"], "land|تانک پیاده‌نظام": [6000, "هر دستگاه"], "land|تانک سنگین؛ نمونه‌های اولیه، تولید از ۱۹۳۵": [9000, "هر دستگاه"], "air|شناسایی و بمب‌افکن": [14000, "هر فروند"], "sea|ناو جنگی؛ خوابانده‌شده در ۱۹۳۲، پیش از تکمیل": [80000, "هر فروند"], "land|تانک سریع": [6000, "هر دستگاه"], "land|تانک متوسط چندبرجکی": [7000, "هر دستگاه"], "land|تانک سنگین پنج‌برجکی": [9000, "هر دستگاه"], "air|جنگندهٔ تک‌باله؛ ورود به خدمت ۱۹۳۴": [11000, "هر فروند"], "air|بمب‌افکن سنگین چهارموتوره": [20000, "هر فروند"], "sea|ناو جنگی (ناوگان بالتیک)": [80000, "هر فروند"], "sea|ناو جنگی (ناوگان دریای سیاه)": [80000, "هر فروند"], "sea|زیردریایی": [22000, "هر فروند"], "land|تانک سبک وارداتی": [4500, "هر دستگاه"], "air|جنگندهٔ بال مرغ‌دریایی": [11000, "هر فروند"], "sea|ناوچهٔ توپدار": [9000, "هر فروند"], "land|تفنگ ساخت کارخانهٔ هانیانگ (بر پایهٔ ماوزر گِوِر ۸۸)": [500, "هر محموله: ۱٬۰۰۰ قبضه"], "land|تپانچهٔ پرکاربرد افسران و گارد": [400, "هر محموله: ۱٬۰۰۰ قبضه"], "land|تانکت وارداتی": [4500, "هر دستگاه"], "air|جنگندهٔ وارداتی": [11000, "هر فروند"], "sea|رزم‌ناو (battlecruiser) و گوهر ناوگان": [70000, "هر فروند"], "sea|ناو اژدرافکن": [8000, "هر فروند"], "land|مسلسل دستی": [900, "هر محموله: ۱۰۰ قبضه"], "sea|ناو دفاع ساحلی": [30000, "هر فروند"], "air|بمب‌افکن اژدرافکن": [14000, "هر فروند"], "sea|رزمناو زرهی": [35000, "هر فروند"], "sea|کشتی گارد ساحلی": [9000, "هر فروند"], "air|آموزشی و شناسایی": [8000, "هر فروند"], "land|تپانچه": [400, "هر محموله: ۱٬۰۰۰ قبضه"], "air|آموزشی": [6000, "هر فروند"], "sea|کشتی گشتی": [9000, "هر فروند"]};
   function itemId(code, en) {
     return code.toLowerCase() + "_" + String(en).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   }
-  function shopFor(code, cat, item) {
-    var id = itemId(code, item[1]), sc = serverCatalog()[id];
-    if (sc) return { id: id, price: sc.price, unit: sc.unit_label };
-    var p = PRICE[cat + "|" + item[2]];
-    return { id: id, price: p ? p[0] : 0, unit: p ? p[1] : "هر واحد" };
+  function faDigits(s) { return String(s).replace(/[0-9]/g, function (c) { return "۰۱۲۳۴۵۶۷۸۹"[c]; }); }
+
+  function recipeHtml(recipe, r) {
+    var keys = Object.keys(recipe || {});
+    if (!keys.length) return "";
+    return '<div class="mil-recipe">' + keys.map(function (k) {
+      var short = stock(r, k) < Number(recipe[k]);
+      return '<span class="' + (short ? "short" : "") + '">' + esc(resLabel(k)) + " " + fa(recipe[k]) + "</span>";
+    }).join("") + "</div>";
   }
-  function card(item, icon, shop, owned) {
-    var buy = "";
-    if (shop) {
-      var sid = esc(shop.id);
-      buy = '<span class="mil-unit">' + esc(shop.unit || "هر واحد") + '</span>' +
-        '<div class="military-item-price"><b>' + fa(shop.price) + ' دلار</b><span class="military-item-owned">موجودی: ' + fa(owned) + '</span></div>' +
-        '<div class="military-buy-row" style="margin-top:0"><input id="military-qty-' + sid + '" type="number" min="1" max="50" value="1" inputmode="numeric" aria-label="تعداد خرید">' +
-        '<button class="btn btn-gold" onclick="purchaseMilitaryItem(\'' + sid + '\')">خرید</button></div>';
+
+  function card(item, icon, id, sc, r) {
+    var factories = Number((r.military_factories || {})[id]) || 0;
+    var owned = Number((r.military_inventory || {})[id]) || 0;
+    var last = (r.military_last_production || {})[id];
+    var prod = "";
+    if (sc) {
+      var sid = esc(id);
+      var daily = factories * (Number(sc.factory_output) || 1);
+      prod = '<div class="mil-attack">⚔️ قدرت تهاجمی: <b>' + fa(sc.attack) + '</b> <small>(هر ' + esc((sc.unit_label || "واحد").replace(/^هر\s*/, "")) + ')</small></div>' +
+        '<div class="mil-sub">مواد لازم برای هر واحد:</div>' + recipeHtml(sc.recipe, r) +
+        '<div class="military-item-price"><span>کارخانه: <b>' + fa(factories) + '</b></span><span class="military-item-owned">موجودی: ' + fa(owned) + '</span></div>' +
+        '<div class="mil-sub">تولید روزانه: ' + fa(daily) + ' واحد' + (factories && last === 0 ? ' · <em class="mil-warn">دیروز به‌دلیل کمبود منابع تولیدی نداشت</em>' : "") + '</div>' +
+        '<div class="mil-sub">هزینهٔ ساخت هر کارخانه: ' + fa(sc.factory_cost) + ' دلار</div>' +
+        '<div class="military-buy-row" style="margin-top:0"><input id="military-factory-qty-' + sid + '" type="number" min="1" max="10" value="1" inputmode="numeric" aria-label="تعداد کارخانه">' +
+        '<button class="btn btn-gold" onclick="buildMilitaryFactory(\'' + sid + '\')">ساخت کارخانه</button></div>';
+    } else {
+      prod = '<div class="mil-sub mil-warn">اطلاعات تولید این مورد از سرور دریافت نشد.</div>';
     }
     return '<article class="management-building-card mil-card">' +
       '<div class="management-photo mil-photo" data-ph="' + icon + '"><img data-wiki="' + esc(item[4]) + '" alt="' + esc(item[0]) + '" loading="lazy"></div>' +
       '<div class="management-building-content"><strong>' + esc(item[0]) + '</strong>' +
       '<div class="mil-meta"><span>' + esc(item[2]) + '</span><b>' + esc(item[1]) + '</b></div>' +
-      '<span class="mil-year">' + esc(String(item[3]).replace(/[0-9]/g, function (c) { return "۰۱۲۳۴۵۶۷۸۹"[c]; })) + '</span>' + buy + '</div></article>';
+      '<span class="mil-year">' + esc(faDigits(item[3])) + '</span>' + prod + '</div></article>';
   }
+
+  function totals(r) {
+    var cat = serverCatalog(), inv = r.military_inventory || {}, fac = r.military_factories || {};
+    var attack = 0, units = 0, factories = 0;
+    Object.keys(inv).forEach(function (k) { var n = Number(inv[k]) || 0; units += n; attack += n * (Number((cat[k] || {}).attack) || 0); });
+    Object.keys(fac).forEach(function (k) { factories += Number(fac[k]) || 0; });
+    return { attack: attack, units: units, factories: factories };
+  }
+
+  function heroHtml(img, eyebrow, title, text) {
+    return '<div class="intelligence-cover management-section-hero"><img src="' + img + '" alt="' + esc(title) + '" loading="eager" decoding="async" onerror="if(!this.dataset.fallback){this.dataset.fallback=\'1\';this.src=\'static/military/infantry.svg\'}else{this.onerror=null;this.parentElement.classList.add(\'image-missing\');this.remove()}">' +
+      '<div class="intelligence-cover-copy"><small>' + eyebrow + '</small><strong>' + title + '</strong><span>' + text + '</span></div></div>';
+  }
+  var BACK = '<button type="button" class="management-back" onclick="setManagementSection(\'overview\')">بازگشت به مدیریت کشور</button>';
 
   function viewHtml() {
     var r = S.p, code = String(r.c || "").toUpperCase();
     var d = DATA[code];
     var cname = (typeof COUNTRIES !== "undefined" && COUNTRIES[code] && COUNTRIES[code].name_fa) || code;
-    var back = '<button type="button" class="management-back" onclick="setManagementSection(\'overview\')">بازگشت به مدیریت کشور</button>';
-    var head = '<div class="management-section-title"><div><small>توان رزمی · ۱۹۳۴</small><h3>نیروی نظامی · ' + esc(cname) + '</h3></div></div>';
-    var hero = '<div class="intelligence-cover management-section-hero"><img src="' + COVER_IMG + '" alt="تصویر نیروی نظامی" loading="eager" decoding="async" onerror="if(!this.dataset.fallback){this.dataset.fallback=\'1\';this.src=\'static/military/infantry.svg\'}else{this.onerror=null;this.parentElement.classList.add(\'image-missing\');this.remove()}">' +
-      '<div class="intelligence-cover-copy"><small>ارتش کشور</small><strong>نیروی نظامی</strong><span>در این بخش ترکیب نیروی زمینی، هوایی و دریایی کشور در سال ۱۹۳۴ را می‌بینید: نام دقیق تاریخی هر یگان و تجهیزات، نقش آن در ارتش و سال ورودش به خدمت. می‌توانید هر مورد را بخرید؛ هزینه از خزانهٔ کشور کسر می‌شود.</span></div></div>';
-    var inv = r.military_inventory || {};
-    var total = Object.keys(inv).reduce(function (a, k) { return a + (Number(inv[k]) || 0); }, 0);
-    var strip = '<div class="management-resource-strip"><div><small>خزانه</small><strong>' + fa(r.money) + ' دلار</strong></div><div><small>اقلام خریداری‌شده</small><strong>' + fa(total) + '</strong></div></div>';
-    if (!d) return back + head + hero + strip;
+    var head = '<div class="management-section-title"><div><small>صنایع نظامی · ۱۹۳۴</small><h3>نیروی نظامی · ' + esc(cname) + '</h3></div></div>';
+    var hero = heroHtml(COVER_IMG, "صنایع نظامی کشور", "نیروی نظامی",
+      "تجهیزات ارتش دیگر خریده نمی‌شوند، تولید می‌شوند. برای هر محصول یک کارخانهٔ جداگانه بسازید؛ هر کارخانه روزانه یک واحد تولید می‌کند و مواد اولیهٔ آن را از منابعی برمی‌دارد که معادن کشور هر روز استخراج می‌کنند. قدرت تهاجمی هر محصول روی کارت آن نوشته شده است.");
+    var t = totals(r);
+    var strip = '<div class="management-resource-strip"><div><small>خزانه</small><strong>' + fa(r.money) + ' دلار</strong></div><div><small>کارخانه‌های نظامی</small><strong>' + fa(t.factories) + '</strong></div><div><small>قدرت تهاجمی کل</small><strong>' + fa(t.attack) + '</strong></div></div>' +
+      '<button type="button" class="btn mil-assets-link" onclick="setManagementSection(\'assets\')">مشاهدهٔ دارایی‌ها و موجودی منابع ‹</button>';
+    if (!d) return BACK + head + hero + strip;
     var avail = BRANCHES.filter(function (x) { return (d[x.id] || []).length; });
     if (avail.length && !avail.some(function (x) { return x.id === tab; })) tab = avail[0].id;
     var tabs = '<div class="mil-tabs">' + avail.map(function (b) {
       return '<button type="button" class="' + (b.id === tab ? "active" : "") + '" onclick="setMilitaryTab(\'' + b.id + '\')">' + b.icon + " " + b.fa + "</button>";
     }).join("") + "</div>";
     var b = BRANCHES.filter(function (x) { return x.id === tab; })[0] || BRANCHES[0];
-    var items = d[b.id] || [];
+    var items = d[b.id] || [], cat = serverCatalog();
     var list = '<div class="management-building-grid">' + items.map(function (it) {
-      var sh = shopFor(code, CAT_OF[b.id], it);
-      return card(it, b.icon, sh, Number(inv[sh.id]) || 0);
+      var id = itemId(code, it[1]);
+      return card(it, b.icon, id, cat[id], r);
     }).join("") + "</div>";
-    return back + head + hero + strip + tabs + list;
+    return BACK + head + hero + strip + tabs + list;
   }
 
-  function overviewCard() {
-    return '<button class="management-root-card" type="button" onclick="setManagementSection(\'military\')">' +
-      '<div class="management-photo"><img src="' + COVER_IMG + '" alt="نیروی نظامی" loading="lazy" onerror="this.onerror=null;this.src=\'static/military/infantry.svg\'"></div>' +
-      "<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · خرید و موجودی ارتش</em></span><b>‹</b></button>";
+  /* ---- پنل جداگانهٔ دارایی‌ها ---- */
+  function assetsHtml() {
+    var r = S.p, cat = serverCatalog(), eco = (typeof S !== "undefined" && S.economy_buildings) || {};
+    var buildings = r.buildings || {}, inv = r.military_inventory || {}, fac = r.military_factories || {};
+    var head = '<div class="management-section-title"><div><small>خزانه، منابع و ارتش</small><h3>دارایی‌های کشور</h3></div></div>';
+    var hero = heroHtml(ASSETS_IMG, "انبار ملی", "دارایی‌ها",
+      "موجودی همهٔ دارایی‌های کشور در یک نگاه: پول، منابعی که معادن هر روز استخراج می‌کنند، مصرف روزانهٔ کارخانه‌های نظامی، ساختمان‌ها و تجهیزات تولیدشدهٔ ارتش همراه با قدرت تهاجمی آن‌ها.");
+    var t = totals(r);
+    var strip = '<div class="management-resource-strip"><div><small>خزانه</small><strong>' + fa(r.money) + ' دلار</strong></div><div><small>پس‌انداز بانک</small><strong>' + fa(r.vault) + ' دلار</strong></div><div><small>پیاده‌نظام</small><strong>' + fa(r.infantry) + ' نفر</strong></div><div><small>قدرت تهاجمی کل</small><strong>' + fa(t.attack) + '</strong></div></div>';
+
+    // منابع: موجودی، تولید روزانهٔ معادن، نیاز روزانهٔ کارخانه‌ها با ظرفیت کامل
+    var made = {}, need = {};
+    Object.keys(buildings).forEach(function (k) {
+      var b = eco[k], n = Number(buildings[k]) || 0;
+      if (b && b.resource && n > 0) made[b.resource] = (made[b.resource] || 0) + (Number(b.production) || 0) * n;
+      if (b && b.food && n > 0) made.food = (made.food || 0) + (Number(b.food) || 0) * n;
+    });
+    Object.keys(fac).forEach(function (k) {
+      var it = cat[k], n = (Number(fac[k]) || 0) * ((it && Number(it.factory_output)) || 1);
+      if (!it || !n) return;
+      Object.keys(it.recipe || {}).forEach(function (res) { need[res] = (need[res] || 0) + Number(it.recipe[res]) * n; });
+    });
+    var resKeys = ["iron", "coal", "copper", "bauxite", "rubber", "chromium", "tungsten", "gold", "oil", "food"];
+    var resRows = resKeys.map(function (k) {
+      var bal = (made[k] || 0) - (need[k] || 0);
+      return "<tr><td>" + esc(resLabel(k)) + "</td><td>" + fa(stock(r, k)) + " <small>" + esc(resUnit(k)) + "</small></td><td>" + fa(made[k] || 0) + "</td><td>" + fa(need[k] || 0) + '</td><td class="' + (bal < 0 ? "neg" : "pos") + '">' + (bal < 0 ? "−" : "+") + fa(Math.abs(bal)) + "</td></tr>";
+    }).join("");
+    var resTable = '<section class="mil-panel"><h4>منابع</h4><div class="mil-table-wrap"><table class="mil-table"><thead><tr><th>منبع</th><th>موجودی</th><th>تولید روزانه</th><th>نیاز کارخانه‌ها</th><th>تراز</th></tr></thead><tbody>' + resRows + "</tbody></table></div><p class=\"mil-note\">غذا جدا از کارخانه‌ها به مصرف روزانهٔ جمعیت هم می‌رسد.</p></section>";
+
+    // تجهیزات تولیدشده
+    var invRows = Object.keys(inv).filter(function (k) { return Number(inv[k]) > 0; }).map(function (k) {
+      var it = cat[k] || {}, n = Number(inv[k]) || 0, a = Number(it.attack) || 0;
+      return "<tr><td>" + esc(it.name || k) + "</td><td>" + fa(n) + "</td><td>" + fa(a) + "</td><td>" + fa(a * n) + "</td></tr>";
+    }).join("");
+    var invTable = '<section class="mil-panel"><h4>تجهیزات ارتش <small>' + fa(t.units) + ' واحد</small></h4>' + (invRows ?
+      '<div class="mil-table-wrap"><table class="mil-table"><thead><tr><th>محصول</th><th>تعداد</th><th>قدرت هر واحد</th><th>قدرت کل</th></tr></thead><tbody>' + invRows + "</tbody></table></div>" :
+      '<p class="mil-note">هنوز تجهیزاتی تولید نشده است. از بخش نیروی نظامی کارخانه بسازید.</p>') + "</section>";
+
+    // کارخانه‌ها
+    var facRows = Object.keys(fac).filter(function (k) { return Number(fac[k]) > 0; }).map(function (k) {
+      var it = cat[k] || {}, n = Number(fac[k]) || 0, last = (r.military_last_production || {})[k];
+      return "<tr><td>" + esc(it.name || k) + "</td><td>" + fa(n) + "</td><td>" + fa(n * (Number(it.factory_output) || 1)) + "</td><td>" + (last === undefined ? "—" : fa(last)) + "</td></tr>";
+    }).join("");
+    var facTable = '<section class="mil-panel"><h4>کارخانه‌های نظامی <small>' + fa(t.factories) + ' کارخانه</small></h4>' + (facRows ?
+      '<div class="mil-table-wrap"><table class="mil-table"><thead><tr><th>محصول</th><th>کارخانه</th><th>ظرفیت روزانه</th><th>تولید دیروز</th></tr></thead><tbody>' + facRows + "</tbody></table></div>" :
+      '<p class="mil-note">هنوز کارخانهٔ نظامی ساخته نشده است.</p>') + "</section>";
+
+    // ساختمان‌ها
+    var bRows = Object.keys(buildings).filter(function (k) { return Number(buildings[k]) > 0; }).map(function (k) {
+      var b = eco[k] || {};
+      return "<tr><td>" + esc(b.fa || k) + "</td><td>" + fa(buildings[k]) + "</td></tr>";
+    }).join("");
+    var bTable = '<section class="mil-panel"><h4>ساختمان‌ها و معادن</h4>' + (bRows ?
+      '<div class="mil-table-wrap"><table class="mil-table"><thead><tr><th>ساختمان</th><th>تعداد</th></tr></thead><tbody>' + bRows + "</tbody></table></div>" :
+      '<p class="mil-note">هنوز ساختمانی ساخته نشده است.</p>') + "</section>";
+
+    return BACK + head + hero + strip + resTable + invTable + facTable + bTable;
+  }
+
+  function rootCard(section, img, small, title, desc) {
+    return '<button class="management-root-card" type="button" data-bk-' + section + '="1" onclick="setManagementSection(\'' + section + '\')">' +
+      '<div class="management-photo"><img src="' + img + '" alt="' + title + '" loading="lazy" onerror="this.onerror=null;this.src=\'static/military/infantry.svg\'"></div>' +
+      "<span><small>" + small + "</small><strong>" + title + "</strong><em>" + desc + "</em></span><b>‹</b></button>";
   }
 
   function augment() {
     var dossier = document.getElementById("player-command-dossier");
-    if (!dossier || typeof S === "undefined" || !S || !S.p || !S.p.c || S.p.alive === false) return;
+    if (!dossier || typeof S === "undefined" || !S || !S.p || !S.p.c || S.p.alive === false || S.season !== "live") return;
     injectCss();
     var sec = typeof managementSection !== "undefined" ? managementSection : "overview";
+    var title = document.getElementById("season-screen-title");
     if (sec === "military") {
       dossier.innerHTML = '<div class="management-dashboard">' + viewHtml() + "</div>";
-      var title = document.getElementById("season-screen-title");
       if (title) title.textContent = "نیروی نظامی";
       hydrate(dossier);
+    } else if (sec === "assets") {
+      dossier.innerHTML = '<div class="management-dashboard">' + assetsHtml() + "</div>";
+      if (title) title.textContent = "دارایی‌ها";
     } else if (sec === "overview") {
       var grid = dossier.querySelector(".management-root-grid");
-      if (grid) {
-        Array.prototype.forEach.call(grid.querySelectorAll("button.management-root-card"), function (b) {
-          var oc = b.getAttribute("onclick") || "";
-          if (oc.indexOf("'military'") !== -1 && !b.hasAttribute("data-bk-mil")) b.parentNode.removeChild(b);
-        });
+      if (!grid) return;
+      Array.prototype.forEach.call(grid.querySelectorAll("button.management-root-card"), function (b) {
+        var oc = b.getAttribute("onclick") || "";
+        if (oc.indexOf("'military'") !== -1 && !b.hasAttribute("data-bk-military")) b.parentNode.removeChild(b);
+      });
+      if (!grid.querySelector("[data-bk-military]")) {
+        var w1 = document.createElement("div");
+        w1.innerHTML = rootCard("military", COVER_IMG, "صنایع نظامی", "نیروی نظامی", "کارخانه‌های تولید تجهیزات زمینی، هوایی و دریایی");
+        grid.appendChild(w1.firstChild);
       }
-      if (grid && !grid.querySelector("[data-bk-mil]")) {
-        var wrap = document.createElement("div");
-        wrap.innerHTML = overviewCard();
-        var el = wrap.firstChild;
-        el.setAttribute("data-bk-mil", "1");
-        grid.appendChild(el);
+      if (!grid.querySelector("[data-bk-assets]")) {
+        var w2 = document.createElement("div");
+        w2.innerHTML = rootCard("assets", ASSETS_IMG, "انبار ملی", "دارایی‌ها", "موجودی پول، منابع، ساختمان‌ها و تجهیزات ارتش");
+        grid.appendChild(w2.firstChild);
       }
     }
   }
+
+  window.buildMilitaryFactory = function (id) {
+    var input = document.getElementById("military-factory-qty-" + id);
+    var amount = Math.max(1, Math.min(10, parseInt(input && input.value, 10) || 1));
+    if (typeof gameAction === "function") gameAction("military_factory_build", { item_id: id, amount: amount });
+  };
 
   window.setMilitaryTab = function (t) {
     tab = t || "ground";
