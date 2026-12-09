@@ -315,6 +315,7 @@
     { id: "navy", fa: "نیروی دریایی", icon: "⚓" }
   ];
   var tab = "ground";
+  var COVER_IMG = "https://commons.wikimedia.org/wiki/Special:FilePath/Medium_Tank_Mk_II_and_a_Scammell_Pioneer_tank_transporter.jpg?width=1280";
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -402,8 +403,10 @@
     var cname = (typeof COUNTRIES !== "undefined" && COUNTRIES[code] && COUNTRIES[code].name_fa) || code;
     var back = '<button type="button" class="management-back" onclick="setManagementSection(\'overview\')">بازگشت به مدیریت کشور</button>';
     var head = '<div class="management-section-title"><div><small>توان رزمی · ۱۹۳۴</small><h3>نیروی نظامی · ' + esc(cname) + '</h3></div></div>';
+    var hero = '<div class="intelligence-cover management-section-hero"><img src="' + COVER_IMG + '" alt="تصویر نیروی نظامی" loading="eager" decoding="async" onerror="if(!this.dataset.fallback){this.dataset.fallback=\'1\';this.src=\'static/military/infantry.svg\'}else{this.onerror=null;this.parentElement.classList.add(\'image-missing\');this.remove()}">' +
+      '<div class="intelligence-cover-copy"><small>ارتش کشور</small><strong>نیروی نظامی</strong><span>در این بخش ترکیب نیروی زمینی، هوایی و دریایی کشور در سال ۱۹۳۴ را می‌بینید: نام دقیق تاریخی هر یگان و تجهیزات، نقش آن در ارتش و سال ورودش به خدمت.</span></div></div>';
     var strip = '<div class="management-resource-strip"><div><small>پیاده‌نظام</small><strong>' + fa(r.infantry) + ' نفر</strong></div></div>';
-    if (!d) return back + head + strip;
+    if (!d) return back + head + hero + strip;
     var avail = BRANCHES.filter(function (x) { return (d[x.id] || []).length; });
     if (avail.length && !avail.some(function (x) { return x.id === tab; })) tab = avail[0].id;
     var tabs = '<div class="mil-tabs">' + avail.map(function (b) {
@@ -412,59 +415,13 @@
     var b = BRANCHES.filter(function (x) { return x.id === tab; })[0] || BRANCHES[0];
     var items = d[b.id] || [];
     var list = '<div class="management-building-grid">' + items.map(function (it) { return card(it, b.icon); }).join("") + "</div>";
-    return back + head + strip + tabs + list;
-  }
-
-
-  /* ---- فروشگاه با موجودی (وقتی سرور فهرست کشور را بفرستد) ---- */
-  var CATS = [["land", "نیروی زمینی"], ["air", "نیروی هوایی"], ["sea", "نیروی دریایی"]];
-  var CAT_ICON = { land: "🪖", air: "✈️", sea: "⚓" };
-  function serverCatalog() {
-    return (typeof S !== "undefined" && S && S.military_catalog) || {};
-  }
-  function hasCountryItems() {
-    var cat = serverCatalog(), code = String((S.p && S.p.c) || "").toUpperCase();
-    return Object.keys(cat).some(function (k) { return cat[k] && cat[k].force && cat[k].country === code; });
-  }
-  function storeHtml() {
-    var r = S.p, code = String(r.c || "").toUpperCase();
-    var cname = (typeof COUNTRIES !== "undefined" && COUNTRIES[code] && COUNTRIES[code].name_fa) || code;
-    var cur = typeof militaryCategory !== "undefined" ? militaryCategory : "land";
-    var inv = r.military_inventory || {}, catalog = serverCatalog();
-    var total = Object.keys(inv).reduce(function (a, k) { return a + (Number(inv[k]) || 0); }, 0);
-    var items = Object.keys(catalog).filter(function (id) {
-      var it = catalog[id];
-      return it && it.category === cur && (!it.force || it.country === code);
-    });
-    var cards = items.map(function (id) {
-      var it = catalog[id], owned = Number(inv[id]) || 0, sid = esc(id);
-      var art = it.wiki
-        ? '<div class="military-item-art mil-photo" data-ph="' + CAT_ICON[cur] + '"><img data-wiki="' + esc(it.wiki) + '" alt="' + esc(it.name) + '" loading="lazy"></div>'
-        : '<div class="military-item-art"><img src="' + esc(it.image || "static/military/engineering.svg") + '" alt="' + esc(it.name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'static/military/engineering.svg\'"></div>';
-      var meta = '<div class="military-item-meta">' +
-        (it.en ? '<span style="direction:ltr;text-align:right">' + esc(it.en) + "</span>" : "") +
-        (it.role ? "<span>" + esc(it.role) + "</span>" : "") +
-        (it.manufacturer ? "<span>کشور سازنده: " + esc(it.manufacturer) + "</span>" : "") +
-        "<span>سال: " + esc(it.year || "") + "</span><span>" + esc(it.unit_label || "هر واحد") + "</span></div>";
-      return '<article class="military-item-card">' + art + '<div class="military-item-copy"><strong>' + esc(it.name) + "</strong>" + meta +
-        '<div class="military-item-price"><b>' + fa(it.price) + ' دلار</b><span class="military-item-owned">موجودی: ' + fa(owned) + "</span></div>" +
-        '<div class="military-buy-row"><input id="military-qty-' + sid + '" type="number" min="1" max="50" value="1" inputmode="numeric" aria-label="تعداد خرید">' +
-        '<button class="btn btn-gold" onclick="purchaseMilitaryItem(\'' + sid + '\')">خرید</button></div></div></article>';
-    }).join("");
-    var back = '<button type="button" class="management-back" onclick="setManagementSection(\'overview\')">بازگشت به مدیریت کشور</button>';
-    var tabs = '<div class="military-category-tabs">' + CATS.map(function (c) {
-      return '<button class="' + (c[0] === cur ? "active" : "") + '" onclick="selectMilitaryCategory(\'' + c[0] + '\')">' + c[1] + "</button>";
-    }).join("") + "</div>";
-    return back + '<div class="military-store"><section class="military-store-head"><strong>نیروی نظامی · ' + esc(cname) + "</strong>" +
-      "<small>خرید و موجودی یگان‌ها و تجهیزات ارتش کشور شما (۱۹۳۴)</small>" +
-      '<div class="military-summary"><span>خزانه: ' + fa(r.money) + ' دلار</span><span>پیاده‌نظام: ' + fa(r.infantry) + ' نفر</span><span>اقلام خریداری‌شده: ' + fa(total) + "</span></div></section>" +
-      tabs + '<div class="military-items-grid">' + (cards || '<div class="management-note">در این بخش موردی ثبت نشده است.</div>') + "</div></div>";
+    return back + head + hero + strip + tabs + list;
   }
 
   function overviewCard() {
     return '<button class="management-root-card" type="button" onclick="setManagementSection(\'military\')">' +
-      '<div class="management-photo"><img src="static/military/infantry.svg" alt="نیروی نظامی" loading="lazy" onerror="this.style.display=\'none\'"></div>' +
-      "<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · خرید و موجودی ارتش</em></span><b>‹</b></button>";
+      '<div class="management-photo"><img src="' + COVER_IMG + '" alt="نیروی نظامی" loading="lazy" onerror="this.onerror=null;this.src=\'static/military/infantry.svg\'"></div>' +
+      "<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>نیروی زمینی، هوایی و دریایی · مشاهدهٔ یگان‌ها و تجهیزات</em></span><b>‹</b></button>";
   }
 
   function augment() {
@@ -473,7 +430,7 @@
     injectCss();
     var sec = typeof managementSection !== "undefined" ? managementSection : "overview";
     if (sec === "military") {
-      dossier.innerHTML = '<div class="management-dashboard">' + (hasCountryItems() ? storeHtml() : viewHtml()) + "</div>";
+      dossier.innerHTML = '<div class="management-dashboard">' + viewHtml() + "</div>";
       var title = document.getElementById("season-screen-title");
       if (title) title.textContent = "نیروی نظامی";
       hydrate(dossier);
