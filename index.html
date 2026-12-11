@@ -3342,6 +3342,8 @@
 
     async function init() {
       if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+      // Attempt audible autoplay immediately, before asynchronous API requests.
+      setupAudio();
       try {
         // Start the membership check immediately; do not wait for the catalog request.
         const statePromise = fetchState();
@@ -4694,26 +4696,54 @@
       if (!audio) return;
       audio.loop = true; audio.autoplay = true; audio.preload = 'auto'; audio.volume = 0.5;
       musicSources = [...new Set([S.bg_music, FALLBACK_MUSIC_URL].filter(Boolean))];
+
+      // The first call happens immediately on app entry. A later call refreshes the
+      // source once the server-provided music URL has arrived, without duplicating listeners.
+      if (audio.dataset.audioReady === '1') {
+        const preferred = musicSources[0];
+        if (preferred && audio.dataset.currentMusic !== preferred) {
+          musicSourceIndex = 0;
+          audio.dataset.currentMusic = preferred;
+          audio.src = preferred;
+          audio.load();
+          audio.play().then(() => {
+            isAudioPlaying = !audio.paused;
+            updateAudioUI();
+          }).catch(() => { isAudioPlaying = false; updateAudioUI(); });
+        }
+        return;
+      }
+
+      audio.dataset.audioReady = '1';
       musicSourceIndex = 0;
       audio.addEventListener('play', () => { isAudioPlaying = true; updateAudioUI(); });
       audio.addEventListener('pause', () => { isAudioPlaying = false; updateAudioUI(); });
       audio.addEventListener('error', () => {
         if (musicSourceIndex + 1 < musicSources.length) {
-          musicSourceIndex += 1; audio.src = musicSources[musicSourceIndex]; audio.load();
-          showToast('منبع موسیقی عوض شد؛ دوباره روی «موسیقی» بزنید.');
-        } else { isAudioPlaying = false; updateAudioUI(); showToast('موسیقی بارگذاری نشد؛ اتصال اینترنت یا منبع موسیقی را بررسی کنید.'); }
+          musicSourceIndex += 1;
+          const fallback = musicSources[musicSourceIndex];
+          audio.dataset.currentMusic = fallback;
+          audio.src = fallback;
+          audio.load();
+          audio.play().catch(() => { isAudioPlaying = false; updateAudioUI(); });
+        } else {
+          isAudioPlaying = false;
+          updateAudioUI();
+          showToast('موسیقی بارگذاری نشد؛ اتصال اینترنت یا منبع موسیقی را بررسی کنید.');
+        }
       });
       if (musicSources.length) {
-        audio.src = musicSources[0]; audio.load();
-        const startPlayback = audio.play();
-        if (startPlayback && typeof startPlayback.catch === 'function') {
-          startPlayback.then(() => { isAudioPlaying = !audio.paused; updateAudioUI(); })
-            .catch(() => { isAudioPlaying = false; updateAudioUI(); });
-        }
+        audio.dataset.currentMusic = musicSources[0];
+        audio.src = musicSources[0];
+        audio.load();
+        audio.play().then(() => {
+          isAudioPlaying = !audio.paused;
+          updateAudioUI();
+        }).catch(() => { isAudioPlaying = false; updateAudioUI(); });
       }
       updateAudioUI();
-      // Browsers may block audible autoplay. Retry on the first normal screen interaction,
-      // not only when the dedicated music button is pressed.
+
+      // If the WebView blocks autoplay, retry on the first ordinary interaction.
       const resumeAudio = () => {
         if (!audio.paused) return;
         audio.play().then(() => { isAudioPlaying = !audio.paused; updateAudioUI(); }).catch(() => {});
