@@ -21,10 +21,10 @@
       source: 'https://commons.wikimedia.org/wiki/File:Jules_Rimet_rauljude_1930.jpg'
     },
     expo: {
-      image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Paris_expo_1937.jpg?width=1000',
+      image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Paris_World_Expo_1937.jpg?width=1000',
       alt: 'عکس رنگی واقعی از نمایشگاه جهانی پاریس در سال ۱۹۳۷',
-      credit: 'Narodowe Archiwum Cyfrowe · Public Domain',
-      source: 'https://commons.wikimedia.org/wiki/File:Paris_expo_1937.jpg'
+      credit: 'Wilhelm Bofinger · CC0 1.0',
+      source: 'https://commons.wikimedia.org/wiki/File:Paris_World_Expo_1937.jpg'
     }
   };
 
