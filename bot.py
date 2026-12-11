@@ -29,7 +29,7 @@ load_dotenv()
 TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 URL = os.environ.get("WEBAPP_URL", "").strip().rstrip("/")
 # Bump this value when publishing UI changes to avoid Telegram WebView caching the old Mini App.
-WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261211-world-events-1" if URL else ""
+WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261211-local-music-1" if URL else ""
 def parse_admin_ids():
     raw = (
         os.environ.get("ADMINS")
@@ -58,7 +58,7 @@ PORT = int(os.environ.get("PORT", 8080))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_PATH = os.path.join(BASE_DIR, "index.html")
 GEOJSON_PATH = os.path.join(BASE_DIR, "world_geo.json")
-BACKGROUND_MUSIC_URL = os.environ.get("BACKGROUND_MUSIC_URL", DEFAULT_MUSIC_URL).strip()
+BACKGROUND_MUSIC_URL = "/static/music/background.ogg"
 
 # Mandatory channels that players must join
 REQUIRED_CHANNELS = [
