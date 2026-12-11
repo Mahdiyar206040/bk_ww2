@@ -27,9 +27,17 @@ def _load(kget):
     raw = kget("world_events_state", "{}")
     try:
         data = json.loads(raw or "{}")
-        return data if isinstance(data, dict) else {}
+        if not isinstance(data, dict):
+            data = {}
     except (TypeError, ValueError):
-        return {}
+        data = {}
+    # Results and registrations belong to one season only. Personal honours
+    # remain on player profiles as a permanent archive.
+    season_number = str(kget("season_number", "1") or "1")
+    if data.get("_season") != season_number:
+        data = {"_season": season_number}
+        _save(data, kset)
+    return data
 
 
 def _save(state, kset):
