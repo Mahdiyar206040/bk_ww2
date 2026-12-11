@@ -3272,7 +3272,7 @@
       taken: [],
       owners: {},
       membership: { ok: true, missing: [], channels: [] },
-      bg_music: 'https://cdn.imgurl.ir/uploads/f387184_.ogg',
+      bg_music: '/static/music/background.ogg',
       active_countries: [],
       economy_buildings: {},
       military_catalog: {},
@@ -4688,7 +4688,7 @@
     }
 
     // Audio starts from a user gesture (required by mobile browsers); fallback handler is registered before loading.
-    const FALLBACK_MUSIC_URL = 'https://cdn.imgurl.ir/uploads/f387184_.ogg';
+    const FALLBACK_MUSIC_URL = '/static/music/background.ogg';
     let musicSourceIndex = 0;
     let musicSources = [];
     function setupAudio() {
