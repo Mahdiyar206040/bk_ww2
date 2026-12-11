@@ -5,7 +5,7 @@ Includes authentic historical flags, real faction/ideology badges from Wikimedia
 verified 1930 leaders with Wikipedia portraits, and background military march.
 """
 
-DEFAULT_MUSIC_URL = "https://commons.wikimedia.org/wiki/Special:FilePath/Holst-_mars.ogg"
+DEFAULT_MUSIC_URL = "https://cdn.imgurl.ir/uploads/f387184_.ogg"
 FALLBACK_FLAG = "static/flags/default.svg"
 
 FALLBACK_LEADER = "static/leaders/default.svg"
