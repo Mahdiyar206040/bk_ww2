@@ -2159,6 +2159,7 @@ async def api_handler(request):
     async with ACTION_LOCK:
         player = pget(uid)
         world_events_process(year_info(kget)["year"], kget, kset, pget, pset)
+        player = pget(uid) or player
         error = None
 
         if action == "state":
