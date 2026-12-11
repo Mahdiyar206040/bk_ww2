@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <title>کارزار جهانی دوم ۱۹۳۴ | Burnt Kingdoms WW2</title>
+  <link rel="stylesheet" href="/static/bk_world_events.css?v=20261211we1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -3664,7 +3665,8 @@
         const yieldText=b.income?'<div class="building-fact"><span>درآمد روزانه</span><strong>'+num(b.income)+' دلار</strong></div>':b.food?'<div class="building-fact"><span>تولید غذا در روز</span><strong>'+num(b.food)+' واحد</strong></div>':b.resource?'<div class="building-fact"><span>تولید منبع در روز</span><strong>'+num(b.production)+' '+({gold:'طلا',iron:'تن آهن',coal:'تن زغال‌سنگ',oil:'بشکه نفت',copper:'تن مس',bauxite:'تن بوکسیت',rubber:'تن لاستیک',chromium:'تن کروم',tungsten:'تن تنگستن',uranium:'کیلوگرم اورانیوم'}[b.resource]||b.resource)+'</strong></div>':'<div class="building-fact"><span>افزایش رضایت روزانه</span><strong>'+num(b.happy)+' واحد</strong></div>';
         return '<article class="management-building-card">'+image(b.image||'',b.fa)+'<div class="management-building-content"><strong>'+b.fa+'</strong><div class="building-fact"><span>هزینه ساخت</span><strong>'+num(b.cost)+' دلار</strong></div>'+yieldText+'<div class="building-fact"><span>ساخته‌شده</span><strong>'+num(owned)+'</strong></div>'+(techLocked?'<div class="building-fact"><span>🔒 نیازمند پژوهش</span><strong>'+escapeHtml(techName)+'</strong></div>':'')+'<button class="btn btn-gold" '+(locked||techLocked?'disabled':'')+' onclick="buyEconomyBuilding(\''+key+'\')">'+(locked?'بانک ساخته شده':techLocked?'قفل: نیازمند پژوهش':'ساخت')+'</button></div></article>';
       }).join('');
-      let body=root, heading='مدیریت کشور';
+      const worldEventsCard='<button class="management-root-card" type="button" onclick="setManagementSection(\\'world_events\\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/Paris_expo_1937.jpg?width=900','نمایشگاه جهانی ۱۹۳۷')+'<span><small>افتخارات و رقابت‌های بین‌المللی</small><strong>رویدادهای جهانی</strong><em>جایزه نوبل، جام جهانی، المپیک و نمایشگاه جهانی</em></span><b>‹</b></button>';
+      let body=root.slice(0,root.lastIndexOf('</div>'))+worldEventsCard+'</div>', heading='مدیریت کشور';
       if(managementSection==='military'){
         body=back+sectionTitle('ارتش و تدارکات','نیروی نظامی')+managementHero('نیروی نظامی','ارتش کشور','در این بخش می‌توانید موجودی نیروی نظامی کشور را بررسی کنید، تدارکات و تجهیزات تاریخی را تهیه کنید و وضعیت خریدها را زیر نظر داشته باشید. هزینهٔ خرید از خزانهٔ کشور کسر می‌شود.','https://upload.wikimedia.org/wikipedia/commons/4/4c/A_United_States_Army_truck_convoy_carrying_supplies_for_Russia.jpg','تصویر نیروی نظامی')+renderMilitaryStore(r,S.military_catalog||{},num);
         heading='نیروی نظامی';
@@ -3892,6 +3894,10 @@
         body=back+sectionTitle('ارتباط میان کشورها','دیپلماسی')+managementHero('دیپلماسی','روابط خارجی کشور','مدیریت روابط رسمی، تأسیس سفارت‌ها و پیگیری توافق‌ها و مناسبات با دیگر کشورهای فعال.','https://commons.wikimedia.org/wiki/Special:FilePath/League_of_Nations_Session_Manchurian_Crisis_1932.jpeg?width=1600','نشست جامعه ملل در دهه ۱۹۳۰')+warCard+requests+pactOutgoing+moneyOutgoing+(selected?detail:list);
         heading=selected?'دیپلماسی · '+countryName(selected):'دیپلماسی';
       }
+      if(managementSection==='world_events'){
+        body=back+renderWorldEventsPanel();
+        heading='رویدادهای جهانی و دستاوردها';
+      }
       if(title)title.textContent=heading;
       if(message)message.textContent='مدیریت خدمات و منابع کشور.';
       dossier.innerHTML='<div class="management-dashboard">'+body+'</div>';
@@ -3904,7 +3910,7 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
         if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else showWaitingRoom();
@@ -4731,5 +4737,6 @@
   <script src="/static/bk_research.js?v=20261211tech3"></script>
   <script src="/static/bk_focus.js?v=20261211focus2"></script>
   
+  <script src="/static/bk_world_events.js?v=20261211we1"></script>
 </body>
 </html>

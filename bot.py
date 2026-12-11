@@ -82,6 +82,7 @@ from database import (
     all_players, find_player_by_country, kget, kset, pdel, pget, pset, reset_season,
     sync_country_catalog, load_country_politics, save_country_politics
 )
+from world_events import world_event_join, world_events_process, world_events_snapshot
 COUNTRIES = sync_country_catalog(COUNTRIES)
 
 # Documented party / opposition flags. Where no period-appropriate party flag is
@@ -2002,6 +2003,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "active_countries": active_countries,
         "diplomacy": diplomacy_state_for(uid),
         "factions": faction_state_for(uid, player, players),
+        "world_events": world_events_snapshot(uid, player, year_info(kget)["year"], kget),
         "economy_buildings": ECONOMY_BUILDINGS,
         "military_catalog": military_catalog_for(player),
         "resource_types": RESOURCE_TYPES,
@@ -2156,6 +2158,7 @@ async def api_handler(request):
 
     async with ACTION_LOCK:
         player = pget(uid)
+        world_events_process(year_info(kget)["year"], kget, kset, pget, pset)
         error = None
 
         if action == "state":
@@ -2163,6 +2166,16 @@ async def api_handler(request):
                 changed = ensure_economy(player)
                 changed = apply_daily_economy(player) or changed
                 if changed:
+                    pset(uid, player)
+
+        elif action == "world_event_join":
+            if not player or not player.get("c"):
+                error = "ابتدا باید کشور خود را انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            else:
+                error = world_event_join(uid, player, body, year_info(kget)["year"], kget, kset)
+                if error is None:
                     pset(uid, player)
 
         elif action in ("economy_build", "economy_tax", "economy_bank"):
