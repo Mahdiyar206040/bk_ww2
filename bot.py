@@ -676,7 +676,7 @@ MILITARY_CATALOG = {
 }
 
 from military_forces import country_catalog, production_fields
-from research import (BUILDING_TECH, TECHS, TECH_ITEMS, advance_research, required_tech_for, research_action,
+from research import (BUILDING_TECH, TECHS, TECH_BRANCHES, TECH_ITEMS, tech_items_for, advance_research, required_tech_for, research_action,
                       research_slots, researched, reset_game_clock, start_game_clock, tech_tree_payload, year_info,
                       game_year as research_game_year)
 
@@ -686,8 +686,8 @@ def military_catalog_for(player):
     code = str((player or {}).get("c") or "").strip().upper()
     if code:
         catalog.update(country_catalog(code))
-    for key, item in TECH_ITEMS.items():
-        entry = {k: v for k, v in item.items() if k != "tech"}
+    for key, item in tech_items_for(code).items():
+        entry = {k: v for k, v in item.items() if k not in ("tech", "countries")}
         entry["tech_item"] = True
         entry["manufacturer"] = ""
         entry.update(production_fields(item))
@@ -1931,70 +1931,16 @@ def intelligence_action(uid, player, action, body, test_players=None):
 
 
 
-NATIONAL_FOCUS_DEFS = {
-    "institutions": {"prereq": None, "cost": 25, "hours": 6, "reward": {"power": 8}},
-    "civil_service": {"prereq": "institutions", "cost": 35, "hours": 6, "reward": {"money": 12000}},
-    "national_unity": {"prereq": "civil_service", "cost": 45, "hours": 8, "reward": {"satisfaction": 5}},
-    "industry": {"prereq": None, "cost": 25, "hours": 6, "reward": {"money": 10000}},
-    "infrastructure": {"prereq": "industry", "cost": 35, "hours": 6, "reward": {"food": 2500}},
-    "research": {"prereq": "infrastructure", "cost": 45, "hours": 8, "reward": {"power": 12}},
-    "public_services": {"prereq": None, "cost": 25, "hours": 6, "reward": {"satisfaction": 4}},
-    "education": {"prereq": "public_services", "cost": 35, "hours": 6, "reward": {"power": 6, "money": 5000}},
-    "social_compact": {"prereq": "education", "cost": 45, "hours": 8, "reward": {"satisfaction": 6}},
-}
+from national_focus import (NATIONAL_FOCUS_DEFS, focus_tree_payload, research_bonus as focus_research_bonus,
+                            advance_national_focus as _advance_focus, national_focus_action as _focus_action)
 
 
 def advance_national_focus(player):
-    if not player or not player.get("c"):
-        return False
-    state = player.setdefault("national_focus", {"completed": [], "active": None})
-    if not isinstance(state, dict):
-        state = {"completed": [], "active": None}
-        player["national_focus"] = state
-    active = state.get("active")
-    if not isinstance(active, dict):
-        return False
-    focus_id = str(active.get("id") or "")
-    definition = NATIONAL_FOCUS_DEFS.get(focus_id)
-    if not definition:
-        state["active"] = None
-        return True
-    started = safe_int(active.get("started_at"))
-    if not started or time.time() - started < definition["hours"] * 3600:
-        return False
-    completed = state.setdefault("completed", [])
-    if focus_id not in completed:
-        completed.append(focus_id)
-        for key, amount in definition["reward"].items():
-            if key == "satisfaction":
-                player[key] = max(0, min(100, safe_float(player.get(key)) + amount))
-            else:
-                player[key] = safe_int(player.get(key)) + amount
-    state["active"] = None
-    state["last_completed"] = focus_id
-    return True
+    return _advance_focus(player, safe_int, safe_float)
 
 
-def national_focus_action(player, body):
-    advance_national_focus(player)
-    state = player.setdefault("national_focus", {"completed": [], "active": None})
-    if state.get("active"):
-        return "در حال حاضر یک تصمیم ملی در حال اجراست."
-    focus_id = str(body.get("focus_id") or "")
-    definition = NATIONAL_FOCUS_DEFS.get(focus_id)
-    if not definition:
-        return "تصمیم ملی انتخاب‌شده معتبر نیست."
-    completed = state.setdefault("completed", [])
-    if focus_id in completed:
-        return "این تصمیم قبلاً تکمیل شده است."
-    prereq = definition.get("prereq")
-    if prereq and prereq not in completed:
-        return "ابتدا باید پیش‌نیاز این تصمیم را تکمیل کنید."
-    if safe_int(player.get("power")) < definition["cost"]:
-        return "قدرت سیاسی کافی برای آغاز این تصمیم ندارید."
-    player["power"] = safe_int(player.get("power")) - definition["cost"]
-    state["active"] = {"id": focus_id, "started_at": int(time.time())}
-    return None
+def national_focus_action(player, body, action="national_focus"):
+    return _focus_action(player, body, research_game_year(kget), safe_int, safe_float, action)
 
 
 def get_api_state(uid, player, season, membership_info=None):
@@ -2059,9 +2005,11 @@ def get_api_state(uid, player, season, membership_info=None):
         "economy_buildings": ECONOMY_BUILDINGS,
         "military_catalog": military_catalog_for(player),
         "resource_types": RESOURCE_TYPES,
-        "tech_tree": tech_tree_payload(),
+        "tech_tree": tech_tree_payload((player or {}).get("c")),
         "game_year": year_info(kget),
         "research_slots": research_slots(player) if player else 0,
+        "research_bonus": {b["id"]: focus_research_bonus(player, b["id"]) for b in TECH_BRANCHES} if player else {},
+        "focus_tree": focus_tree_payload(),
         "building_tech": BUILDING_TECH,
         "bg_music": BACKGROUND_MUSIC_URL,
         "membership": membership_info or {"ok": True, "missing": [], "channels": REQUIRED_CHANNELS},
@@ -2296,13 +2244,13 @@ async def api_handler(request):
                 if error is None or changed:
                     pset(uid, player)
 
-        elif action == "national_focus":
+        elif action in ("national_focus", "national_focus_cancel"):
             if not player or not player.get("c"):
                 error = "ابتدا باید یک کشور انتخاب کنید."
             elif player.get("alive", True) is False:
                 error = "کشور شما از بازی خارج شده است."
             else:
-                error = national_focus_action(player, body)
+                error = national_focus_action(player, body, action)
                 if error is None:
                     pset(uid, player)
 

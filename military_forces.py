@@ -3792,6 +3792,36 @@ FORCES = {
 }
 
 
+# ---- extra historical equipment (military_extra.py) merged into each country ----
+import re as _re
+
+from military_extra import EXTRA_FORCES, unit_label as _unit_label
+
+_FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+
+
+def _slug(code, en):
+    return code.lower() + "_" + _re.sub(r"^_+|_+$", "", _re.sub(r"[^a-z0-9]+", "_", str(en).lower()))
+
+
+def _merge_extra():
+    for code, extra in EXTRA_FORCES.items():
+        items = FORCES.setdefault(code, [])
+        seen = {item["id"] for item in items}
+        for cat, fa, en, role, year, wiki, price in extra:
+            item_id = _slug(code, en)
+            if item_id in seen:
+                continue
+            seen.add(item_id)
+            items.append({
+                "id": item_id, "name": fa, "en": en, "role": role, "year": str(year).translate(_FA_DIGITS),
+                "category": cat, "price": price, "unit_label": _unit_label(cat, price, role), "wiki": wiki,
+            })
+
+
+_merge_extra()
+
+
 # Offensive power per produced unit, by category and role (first matching keyword wins).
 ATTACK_RULES = {
     "sea": [
@@ -3802,10 +3832,11 @@ ATTACK_RULES = {
     ],
     "air": [
         ("بمب‌افکن سنگین", 90), ("بمب‌افکن اژدرافکن", 65), ("بمب‌افکن", 55), ("پرنده‌قایقی", 35),
-        ("جنگنده", 40), ("آموزشی", 5), ("شناسایی", 12), ("ترابری", 3),
+        ("جنگندهٔ سنگین", 50), ("بمب‌افکن شیرجه‌ای", 60), ("جنگنده", 40), ("آموزشی", 5), ("شناسایی", 12), ("ترابری", 3),
     ],
     "land": [
-        ("تانک سنگین", 75), ("تانک متوسط", 50), ("تانک پیاده‌نظام", 45), ("تانک سریع", 35),
+        ("توپ ضدتانک", 40), ("تفنگ ضدتانک", 20), ("پدافند هوایی سنگین", 45), ("پدافند", 30),
+        ("خمپاره", 28), ("کامیون", 2), ("تانک سنگین", 75), ("تانک متوسط", 50), ("تانک پیاده‌نظام", 45), ("تانک سریع", 35),
         ("تانکت", 15), ("تانک سبک", 25), ("تانک", 30), ("خودروی زرهی", 18),
         ("توپخانه", 60), ("هویتزر", 60), ("مسلسل سنگین", 30), ("مسلسل", 22),
         ("تفنگ", 35), ("تپانچه", 10),
@@ -3824,6 +3855,7 @@ def attack_power(item):
 
 
 def _is_vehicle(text):
+    text = text.replace("ضدتانک", "")
     return any(k in text for k in ("تانک", "خودرو", "کامیون"))
 
 
@@ -3844,7 +3876,7 @@ def production_recipe(item):
     elif _is_vehicle(text):
         r = {"iron": price * 0.06, "coal": price * 0.025, "rubber": price * 0.006,
              "chromium": price * 0.003, "oil": price * 0.01}
-    elif "توپخانه" in text or "هویتزر" in text:
+    elif "توپخانه" in text or "هویتزر" in text or "پدافند" in text or "ضدتانک" in text:
         r = {"iron": 180, "coal": 90, "copper": 30}
     elif any(k in text for k in ("تفنگ", "تپانچه", "مسلسل")):
         r = {"iron": 60, "coal": 30, "copper": 10}

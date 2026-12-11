@@ -3429,6 +3429,8 @@
           S.tech_tree = data.s.tech_tree || S.tech_tree;
           S.game_year = data.s.game_year || S.game_year;
           S.research_slots = data.s.research_slots || S.research_slots;
+          S.research_bonus = data.s.research_bonus || S.research_bonus;
+          S.focus_tree = data.s.focus_tree || S.focus_tree;
           S.resource_types = data.s.resource_types || S.resource_types;
           S.diplomacy = data.s.diplomacy || S.diplomacy;
           S.factions = data.s.factions || S.factions;
@@ -3701,7 +3703,7 @@
 
       const internalMenu='<div class="management-feature-grid">'+
         menuCard('revolution','انقلاب و تغییر نظام حاکم','تغییر حزب حاکم، ساختار سیاسی، رهبر و پرچم کشور','static/ui/power.svg')+
-        menuCard('national_focus','روحیه ملی','درخت تصمیمات ملی، مسیرهای توسعه و دستاوردهای کشور','static/ui/focus.svg')+
+        menuCard('national_focus','روحیه ملی','درخت فوکوس ملی با ۵۵ هدف در شش شاخه، مسیرهای ناسازگار و پاداش‌های پایدار','static/ui/focus.svg')+
         menuCard('research','پژوهش‌ها و فناوری‌ها','درخت فناوری نظامی، موشکی و هسته‌ای با قفل سال','https://commons.wikimedia.org/wiki/Special:FilePath/Stagg_Field_reactor.jpg?width=900')+
         '</div>';
       if(managementSection==='intelligence'){
@@ -3792,35 +3794,8 @@
         heading='تصمیمات داخلی';
       }
       if(managementSection==='national_focus'){
-        const defs=[
-          {id:'institutions',branch:'نهادهای ملی',title:'سامان‌دهی نهادهای حکومتی',desc:'هماهنگی بهتر نهادهای اداری و افزایش توان تصمیم‌گیری دولت.',art:'static/ui/focus/institutions.svg',icon:'▤',cost:25,prereq:null,reward:'+۸ قدرت سیاسی'},
-          {id:'civil_service',branch:'نهادهای ملی',title:'اصلاح نظام اداری',desc:'بهبود کارآمدی دستگاه‌های اجرایی و خدمات عمومی.',art:'static/ui/focus/civil-service.svg',icon:'✓',cost:35,prereq:'institutions',reward:'+۱۲٬۰۰۰ دلار'},
-          {id:'national_unity',branch:'نهادهای ملی',title:'همبستگی ملی',desc:'تقویت انسجام اجتماعی و افزایش اعتماد عمومی.',art:'static/ui/focus/national-unity.svg',icon:'✦',cost:45,prereq:'civil_service',reward:'+۵٪ رضایت عمومی'},
-          {id:'industry',branch:'اقتصاد و صنعت',title:'برنامه توسعه صنعتی',desc:'تدوین برنامه‌ای برای رشد ظرفیت تولید کشور.',art:'static/ui/focus/industry.svg',icon:'⚙',cost:25,prereq:null,reward:'+۱۰٬۰۰۰ دلار'},
-          {id:'infrastructure',branch:'اقتصاد و صنعت',title:'گسترش زیرساخت‌ها',desc:'سرمایه‌گذاری در زیرساخت‌های پشتیبان اقتصاد.',art:'static/ui/focus/infrastructure.svg',icon:'⌁',cost:35,prereq:'industry',reward:'+۲٬۵۰۰ غذا'},
-          {id:'research',branch:'اقتصاد و صنعت',title:'پشتیبانی از پژوهش',desc:'تقویت نهادهای علمی و ظرفیت نوآوری کشور.',art:'static/ui/focus/research.svg',icon:'⌘',cost:45,prereq:'infrastructure',reward:'+۱۲ قدرت سیاسی'},
-          {id:'public_services',branch:'جامعه و رفاه',title:'بهبود خدمات عمومی',desc:'توجه بیشتر به نیازهای روزمره شهروندان.',art:'static/ui/focus/public-services.svg',icon:'✚',cost:25,prereq:null,reward:'+۴٪ رضایت عمومی'},
-          {id:'education',branch:'جامعه و رفاه',title:'گسترش آموزش',desc:'افزایش دسترسی به آموزش و تقویت سرمایه انسانی.',art:'static/ui/focus/education.svg',icon:'⌂',cost:35,prereq:'public_services',reward:'+۶ قدرت سیاسی و +۵٬۰۰۰ دلار'},
-          {id:'social_compact',branch:'جامعه و رفاه',title:'پیمان اجتماعی',desc:'تقویت همکاری اجتماعی و پایداری نهادهای مدنی.',art:'static/ui/focus/social-compact.svg',icon:'◇',cost:45,prereq:'education',reward:'+۶٪ رضایت عمومی'}
-        ];
-        const nf=r.national_focus||{completed:[],active:null},done=Array.isArray(nf.completed)?nf.completed:[],active=nf.active||null;
-        const branches=['نهادهای ملی','اقتصاد و صنعت','جامعه و رفاه'];
-        const completedCount=done.length;
-        const activeDef=active?defs.find(x=>x.id===active.id):null;
-        const activeMarkup=activeDef?'<div class="national-focus-active"><strong>در حال پیگیری: '+activeDef.title+'</strong><p>پاداش این تصمیم پس از پایان زمان اجرا به کشور اضافه می‌شود: '+activeDef.reward+'.</p></div>':'';
-        const tree=branches.map(branch=>{
-          const nodes=defs.filter(x=>x.branch===branch).map(x=>{
-            const isDone=done.includes(x.id),isActive=active?.id===x.id,unlocked=!x.prereq||done.includes(x.prereq),canStart=unlocked&&!isDone&&!active;
-            const cls=isDone?'is-complete':isActive?'is-active':canStart?'is-ready':'';
-            const status=isDone?'✓ تکمیل‌شده':isActive?'◷ در حال اجرا':!unlocked?'قفل · پیش‌نیاز لازم':'هزینه آغاز: '+x.cost+' قدرت سیاسی';
-            return '<button type="button" class="national-focus-node '+cls+'" '+(canStart?'':'disabled')+' onclick="startNationalFocus(\''+x.id+'\')"><img class="nf-art" src="'+x.art+'" alt="'+x.title+'" loading="lazy"><span class="nf-icon">'+(isDone?'✓':x.icon)+'</span><strong>'+x.title+'</strong><small class="nf-desc">'+x.desc+'</small><small class="nf-reward">سود پس از تکمیل: '+x.reward+'</small><small class="nf-status">'+status+'</small></button>';
-          }).join('');
-          return '<section class="national-focus-branch"><h4>'+branch+'</h4>'+nodes+'</section>';
-        }).join('');
-        body=back+sectionTitle('راهبرد کشور','روحیه ملی')+
-          '<div class="national-focus-intro"><div><strong>درخت تصمیمات ملی</strong><p>هر فوکوس یک هدف مشخص، زمان اجرا و پاداش مستقل دارد. با تکمیل پیش‌نیازها مسیرهای بعدی باز می‌شوند.</p></div><div class="national-focus-progress"><b>'+completedCount+'/9</b><span>تصمیم تکمیل‌شده</span></div></div>'+
-          activeMarkup+'<div class="national-focus-legend"><span><i class="national-focus-dot done"></i> تکمیل‌شده</span><span><i class="national-focus-dot active"></i> در حال اجرا</span><span><i class="national-focus-dot ready"></i> آماده انتخاب</span><span><i class="national-focus-dot"></i> قفل‌شده</span></div>'+
-          '<div class="national-focus-tree">'+tree+'</div>';
+        // درخت فوکوس ملی به سبک HOI4 در static/bk_focus.js رسم می‌شود (داده‌ها از national_focus.py)
+        body=back+sectionTitle('راهبرد کشور','روحیه ملی')+'<div class="management-empty"><strong>در حال بارگذاری درخت فوکوس ملی...</strong></div>';
         heading='روحیه ملی';
       }
       if(managementSection==='revolution'){
@@ -3929,7 +3904,7 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
         if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else showWaitingRoom();
@@ -4751,8 +4726,10 @@
     }
     window.addEventListener('DOMContentLoaded', init);
   </script>
-  <script src="/static/bk_military.js?v=20261209tech1"></script>
-  <script src="/static/bk_research.js?v=20261209tech1"></script>
+  <script src="/static/bk_military_extra.js?v=20261211forces1"></script>
+  <script src="/static/bk_military.js?v=20261211forces2"></script>
+  <script src="/static/bk_research.js?v=20261211tech3"></script>
+  <script src="/static/bk_focus.js?v=20261211focus2"></script>
   
 </body>
 </html>

@@ -308,6 +308,19 @@
     IE: { ground: [LE, A("خودروی زرهی رولزرویس", "Rolls-Royce Armoured Car", "خودروی زرهی", "1920", "Rolls-Royce Armoured Car")], air: [A("آورو ۶۳۱ کادت", "Avro 631 Cadet", "آموزشی", "1934", "Avro Cadet")], navy: [A("موئیرچو", "Muirchú", "کشتی گشتی", "1908", "Muirchú")] }
   };
   Object.keys(EXTRA).forEach(function (k) { if (!DATA[k]) DATA[k] = EXTRA[k]; });
+  // تجهیزات تاریخی اضافه (static/bk_military_extra.js) به فهرست هر کشور افزوده می‌شوند
+  (function () {
+    var more = window.BK_MILITARY_EXTRA || {};
+    function slug(code, en) { return code.toLowerCase() + "_" + String(en).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""); }
+    Object.keys(more).forEach(function (code) {
+      var d = DATA[code] || (DATA[code] = { ground: [], air: [], navy: [] });
+      ["ground", "air", "navy"].forEach(function (b) {
+        var list = d[b] || (d[b] = []), seen = {};
+        list.forEach(function (it) { seen[slug(code, it[1])] = 1; });
+        (more[code][b] || []).forEach(function (it) { var id = slug(code, it[1]); if (!seen[id]) { seen[id] = 1; list.push(it); } });
+      });
+    });
+  })();
 
   var BRANCHES = [
     { id: "ground", fa: "نیروی زمینی", icon: "🪖" },
@@ -518,7 +531,7 @@
       var id = it.__id || itemId(code, it[1]);
       return card(it, b.icon, id, cat[id], r);
     }).join("") + "</div>";
-    var techNote = b.id === "tech" ? '<div class="management-note">این تجهیزات فقط با پژوهش در «تصمیمات داخلی › پژوهش‌ها و فناوری‌ها» باز می‌شوند. بمب اتمی به اورانیوم نیاز دارد که پس از «پژوهش اتمی» از معدن اورانیوم استخراج می‌شود.</div>' : "";
+    var techNote = b.id === "tech" ? '<div class="management-note">سلاح‌های پیشرفته انحصاری هر کشورند: فقط همین کشور می‌تواند آن‌ها را تولید کند و هیچ کشور دیگری به آن‌ها دسترسی ندارد. هر کدام با پژوهش فناوری‌اش در «تصمیمات داخلی › پژوهش‌ها و فناوری‌ها» باز می‌شود. بمب اتمی (فقط برای چند قدرت بزرگ) به اورانیوم نیاز دارد که پس از «پژوهش اتمی» از معدن اورانیوم استخراج می‌شود.</div>' : "";
     return BACK + head + hero + strip + tabs + techNote + list;
   }
 
