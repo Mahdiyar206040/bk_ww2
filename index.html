@@ -1595,7 +1595,7 @@
     <header class="tactical-header">
       <div class="header-top">
         <div class="brand-title">
-          <span class="brand-badge">WW2 1934</span>
+          <span class="brand-badge">WW2 <span id="game-year-display">1934</span></span>
           <div class="brand-text">
             <h1><svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="m13 19 6 2 2-6-2-2-6 2z"/><path d="m2 22 3-3"/><path d="m19 5 3-3"/><path d="m5 2 4 4"/><path d="m2 5 4 4"/></svg> Burnt kingdoms : ww2</h1>
             <p>سامانه راهبردی مدیریت کشورها و تحولات جهانی</p>
@@ -1775,6 +1775,7 @@
     <button type="button" data-live-tab="manage" onclick="setLiveTab('manage')"><img src="static/ui/command.svg" alt=""><small>مدیریت کشور</small></button>
     <button type="button" data-live-tab="statement" onclick="setLiveTab('statement')"><img src="static/ui/world.svg" alt=""><small>صدور بیانیه</small></button>
     <button type="button" data-live-tab="faction" onclick="setLiveTab('faction')"><img src="static/ui/faction.svg" alt=""><small>جناح</small></button>
+    <button type="button" data-live-tab="feedback" onclick="setLiveTab('feedback')"><span aria-hidden="true" style="font-size:21px;line-height:22px">✎</span><small>بازخورد</small></button>
   </nav>
 
   <!-- Toast Element -->
@@ -3622,8 +3623,8 @@
       gameAction('faction_rules',{faction_id:factionId,government_rules:rules});
     }
     function respondFactionRequest(factionId,requestId,decision){gameAction('faction_respond',{faction_id:factionId,request_id:requestId,decision});}
-    function leaveFaction(factionId){if(!confirm('از این جناح خارج شوید؟'))return;gameAction('faction_leave',{faction_id:factionId});}
-    function kickFactionMember(factionId,code){if(!confirm('این کشور از جناح اخراج شود؟'))return;gameAction('faction_kick',{faction_id:factionId,target_code:code});}
+    function leaveFaction(factionId){if(!confirm('خروج از جناح ۱۰ قدرت سیاسی هزینه دارد. ادامه می‌دهید؟'))return;gameAction('faction_leave',{faction_id:factionId});}
+    function kickFactionMember(factionId,code){if(!confirm('اخراج این عضو ۱۵ قدرت سیاسی از خزانه کشور رهبر هزینه دارد. ادامه می‌دهید؟'))return;gameAction('faction_kick',{faction_id:factionId,target_code:code});}
     function renderFactionView(){
       const state=S.factions||{},groups=state.groups||[],myFaction=groups.find(g=>g.id===state.my_faction_id),pending=state.my_pending_request;
       const myCode=String(S.p?.c||'').toUpperCase(),myGovernment=state.my_government_type||'democracy';
@@ -3664,7 +3665,7 @@
     }
     function banParty(target){
       if(!['communism','fascism','democracy'].includes(target))return;
-      if(!confirm('با ممنوعیت این حزب، بخشی از محبوبیت عمومی آن کاهش می‌یابد و بخشی از حمایت باقی‌مانده به احزاب مجاز منتقل می‌شود؛ حمایت پنهان آن کاملاً از بین نمی‌رود. این تصمیم هزینه سیاسی و مالی دارد. ادامه می‌دهید؟'))return;
+      if(!confirm('با ممنوعیت ۶ ساعته این حزب، بخشی از محبوبیت عمومی آن کاهش می‌یابد و بخشی از حمایت باقی‌مانده به احزاب مجاز منتقل می‌شود؛ حمایت پنهان آن کاملاً از بین نمی‌رود. پس از پایان مدت، امکان ممنوعیت دوباره وجود دارد. ادامه می‌دهید؟'))return;
       gameAction('party_ban',{target});
     }
     setInterval(()=>{document.querySelectorAll('[data-payout-at]').forEach(el=>{const left=Math.max(0,Number(el.dataset.payoutAt||0)-Math.floor(Date.now()/1000));el.textContent=String(Math.floor(left/3600)).padStart(2,'0')+':'+String(Math.floor(left%3600/60)).padStart(2,'0');});},30000);
@@ -3880,7 +3881,7 @@
         const pie=(()=>{let acc=0;return 'conic-gradient('+order.map(k=>{const from=acc;acc+=Number(pop[k]||0);return partyColors[k]+' '+from+'% '+acc+'%';}).join(',')+')';})();
         const reqRows=target=>[['محبوبیت حزب '+partyNames[target],Number(pop[target]||0),rq.popularity,'٪'],['قدرت سیاسی',Math.floor(Number(r.power)||0),rq.power,'از ۲۵۰'],['رضایت عمومی',Math.floor(Number(r.satisfaction)||0),rq.satisfaction,'٪'],['خزانه',Number(r.money)||0,moneyCost,'دلار']];
         const partyRows=order.map(k=>{const v=Number(pop[k]||0), isTarget=targets.includes(k), capped=v>=camp.cap, isBanned=banned.has(k), isRuling=k===ruling;return '<div class="party-row'+(v>50?' is-majority':'')+(isBanned?' is-banned':'')+'"><span class="party-swatch" style="background:'+partyColors[k]+'"></span><div class="party-row-main"><div class="party-row-top"><strong>'+partyNames[k]+(isBanned?' · ممنوع':'')+'</strong><b>'+num(v)+'٪</b></div><div class="party-bar"><i style="width:'+v+'%;background:'+partyColors[k]+'"></i><em style="right:50%"></em></div></div>'+(isTarget&&!isBanned?'<button class="btn party-boost" '+(campLeft>0||capped||country.revolution_used?'disabled':'')+' onclick="boostParty(\''+k+'\')">'+(capped?'سقف تقویت':campLeft>0?'در انتظار':'افزایش محبوبیت')+'</button>':'')+(!isRuling&&!isBanned?'<button class="btn party-ban" onclick="banParty(\''+k+'\')">ممنوعیت</button>':isRuling?'<span class="party-ruling">حزب حاکم</span>':'<span class="party-ruling">ممنوع‌شده</span>')+'</div>';}).join('');
-        const campaignPanel='<section class="party-panel"><div class="party-panel-head"><div><small>توزیع محبوبیت احزاب</small><strong>حمایت مردمی از جریان‌های سیاسی</strong><p>این نمودار با صفحهٔ خانه از یک داده و یک محاسبه استفاده می‌کند. افزایش محبوبیت، ممنوعیت و فوکوس‌های سیاسی روی همین درصدها اثر می‌گذارند. ممنوعیت، حمایت پنهان حزب را از بین نمی‌برد. هزینهٔ ممنوعیت: '+num(banCost.power)+' قدرت سیاسی و '+num(banCost.money)+' دلار.</p></div></div>'+renderPoliticalSupport(country)+'<div class="party-rows">'+partyRows+'</div>'+(campLeft>0?'<div class="party-cooldown">کمپین بعدی تا '+num(Math.floor(campLeft/3600))+' ساعت و '+num(Math.floor(campLeft%3600/60))+' دقیقهٔ دیگر</div>':'')+'</section>';
+        const campaignPanel='<section class="party-panel"><div class="party-panel-head"><div><small>توزیع محبوبیت احزاب</small><strong>حمایت مردمی از جریان‌های سیاسی</strong><p>این نمودار با صفحهٔ خانه از یک داده و یک محاسبه استفاده می‌کند. افزایش محبوبیت، ممنوعیت و فوکوس‌های سیاسی روی همین درصدها اثر می‌گذارند. ممنوعیت، حمایت پنهان حزب را از بین نمی‌برد و هر بار ۶ ساعت ادامه دارد؛ پس از پایان آن امکان ممنوعیت دوباره فراهم است. هزینهٔ ممنوعیت: '+num(banCost.power)+' قدرت سیاسی و '+num(banCost.money)+' دلار.</p></div></div>'+renderPoliticalSupport(country)+'<div class="party-rows">'+partyRows+'</div>'+(campLeft>0?'<div class="party-cooldown">کمپین بعدی تا '+num(Math.floor(campLeft/3600))+' ساعت و '+num(Math.floor(campLeft%3600/60))+' دقیقهٔ دیگر</div>':'')+'</section>';
         const requirements='<div class="revolution-requirements"><div class="revolution-requirements-head"><strong>هزینهٔ انقلاب</strong><small>پس از تأیید کسر می‌شود</small></div><p>'+num(powerCost)+' قدرت سیاسی، '+num(moneyCost)+' دلار، ۱۰٪ رضایت عمومی و ۱۰٪ نیروی پیاده‌نظام در جریان درگیری‌های داخلی از دست می‌رود.</p></div>';
         const movement={
           communism:{party:'ائتلاف چپ و حزب کمونیست',leadership:'شورای اجرایی خلق',description:'در این مسیر، نیروهای چپ و تشکل‌های کارگری قدرت سیاسی را به دست می‌گیرند. ساختار تازه بر نقش گسترده‌تر دولت در اقتصاد، مالکیت عمومیِ بخش‌های کلیدی و برنامه‌ریزی متمرکز تکیه می‌کند؛ شکل نهایی آن به شرایط و نهادهای همان کشور وابسته است.',fallback:'برای این مسیر، پرچم تاریخیِ مستند و مستقلی در آرشیو بازی ثبت نشده است.'},
@@ -4171,6 +4172,8 @@
     }
 
     function updateStats() {
+      const yearDisplay=document.getElementById('game-year-display');
+      if(yearDisplay)yearDisplay.textContent=String(Number(S.game_year?.year)||1934);
       let axisCount = 0, alliesCount = 0, cominternCount = 0, neutralCount = 0;
       Object.values(COUNTRIES).filter(c => c.selectable !== 'no').forEach(c => {
         if (c.faction === 'axis') axisCount++;
