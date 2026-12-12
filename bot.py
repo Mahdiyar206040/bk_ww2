@@ -548,19 +548,23 @@ def party_ban(player, body):
     removed = values.get(target, 0)
     if removed <= 0:
         return "محبوبیت این حزب در حال حاضر صفر است."
+    recipients = [key for key in INTELLIGENCE_IDEOLOGIES if key != target and key not in banned]
+    if not recipients:
+        return "هیچ حزب مجازی برای انتقال بخشی از محبوبیت باقی نمانده است."
+    # A ban suppresses public support but does not erase it: part remains as
+    # underground sympathy, while the rest shifts to parties that remain legal.
+    retained = max(1, round(removed * 0.5))
+    reduced = max(0, removed - retained)
     banned.add(target)
     country["banned_parties"] = sorted(banned)
     politics = load_country_politics().get(code, {})
     politics["banned_parties"] = sorted(banned)
     save_country_politics(code, politics)
-    recipients = [key for key in INTELLIGENCE_IDEOLOGIES if key != target and key not in banned]
-    if not recipients:
-        return "هیچ حزب مجازی برای انتقال محبوبیت باقی نمانده است."
     pool = sum(values.get(key, 0) for key in recipients) or len(recipients)
-    values[target] = 0
+    values[target] = retained
     for key in recipients:
         share = values.get(key, 0) / pool if pool else 1 / len(recipients)
-        values[key] = values.get(key, 0) + removed * share
+        values[key] = values.get(key, 0) + reduced * share
     save_party_popularity(code, values)
     player["power"] = safe_float(player.get("power")) - power_cost
     player["money"] = safe_int(player.get("money")) - money_cost
@@ -1761,10 +1765,8 @@ def party_popularity_for(code, player=None):
         if isinstance(bonuses, dict):
             for key in INTELLIGENCE_IDEOLOGIES:
                 values[key] = max(0, values.get(key, 0) + safe_int(bonuses.get(key)))
-    banned = set(country.get("banned_parties") or [])
-    for key in banned:
-        if key in values:
-            values[key] = 0
+    # Banned parties retain residual support: prohibition suppresses visibility,
+    # not the underlying beliefs of every supporter.
     total = sum(values.values()) or 1
     normalized = {key: round(values[key] * 100 / total) for key in INTELLIGENCE_IDEOLOGIES}
     drift = 100 - sum(normalized.values())
