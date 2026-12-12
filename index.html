@@ -3904,7 +3904,7 @@
         const currentRegimeLabel=String(country.regime_fa||currentTag.label||'ساختار سیاسی فعلی');
         const usedNotice=country.revolution_used?'<div class="revolution-used-notice"><strong>انقلاب این کشور قبلاً انجام شده است.</strong><span>طبق قوانین بازی، هر کشور در طول سناریو فقط یک‌بار می‌تواند نظام حاکم خود را تغییر دهد.</span></div>':'';
         body=back+sectionTitle('تحول سیاسی','انقلاب و تغییر نظام حاکم')+managementHero('انقلاب و دگرگونی سیاسی','تحولات سیاسی کشور','میزان حمایت عمومی، تصمیم‌های سیاسی و شرایط کشور مسیر دگرگونی حکومت را تعیین می‌کنند.','https://commons.wikimedia.org/wiki/Special:FilePath/Spanish_Revolution_1936.jpg?width=1600','گردهمایی سیاسی در دههٔ ۱۹۳۰')+
-          '<div class="revolution-current-state">'+(country.revolution_used&&!country.flag_url?'<div class="revolution-current-flag-missing">پرچم تاریخی مستند برای این مسیر ثبت نشده</div>':'<img src="'+escapeHtml(country.revolution_used?country.flag_url:(country.base_flag_url||country.flag_url||FALLBACK_FLAG))+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'">')+'<div><small>وضعیت سیاسی فعلی · '+escapeHtml(country.name_fa||r.c)+'</small><strong>'+escapeHtml(currentTag.label)+'</strong><span>حزب حاکم: '+escapeHtml(country.ruling_party_fa||'بر اساس ساختار سیاسی فعلی')+'</span><span>رهبر فعلی: '+escapeHtml(country.leader_fa||country.leader||'ثبت نشده')+'</span></div></div>'+
+          '<div class="revolution-current-state">'+(country.revolution_used&&!country.flag_url?'<div class="revolution-current-flag-missing">پرچم تاریخی مستند برای این مسیر ثبت نشده</div>':'<img src="'+escapeHtml(country.revolution_used?country.flag_url:(country.base_flag_url||country.flag_url||FALLBACK_FLAG))+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'">')+'<div><small>وضعیت سیاسی فعلی · '+escapeHtml(country.name_fa||r.c)+'</small><strong>'+escapeHtml(currentRegimeLabel)+'</strong><span>حزب حاکم: '+escapeHtml(country.ruling_party_fa||'بر اساس ساختار سیاسی فعلی')+'</span><span>رهبر فعلی: '+escapeHtml(country.leader_fa||country.leader||'ثبت نشده')+'</span></div></div>'+
           '<div class="revolution-rules-note"><strong>قانون انقلاب:</strong> انقلاب فقط وقتی ممکن است که محبوبیت حزب انقلابی بیش از ۵۰٪ باشد و قدرت سیاسی و رضایت کافی داشته باشید. با اجرای موفق، ساختار حکومت، جریان سیاسی حاکم و رهبری کشور تغییر می‌کند؛ عضویت در جناح دیپلماتیک ثابت می‌ماند. هر کشور فقط یک‌بار در طول سناریو می‌تواند از این سازوکار استفاده کند.</div>'+
           usedNotice+campaignPanel+requirements+'<div class="revolution-options-grid">'+options+'</div>';
         heading='انقلاب و تغییر نظام حاکم';
@@ -4300,7 +4300,10 @@
         const total=raw.reduce((sum,item)=>sum+item.value,0);
         if(total>0){
           let assigned=0;
-          return raw.map((item,index)=>{const value=index===raw.length-1?100-assigned:Math.round(item.value*100/total);assigned+=value;return {...item,value};});
+          const normalized=raw.map(item=>({...item,value:Math.round(item.value*100/total)}));
+          const drift=100-normalized.reduce((sum,item)=>sum+item.value,0);
+          normalized[0].value=Math.max(0,normalized[0].value+drift);
+          return normalized;
         }
       }
       const ideology=String(country?.ideology||'').toLowerCase();
