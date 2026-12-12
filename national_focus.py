@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """Burnt Kingdoms WW2 - روحیهٔ ملی (درخت فوکوس ملی به سبک HOI4).
 
-هر فوکوس: شاخه، جایگاه در شبکه (x, y)، پیش‌نیازها (همه لازم)، پیش‌نیاز جایگزین (یکی کافی)،
-فوکوس‌های ناسازگار (با انتخاب یکی، بقیه برای همیشه بسته می‌شوند)، سال مجاز، زمان اجرا و پاداش.
-فوکوس‌ها مثل HOI4 فقط زمان می‌برند و هزینهٔ قدرت سیاسی ندارند؛ هر لحظه فقط یک فوکوس فعال است.
+هر فوکوس: شاخه، جایگاه در شبکه (x, y)، پیش‌نیازها، مسیرهای ناسازگار، سال مجاز، زمان اجرا و پاداش.
+هر لحظه فقط یک فوکوس فعال است.
 
 پاداش‌ها:
   power / money / satisfaction / food / oil  : افزودن مستقیم
@@ -11,6 +10,7 @@
   buildings: {کلید ساختمان: تعداد}            : ساختمان رایگان (معدن، مزرعه، ...)
   research_bonus: {شاخهٔ پژوهش: درصد}        : کاهش زمان پژوهش آن شاخه
   research_slot: n                           : ظرفیت پژوهش هم‌زمان بیشتر
+  party_popularity: {ideology: percentage}  : تغییر محبوبیت جریان سیاسی
 """
 import time
 
@@ -39,13 +39,13 @@ NATIONAL_FOCUS_DEFS = {
     "national_unity": _f("politics", 1, 2, "همبستگی ملی", "گردهم‌آوردن احزاب و اقشار زیر پرچم ملی.", 8,
                          {"satisfaction": 5, "power": 5}, ["+۵٪ رضایت عمومی", "+۵ قدرت سیاسی"], "New Deal", ["civil_service"]),
     "path_democracy": _f("politics", 0, 3, "پاسداری از دموکراسی", "تقویت پارلمان، انتخابات آزاد و پیوند با دموکراسی‌های غربی.", 10,
-                         {"satisfaction": 6, "money": 10000}, ["+۶٪ رضایت عمومی", "+۱۰٬۰۰۰ دلار"], "Palace of Westminster",
+                         {"satisfaction": 6, "money": 10000, "party_popularity": {"democracy": 6}}, ["+۶٪ رضایت عمومی", "+۱۰٬۰۰۰ دلار", "+۶٪ محبوبیت دموکراسی"], "Palace of Westminster",
                          ["national_unity"], exclusive=["path_authority", "path_revolution"]),
     "path_authority": _f("politics", 1, 3, "دولت مقتدر ملی", "اختیارات ویژه برای رهبر و کنار زدن مخالفان.", 10,
-                         {"power": 25, "satisfaction": -3}, ["+۲۵ قدرت سیاسی", "−۳٪ رضایت عمومی"], "Military parade",
+                         {"power": 25, "satisfaction": -3, "party_popularity": {"fascism": 6}}, ["+۲۵ قدرت سیاسی", "−۳٪ رضایت عمومی", "+۶٪ محبوبیت ملی‌گرایی"], "Military parade",
                          ["national_unity"], exclusive=["path_democracy", "path_revolution"]),
     "path_revolution": _f("politics", 2, 3, "انترناسیونال کارگری", "نزدیکی به جنبش کارگری و برنامه‌ریزی متمرکز اقتصاد.", 10,
-                          {"power": 12, "money": 20000}, ["+۱۲ قدرت سیاسی", "+۲۰٬۰۰۰ دلار"], "Five-year plans of the Soviet Union",
+                          {"power": 12, "money": 20000, "party_popularity": {"communism": 8}}, ["+۱۲ قدرت سیاسی", "+۲۰٬۰۰۰ دلار", "+۸٪ محبوبیت کمونیسم"], "Five-year plans of the Soviet Union",
                           ["national_unity"], exclusive=["path_democracy", "path_authority"]),
     "free_press": _f("politics", 0, 4, "مطبوعات آزاد", "اعتماد عمومی با شفافیت و رسانه‌های مستقل.", 10,
                      {"satisfaction": 6, "power": 8}, ["+۶٪ رضایت عمومی", "+۸ قدرت سیاسی"], "Newspaper", ["path_democracy"]),
@@ -233,6 +233,11 @@ def apply_focus_reward(player, reward, safe_int, safe_float):
             b = player.setdefault("buildings", {})
             for bk, n in amount.items():
                 b[bk] = safe_int(b.get(bk)) + int(n)
+        elif key == "party_popularity":
+            bonuses = player.setdefault("party_popularity_bonus", {})
+            for ideology, points in amount.items():
+                if ideology in ("democracy", "fascism", "communism"):
+                    bonuses[ideology] = safe_int(bonuses.get(ideology)) + int(points)
         # research_bonus / research_slot are read live from the completed list.
 
 
