@@ -409,7 +409,8 @@ for _code, _politics in load_country_politics().items():
         "government_type", "ideology", "regime_type", "regime_fa", "leader",
         "leader_fa", "leader_en", "leader_title", "leader_img", "leader_url",
         "revolution_used", "revolution_path", "revolution_previous_government", "ruling_party_fa", "desc",
-        "revolution_at", "party_popularity", "banned_parties"
+        "revolution_at", "party_popularity", "banned_parties",
+        "name_fa", "name_en", "base_name_fa", "base_name_en"
     ):
         if _key in _politics:
             COUNTRIES[_code][_key] = _politics[_key]
@@ -533,9 +534,9 @@ def party_ban(player, body):
     if code not in COUNTRIES or target not in INTELLIGENCE_IDEOLOGIES:
         return "حزب انتخاب‌شده معتبر نیست."
     country = COUNTRIES[code]
-    ruling = str(country.get("ideology") or country.get("government_type") or "democracy").lower()
-    if ruling not in INTELLIGENCE_IDEOLOGIES:
-        ruling = "democracy"
+    government = str(country.get("government_type") or "").lower()
+    ideology = str(country.get("ideology") or "").lower()
+    ruling = government if government in INTELLIGENCE_IDEOLOGIES else (ideology if ideology in INTELLIGENCE_IDEOLOGIES else "")
     if target == ruling:
         return "حزب حاکم را نمی‌توان با این تصمیم ممنوع کرد."
     banned = set(country.get("banned_parties") or [])
@@ -613,7 +614,21 @@ def perform_revolution(uid, player, body):
     new_leader = f"{rule['leader_prefix']} {country_name}"
     english_leaders = {"communism": "Chair of the People's Council", "fascism": "Leader of the National Council", "democracy": "President"}
     new_leader_en = f"{english_leaders[target]} of {country_name_en}"
+    new_name_fa = {
+        "communism": f"جمهوری سوسیالیستی {country_name}",
+        "fascism": f"دولت ملی‌گرای {country_name}",
+        "democracy": f"جمهوری دموکراتیک {country_name}",
+    }[target]
+    new_name_en = {
+        "communism": f"Socialist Republic of {country_name_en}",
+        "fascism": f"National State of {country_name_en}",
+        "democracy": f"Democratic Republic of {country_name_en}",
+    }[target]
     politics = {
+        "base_name_fa": country.get("base_name_fa") or country_name,
+        "base_name_en": country.get("base_name_en") or country_name_en,
+        "name_fa": new_name_fa,
+        "name_en": new_name_en,
         "government_type": rule["government_type"],
         "ideology": rule["ideology"],
         "regime_type": rule["regime_type"],
