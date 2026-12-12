@@ -3599,6 +3599,26 @@
       else { const liveNav = document.getElementById('live-bottom-nav'); if (liveNav) liveNav.style.display = 'none'; const a = document.getElementById('btn-view-cards'); if (a) a.style.display = 'inline-flex'; }
     }
 
+    function toggleFeedbackFields(kind){
+      const wrap=document.getElementById('feedback-message-wrap');
+      if(wrap)wrap.hidden=!['bug','criticism','suggestion'].includes(kind);
+    }
+    async function submitFeedback(){
+      const kind=document.getElementById('feedback-kind')?.value||'';
+      const message=(document.getElementById('feedback-text')?.value||'').trim();
+      if(!kind){showToast('ابتدا نوع پیام را انتخاب کنید.');return;}
+      if(message.length<10){showToast('توضیحات باید حداقل ۱۰ نویسه باشد.');return;}
+      const ok=await gameAction('feedback_submit',{kind,text:message});
+      if(ok){
+        const selector=document.getElementById('feedback-kind');
+        const textarea=document.getElementById('feedback-text');
+        if(selector)selector.value='';
+        if(textarea)textarea.value='';
+        toggleFeedbackFields('');
+        showToast('بازخورد شما برای بررسی ثبت شد.');
+      }
+    }
+
     function setLiveTab(tab) {
       if (!S || S.season !== 'live') return;
       liveTab = tab;
@@ -3988,7 +4008,7 @@
         if(data.s){S.p=data.s.p||S.p;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
-        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else showWaitingRoom();
+        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(liveTab==='feedback')renderLiveTab('feedback');else showWaitingRoom();
         return true;
       } catch(e) {showToast('ارتباط با سرور برقرار نشد.');return false;}
     }
@@ -4154,6 +4174,12 @@
         if(title)title.textContent='جناح‌ها';
         if(message)message.textContent='مشاهده جناح‌های فعال، اعضا، رهبران و قوانین عضویت.';
         if(dossier){dossier.style.display='block';dossier.innerHTML='<div class="management-dashboard">'+renderFactionView()+'</div>';}
+        return;
+      }
+      if(tab==='feedback'){
+        if(title)title.textContent='گزارش باگ و ثبت انتقادات و پیشنهادات';
+        if(message)message.textContent='نوع پیام را انتخاب کنید و سپس توضیحات خود را بنویسید؛ پیام برای بررسی مدیران ذخیره می‌شود.';
+        if(dossier)dossier.innerHTML='<div class="management-dashboard"><section class="statement-composer feedback-composer"><div class="statement-intro"><div class="statement-intro-icon">✎</div><div><strong>ارتباط با تیم توسعه</strong><small>گزارش خطاها، انتقادها و ایده‌های خود را برای بهبود بازی ارسال کنید.</small></div></div><label class="statement-label" for="feedback-kind">ابتدا نوع پیام را انتخاب کنید</label><select class="statement-textarea" id="feedback-kind" style="min-height:48px;height:48px" onchange="toggleFeedbackFields(this.value)"><option value="">انتخاب نوع پیام</option><option value="bug">گزارش باگ</option><option value="criticism">ثبت انتقاد</option><option value="suggestion">ثبت پیشنهاد</option></select><div id="feedback-message-wrap" hidden><label class="statement-label" for="feedback-text">توضیحات پیام</label><textarea class="statement-textarea" id="feedback-text" maxlength="1500" rows="8" placeholder="توضیحات خود را با جزئیات بنویسید..."></textarea><small class="statement-help">حداقل ۱۰ و حداکثر ۱۵۰۰ نویسه</small><button type="button" class="btn btn-gold statement-submit" onclick="submitFeedback()">ارسال برای بررسی</button></div></section></div>';
         return;
       }
       if(tab==='statement'){
