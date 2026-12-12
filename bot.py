@@ -1569,6 +1569,9 @@ def faction_action(uid, player, action, body):
             return "کشور شما عضو هیچ جناحی نیست."
         faction_id, group = current
         group["member_codes"] = [member for member in group.get("member_codes", []) if member != code]
+        if safe_float(player.get("power")) < FACTION_LEAVE_POWER_COST:
+            return f"برای خروج از جناح به {FACTION_LEAVE_POWER_COST} قدرت سیاسی نیاز دارید."
+        player["power"] = safe_float(player.get("power")) - FACTION_LEAVE_POWER_COST
         if code == str(group.get("leader_code") or "").upper():
             group["leader_code"] = next((member for member in group["member_codes"] if find_player_by_country(member)[1]), "")
         save_faction_system(state)
@@ -2527,7 +2530,7 @@ async def api_handler(request):
         }, status=403)
 
     # The waiting and country-pick phases must not expose management APIs.
-    if season != "live" and action not in {"state", "pick", "claim"}:
+    if season != "live" and action not in {"state", "pick", "claim", "feedback_submit"}:
         phase_message = "امکانات مدیریت کشور پس از آغاز رسمی سیزن فعال می‌شوند."
         return web.json_response({
             "ok": False, "err": phase_message, "season_locked": True,
@@ -2546,6 +2549,35 @@ async def api_handler(request):
                 changed = apply_daily_economy(player) or changed
                 if changed:
                     pset(uid, player)
+
+        elif action == "feedback_submit":
+            kind = str(body.get("kind") or "").strip().lower()
+            message = str(body.get("text") or "").strip()
+            allowed_kinds = {"bug": "گزارش باگ", "criticism": "انتقاد", "suggestion": "پیشنهاد"}
+            if kind not in allowed_kinds:
+                error = "ابتدا نوع پیام را انتخاب کنید."
+            elif len(message) < 10 or len(message) > 1500:
+                error = "متن باید بین ۱۰ تا ۱۵۰۰ نویسه باشد."
+            else:
+                try:
+                    feedback_items = json.loads(kget("player_feedback", "[]") or "[]")
+                    if not isinstance(feedback_items, list):
+                        feedback_items = []
+                except (TypeError, ValueError):
+                    feedback_items = []
+                now = int(time.time())
+                previous = next((item for item in reversed(feedback_items) if safe_int(item.get("uid")) == uid), None)
+                if previous and now - safe_int(previous.get("created_at")) < 300:
+                    error = "برای ثبت پیام بعدی، پنج دقیقه صبر کنید."
+                else:
+                    feedback_items.append({
+                        "uid": uid, "username": str(user.get("username") or ""),
+                        "country_code": str((player or {}).get("c") or ""),
+                        "kind": kind, "kind_fa": allowed_kinds[kind],
+                        "text": message, "created_at": now,
+                    })
+                    kset("player_feedback", json.dumps(feedback_items[-500:], ensure_ascii=False))
+                    print("[player-feedback] {} received from uid={} country={}".format(allowed_kinds[kind], uid, (player or {}).get("c") or "-"))
 
         elif action == "world_event_join":
             if not player or not player.get("c"):
@@ -3063,6 +3095,25 @@ if dp:
             return await msg.answer("سال باید بین ۱۹۳۴ تا ۱۹۵۰ باشد.")
         start_game_clock(kget, kset, year)
         await msg.answer(f"سال بازی روی {year} تنظیم شد و تقویم از امروز ادامه پیدا می‌کند.")
+
+    @dp.message(Command("feedbacks"))
+    async def cmd_feedbacks(msg: Message):
+        if not is_admin(msg.from_user.id):
+            return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
+        try:
+            items = json.loads(kget("player_feedback", "[]") or "[]")
+            if not isinstance(items, list):
+                items = []
+        except (TypeError, ValueError):
+            items = []
+        if not items:
+            return await msg.answer("هنوز گزارش یا بازخوردی ثبت نشده است.")
+        for item in items[-8:][::-1]:
+            stamp = datetime.fromtimestamp(safe_int(item.get("created_at")), TEHRAN_TZ).strftime("%Y-%m-%d %H:%M")
+            country = str(item.get("country_code") or "بدون کشور")
+            header = "{} · {} · {}".format(item.get("kind_fa", "بازخورد"), country, stamp)
+            body_text = str(item.get("text") or "")
+            await msg.answer(header + "\n\n" + body_text[:3500])
 
     @dp.message(Command("resetseason"))
     async def cmd_resetseason(msg: Message):
