@@ -534,6 +534,8 @@ def party_ban(player, body):
         return "حزب انتخاب‌شده معتبر نیست."
     country = COUNTRIES[code]
     ruling = str(country.get("ideology") or country.get("government_type") or "democracy").lower()
+    if ruling not in INTELLIGENCE_IDEOLOGIES:
+        ruling = "democracy"
     if target == ruling:
         return "حزب حاکم را نمی‌توان با این تصمیم ممنوع کرد."
     banned = set(country.get("banned_parties") or [])
@@ -2927,10 +2929,10 @@ if dp:
     async def cmd_start(msg: Message):
         # Membership is checked immediately after the Mini App opens via /api/state.
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="ورود به کارزار جهانی دوم (Mini App)", web_app=WebAppInfo(url=WEBAPP_LINK))]
+            [InlineKeyboardButton(text="ورود به Burnt kingdoms : ww2", web_app=WebAppInfo(url=WEBAPP_LINK))]
         ]) if URL else None
         await msg.answer(
-            "⚔️ <b>به کارزار جهانی دوم ۱۹۳۴ خوش آمدید!</b>\n\nبا ورود به Mini App، عضویت شما در @burnt_kingdoms و @bk_chatt بررسی می‌شود. در صورت نیاز، پنجرهٔ عضویت نمایش داده خواهد شد.\n\nسناریو از ۱ ژانویهٔ ۱۹۳۴ آغاز می‌شود.",
+            "🏰 <b>به Burnt kingdoms : ww2 خوش آمدید!</b> 🎖️\n\nبا ورود به Mini App، عضویت شما در @burnt_kingdoms و @bk_chatt بررسی می‌شود. در صورت نیاز، پنجرهٔ عضویت نمایش داده خواهد شد.\n\n🌍 سناریو از ۱ ژانویهٔ ۱۹۳۴ آغاز می‌شود. برای ساختن تاریخ خود آماده شوید!",
             reply_markup=kb, parse_mode="HTML"
         )
 
@@ -2945,7 +2947,7 @@ if dp:
             [InlineKeyboardButton(text="ورود به کارزار جهانی دوم (Mini App)", web_app=WebAppInfo(url=WEBAPP_LINK))]
         ]) if URL else None
         if call.message:
-            await call.message.answer("✅ عضویت تأیید شد. اکنون می‌توانید وارد بازی شوید.", reply_markup=kb)
+            await call.message.answer("🎉 عضویت شما تأیید شد! آماده‌اید؟ وارد بازی شوید و کشور خود را مدیریت کنید. ⚔️", reply_markup=kb)
 
     @dp.message(Command("season"))
     async def cmd_season(msg: Message):
