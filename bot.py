@@ -3109,7 +3109,7 @@ if dp:
         if not items:
             return await msg.answer("هنوز گزارش یا بازخوردی ثبت نشده است.")
         for item in items[-8:][::-1]:
-            stamp = datetime.fromtimestamp(safe_int(item.get("created_at")), TEHRAN_TZ).strftime("%Y-%m-%d %H:%M")
+            stamp = datetime.fromtimestamp(safe_int(item.get("created_at"))).strftime("%Y-%m-%d %H:%M")
             country = str(item.get("country_code") or "بدون کشور")
             header = "{} · {} · {}".format(item.get("kind_fa", "بازخورد"), country, stamp)
             body_text = str(item.get("text") or "")
