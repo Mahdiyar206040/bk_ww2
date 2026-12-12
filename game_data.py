@@ -1595,8 +1595,13 @@ GOVERNMENT_TYPES = {
 
 
 def _government_type_for_country(country):
+    code = str(country.get("code") or "").upper()
+    # Italy and Japan are represented by their ruling fascist/militarist regimes
+    # in the 1934 scenario, rather than by their underlying royal institutions.
+    if code in {"IT", "JP"}:
+        return "fascism"
     # The United Kingdom is categorized under the game's democracy tag.
-    if str(country.get("code") or "").upper() == "GB":
+    if code == "GB":
         return "democracy"
     regime_type = str(country.get("regime_type") or "").lower()
     regime_fa = str(country.get("regime_fa") or "").lower()
