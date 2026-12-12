@@ -135,19 +135,19 @@
       ".nf-lines{position:absolute;inset:0;pointer-events:none;z-index:1}",
       ".nf-node{position:absolute;z-index:2;width:" + NODE_W + "px;display:flex;flex-direction:column;align-items:center;gap:0;padding:0;border:0;background:none;color:#e5e7eb;font:inherit;cursor:pointer;direction:rtl;-webkit-tap-highlight-color:transparent}",
       ".nf-node:active .medal{transform:scale(.95)}",
-      ".medal{position:relative;width:78px;height:78px;border-radius:50%;padding:4px;background:conic-gradient(from 210deg,#6b5326,#f2d58f,#8a6a2f,#f6e2a8,#6b5326);box-shadow:0 6px 16px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.4);transition:transform .15s}",
-      ".medal .in{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#2a3b57,#0d1625);box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}",
+      ".medal{display:block;position:relative;width:76px;height:76px;padding:3px;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);background:linear-gradient(145deg,#f6e2a8,#8a6a2f 45%,#e8c877 70%,#6b5326);transition:transform .15s,filter .2s}",
+      ".medal .in{display:block;position:relative;width:100%;height:100%;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%);overflow:hidden;background:radial-gradient(circle at 35% 30%,#2a3b57,#0d1625);box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}",
       ".medal .in img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s;filter:sepia(.35) saturate(.85) contrast(1.05)}.medal .in img.ok{opacity:1}",
-      ".medal .mono{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:800;color:rgba(246,220,156,.55)}",
-      ".medal .ring{position:absolute;inset:-5px;width:calc(100% + 10px);height:calc(100% + 10px);transform:rotate(-90deg)}",
-      ".medal .mk{position:absolute;bottom:-3px;left:-3px;width:24px;height:24px;border-radius:50%;padding:4px;box-shadow:0 2px 6px rgba(0,0,0,.6)}",
-      ".nf-plate{position:relative;margin-top:-8px;width:100%;min-height:46px;padding:11px 7px 6px;border-radius:9px;background:linear-gradient(180deg,#1b2a42,#101b2d);border:1px solid #344a6e;text-align:center;box-shadow:0 6px 14px rgba(0,0,0,.4)}",
-      ".nf-plate strong{display:block;font-size:10.5px;line-height:1.55;color:#eef2f7}.nf-plate small{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:2px;font-size:8.5px;color:#93a3bb}.nf-plate small i{width:10px;height:10px}",
-      ".nf-node.done .nf-plate{background:linear-gradient(180deg,#5a4214,#2c200b);border-color:#d6aa52}.nf-node.done .nf-plate strong{color:#fff1cf}.nf-node.done .medal{box-shadow:0 0 18px rgba(227,189,106,.5),0 6px 16px rgba(0,0,0,.55)}",
+      ".medal .mono{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:800;color:rgba(246,220,156,.55)}.medal .mono.bi svg{width:34px;height:34px}",
+      ".medal .ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}",".medal-wrap{position:relative;display:block;width:76px;height:76px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}",
+      ".medal-wrap .mk{position:absolute;z-index:2;bottom:-4px;left:-4px;width:24px;height:24px;border-radius:7px;padding:4px;box-shadow:0 2px 6px rgba(0,0,0,.6);border:1px solid rgba(0,0,0,.4)}",
+      ".nf-plate{position:relative;margin-top:-6px;width:100%;height:62px;display:flex;flex-direction:column;justify-content:center;padding:10px 7px 5px;border-radius:9px;background:linear-gradient(180deg,#1b2a42,#101b2d);border:1px solid #344a6e;text-align:center;box-shadow:0 6px 14px rgba(0,0,0,.4)}",
+      ".nf-plate strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:10px;line-height:1.45;color:#eef2f7}.nf-plate small{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:2px;font-size:8.5px;color:#93a3bb}.nf-plate small i{width:10px;height:10px}",
+      ".nf-node.done .nf-plate{background:linear-gradient(180deg,#5a4214,#2c200b);border-color:#d6aa52}.nf-node.done .nf-plate strong{color:#fff1cf}.nf-node.done .medal-wrap{filter:drop-shadow(0 0 10px rgba(227,189,106,.55))}",
       ".nf-node.done .mk{background:#e3bd6a;color:#1a1307}",
-      ".nf-node.active .nf-plate{border-color:#60a5fa;background:linear-gradient(180deg,#1b3560,#0f1e38)}.nf-node.active .medal{animation:nfPulse 2s ease-in-out infinite}",
-      "@keyframes nfPulse{50%{box-shadow:0 0 0 4px rgba(96,165,250,.25),0 0 26px rgba(96,165,250,.55)}}",
-      ".nf-node.ready .nf-plate{border-color:rgba(74,222,128,.7)}.nf-node.ready .medal{box-shadow:0 0 0 3px rgba(74,222,128,.25),0 6px 16px rgba(0,0,0,.55)}",
+      ".nf-node.active .nf-plate{border-color:#60a5fa;background:linear-gradient(180deg,#1b3560,#0f1e38)}.nf-node.active .medal-wrap{animation:nfPulse 2s ease-in-out infinite}",
+      "@keyframes nfPulse{0%,100%{filter:drop-shadow(0 0 4px rgba(96,165,250,.4))}50%{filter:drop-shadow(0 0 14px rgba(96,165,250,.9))}}",
+      ".nf-node.ready .nf-plate{border-color:rgba(74,222,128,.7)}.nf-node.ready .medal-wrap{filter:drop-shadow(0 0 8px rgba(74,222,128,.55))}",
       ".nf-node.ready .nf-plate small{color:#86efac}",
       ".nf-node.waiting .nf-plate{border-color:rgba(74,222,128,.35)}",
       ".nf-node.locked .medal,.nf-node.year .medal{filter:grayscale(.85) brightness(.7)}.nf-node.locked .nf-plate,.nf-node.year .nf-plate{opacity:.72}",
@@ -184,12 +184,42 @@
   }
 
   /* ---- canvas geometry (RTL: first branch on the right) ---- */
-  function geo() {
-    var fs = data().focuses || [], maxX = 0, maxY = 0;
-    fs.forEach(function (f) { if (f.x > maxX) maxX = f.x; if (f.y > maxY) maxY = f.y; });
-    return { maxX: maxX, maxY: maxY, w: (maxX + 1) * COL + PAD_X * 2, h: PAD_TOP + (maxY + 1) * ROW + 10 };
+  /* چیدمان متقارن: هر شاخه ستونی به پهنای پرجمعیت‌ترین ردیفش دارد و فوکوس‌های هر ردیف
+   * دقیقاً وسط همان ستون چیده می‌شوند؛ ردیف‌ها فشرده می‌شوند تا فاصلهٔ خالی نامتقارن نماند. */
+  var layoutMemo = null, layoutKey = "";
+  function layout() {
+    var fs = data().focuses || [], key = fs.length + ":" + fs.map(function (f) { return f.id + f.x + "," + f.y; }).join("|");
+    if (layoutMemo && key === layoutKey) return layoutMemo;
+    var branches = (data().branches || []).map(function (b) { return b.id; });
+    fs.forEach(function (f) { if (branches.indexOf(f.branch) === -1) branches.push(f.branch); });
+    var at = {}, bands = {}, start = 0, maxY = 0;
+    var ys = []; fs.forEach(function (f) { if (ys.indexOf(f.y) === -1) ys.push(f.y); });
+    ys.sort(function (a, b) { return a - b; });
+    var rowOf = {}; ys.forEach(function (y, i) { rowOf[y] = i; });
+    branches.forEach(function (bid) {
+      var list = fs.filter(function (f) { return f.branch === bid; });
+      if (!list.length) return;
+      var rows = {};
+      list.forEach(function (f) { var r = rowOf[f.y]; (rows[r] = rows[r] || []).push(f); });
+      var width = 0;
+      Object.keys(rows).forEach(function (r) { width = Math.max(width, rows[r].length); });
+      width = Math.max(width, 2);
+      Object.keys(rows).forEach(function (r) {
+        var row = rows[r].sort(function (a, b) { return a.x - b.x; }), off = (width - row.length) / 2;
+        row.forEach(function (f, i) { at[f.id] = { col: start + off + i, row: +r }; if (+r > maxY) maxY = +r; });
+      });
+      bands[bid] = { start: start, width: width };
+      start += width;
+    });
+    layoutKey = key;
+    return (layoutMemo = { at: at, bands: bands, cols: start, maxY: maxY });
   }
-  function pos(f, g) { return { left: PAD_X + (g.maxX - f.x) * COL + (COL - NODE_W) / 2, top: PAD_TOP + f.y * ROW }; }
+  function geo() {
+    var L = layout();
+    return { L: L, cols: L.cols, maxY: L.maxY, w: L.cols * COL + PAD_X * 2, h: PAD_TOP + (L.maxY + 1) * ROW + 10 };
+  }
+  function cell(f, g) { return g.L.at[f.id] || { col: 0, row: 0 }; }
+  function pos(f, g) { var c = cell(f, g); return { left: Math.round(PAD_X + (g.cols - 1 - c.col) * COL + (COL - NODE_W) / 2), top: PAD_TOP + c.row * ROW }; }
 
   function medal(f, s, big) {
     var mk = s === "done" ? SVG.check : s === "blocked" ? SVG.cross : (s === "locked" || s === "year") ? SVG.lock : "";
@@ -199,7 +229,10 @@
       var pct = Math.min(1, Math.max(0, (Date.now() / 1000 - a.started_at) / tot)), C = 2 * Math.PI * 46;
       ring = '<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(2,6,23,.7)" stroke-width="6"/><circle data-nf-ring="' + fin + '" data-nf-start="' + a.started_at + '" cx="50" cy="50" r="46" fill="none" stroke="#60a5fa" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"/></svg>';
     }
-    return '<span class="medal"' + (big ? ' style="width:100%;height:100%"' : "") + '><span class="in"><span class="mono">' + mono(f) + '</span><img data-nf-wiki="' + esc(f.wiki) + '" alt=""></span>' + ring + (mk && !big ? '<span class="mk">' + mk + "</span>" : "") + "</span>";
+    var icon = BRANCH_SVG[f.branch] ? '<span class="mono bi">' + BRANCH_SVG[f.branch] + "</span>" : '<span class="mono">' + mono(f) + "</span>";
+    var inner = '<span class="medal"' + (big ? ' style="width:100%;height:100%"' : "") + '><span class="in">' + icon + '<img data-nf-wiki="' + esc(f.wiki) + '" alt=""></span>' + ring + "</span>";
+    if (big) return inner;
+    return '<span class="medal-wrap">' + inner + (mk ? '<span class="mk">' + mk + "</span>" : "") + "</span>";
   }
 
   function nodeHtml(f, st, g) {
@@ -217,9 +250,9 @@
     var map = fmap(), out = "", drawn = {};
     function anchor(f, where) {
       var p = pos(f, g), cx = p.left + NODE_W / 2;
-      if (where === "bottom") return { x: cx, y: p.top + 124 };
-      if (where === "top") return { x: cx, y: p.top + 2 };
-      return { x: cx, y: p.top + 39 };
+      if (where === "bottom") return { x: cx, y: p.top + 132 };
+      if (where === "top") return { x: cx, y: p.top };
+      return { x: cx, y: p.top + 38 };
     }
     (data().focuses || []).forEach(function (f) {
       var links = f.prereqs.map(function (id) { return { id: id, dash: false }; }).concat(f.any_of.map(function (id) { return { id: id, dash: true }; }));
@@ -232,13 +265,20 @@
       });
       f.exclusive.forEach(function (oid) {
         var o = map[oid];
-        if (!o || o.y !== f.y) return;
+        if (!o || cell(o, g).row !== cell(f, g).row) return;
         var key = [f.id, oid].sort().join("|");
         if (drawn[key]) return;
         // only link direct neighbours in the row
-        var between = f.exclusive.some(function (k) { var m = map[k]; return m && m.id !== oid && m.y === f.y && (m.x - f.x) * (m.x - o.x) < 0; });
-        if (between) return;
+        var cf = cell(f, g).col, co = cell(o, g).col;
+        var between = f.exclusive.some(function (k) { var m = map[k]; if (!m || m.id === oid) return false; var cm = cell(m, g); return cm.row === cell(f, g).row && (cm.col - cf) * (cm.col - co) < 0; });
         drawn[key] = 1;
+        if (between || Math.abs(cf - co) > 1.01) {
+          var ta = anchor(f, "top"), tb = anchor(o, "top"), ax = (ta.x + tb.x) / 2, ay = ta.y - 26;
+          out += '<path d="M' + ta.x + " " + (ta.y + 6) + " Q " + ax + " " + (ay - 22) + " " + tb.x + " " + (tb.y + 6) + '" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="5 4" opacity=".85"/>' +
+            '<circle cx="' + ax + '" cy="' + (ay - 8) + '" r="9" fill="#1a0b0b" stroke="#dc2626" stroke-width="2"/>' +
+            '<path d="M' + (ax - 3.5) + " " + (ay - 11.5) + " L " + (ax + 3.5) + " " + (ay - 4.5) + " M " + (ax + 3.5) + " " + (ay - 11.5) + " L " + (ax - 3.5) + " " + (ay - 4.5) + '" stroke="#fca5a5" stroke-width="2" stroke-linecap="round"/>';
+          return;
+        }
         var a = anchor(f, "mid"), b = anchor(o, "mid"), x1 = Math.min(a.x, b.x) + 42, x2 = Math.max(a.x, b.x) - 42, mx = (x1 + x2) / 2;
         out += '<path d="M' + x1 + " " + a.y + " H " + x2 + '" stroke="#dc2626" stroke-width="2.4" opacity=".85"/>' +
           '<circle cx="' + mx + '" cy="' + a.y + '" r="10" fill="#1a0b0b" stroke="#dc2626" stroke-width="2"/>' +
@@ -251,10 +291,9 @@
   function bandsHtml(g) {
     var fs = data().focuses || [];
     return (data().branches || []).map(function (b) {
-      var xs = fs.filter(function (f) { return f.branch === b.id; }).map(function (f) { return f.x; });
-      if (!xs.length) return "";
-      var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
-      var left = PAD_X + (g.maxX - maxX) * COL, width = (maxX - minX + 1) * COL;
+      var band = g.L.bands[b.id];
+      if (!band) return "";
+      var left = PAD_X + (g.cols - band.start - band.width) * COL, width = band.width * COL;
       return '<div class="nf-band" data-nf-band="' + b.id + '" style="left:' + left + "px;width:" + width + 'px"><div class="nf-band-h"><i>' + (BRANCH_SVG[b.id] || "") + "</i>" + esc(b.fa) + "</div></div>";
     }).join("");
   }

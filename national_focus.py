@@ -222,7 +222,7 @@ def apply_focus_reward(player, reward, safe_int, safe_float):
         if key == "satisfaction":
             player[key] = max(0, min(100, safe_float(player.get(key)) + amount))
         elif key in ("power",):
-            player[key] = max(0, safe_float(player.get(key)) + amount)
+            player[key] = max(0, min(250, safe_float(player.get(key)) + amount))
         elif key in ("money", "food", "oil"):
             player[key] = max(0, safe_int(player.get(key)) + amount)
         elif key == "materials":

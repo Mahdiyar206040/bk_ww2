@@ -9,7 +9,7 @@ import os
 import re
 import random
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from urllib.parse import parse_qsl
 
@@ -450,10 +450,76 @@ REVOLUTION_TRANSITIONS = {
     "communism": ("fascism", "democracy"),
     "democracy": ("communism", "fascism")
 }
-REVOLUTION_REQUIREMENTS = {
-    "power": 90, "money": 100000, "satisfaction": 70,
-    "food": 15000, "oil": 3000, "buildings": 3
-}
+REVOLUTION_REQUIREMENTS = {"popularity": 51, "power": 100, "satisfaction": 35}
+REVOLUTION_POWER_COST = 100
+PARTY_CAMPAIGN_POWER = 30
+PARTY_CAMPAIGN_GAIN = 6
+PARTY_CAMPAIGN_COOLDOWN = 6 * 3600
+PARTY_CAMPAIGN_CAP = 75
+
+
+def revolution_money_cost(player):
+    return max(40_000, safe_int(player.get("income_base")) * 2)
+
+
+def party_campaign_money(player):
+    return max(8_000, safe_int(player.get("income_base")) // 3)
+
+
+def revolution_status(player):
+    code = str((player or {}).get("c") or "").upper()
+    if not code or code not in COUNTRIES:
+        return None
+    country = COUNTRIES.get(code, {})
+    current = str(country.get("government_type") or "democracy").lower()
+    now = int(time.time())
+    return {
+        "current": current,
+        "used": bool(country.get("revolution_used")),
+        "allowed": list(REVOLUTION_TRANSITIONS.get(current, ())),
+        "popularity": party_popularity_for(code),
+        "requirements": REVOLUTION_REQUIREMENTS,
+        "power_cost": REVOLUTION_POWER_COST,
+        "money_cost": revolution_money_cost(player),
+        "campaign": {
+            "power": PARTY_CAMPAIGN_POWER, "money": party_campaign_money(player),
+            "gain": PARTY_CAMPAIGN_GAIN, "cap": PARTY_CAMPAIGN_CAP,
+            "ready_at": safe_int((player or {}).get("party_campaign_ready_at")),
+            "now": now,
+        },
+    }
+
+
+def party_campaign(player, body):
+    """Fund a party (HOI4 'boost party popularity'): +6% support per campaign."""
+    code = str(player.get("c") or "").upper()
+    target = str(body.get("target") or "").strip().lower()
+    if code not in COUNTRIES or target not in INTELLIGENCE_IDEOLOGIES:
+        return "حزب انتخاب‌شده معتبر نیست."
+    now = int(time.time())
+    ready_at = safe_int(player.get("party_campaign_ready_at"))
+    if ready_at > now:
+        left = ready_at - now
+        return f"کمپین بعدی تا {left // 3600} ساعت و {(left % 3600) // 60} دقیقهٔ دیگر آماده می‌شود."
+    values = party_popularity_for(code)
+    if values[target] >= PARTY_CAMPAIGN_CAP:
+        return f"محبوبیت این حزب به سقف {PARTY_CAMPAIGN_CAP}٪ کمپین داخلی رسیده است."
+    money = party_campaign_money(player)
+    if safe_float(player.get("power")) < PARTY_CAMPAIGN_POWER:
+        return f"برای کمپین به {PARTY_CAMPAIGN_POWER} قدرت سیاسی نیاز دارید."
+    if safe_int(player.get("money")) < money:
+        return f"برای کمپین به {money:,} دلار نیاز دارید."
+    gain = min(PARTY_CAMPAIGN_GAIN, PARTY_CAMPAIGN_CAP - values[target])
+    others = [k for k in INTELLIGENCE_IDEOLOGIES if k != target]
+    pool = sum(values[k] for k in others) or 1
+    for k in others:
+        values[k] = max(0, values[k] - round(gain * values[k] / pool))
+    values[target] += gain
+    save_party_popularity(code, values)
+    player["power"] = safe_float(player.get("power")) - PARTY_CAMPAIGN_POWER
+    player["money"] = safe_int(player.get("money")) - money
+    player["party_campaign_ready_at"] = now + PARTY_CAMPAIGN_COOLDOWN
+    return None
 
 
 def perform_revolution(uid, player, body):
@@ -468,39 +534,33 @@ def perform_revolution(uid, player, body):
     allowed = REVOLUTION_TRANSITIONS.get(current, ())
     if target not in allowed:
         return "این مسیر با ساختار سیاسی فعلی کشور سازگار نیست."
-    buildings = player.get("buildings") if isinstance(player.get("buildings"), dict) else {}
-    built_count = sum(max(0, safe_int(value)) for value in buildings.values())
+    popularity = party_popularity_for(code)
+    money_cost = revolution_money_cost(player)
     checks = {
+        "popularity": popularity.get(target, 0),
         "power": safe_float(player.get("power")),
-        "money": safe_float(player.get("money")),
         "satisfaction": safe_float(player.get("satisfaction")),
-        "food": safe_float(player.get("food")),
-        "oil": safe_float(player.get("oil")),
-        "buildings": built_count
     }
-    labels = {
-        "power": "قدرت سیاسی", "money": "خزانه", "satisfaction": "رضایت عمومی",
-        "food": "ذخیره غذا", "oil": "ذخیره نفت", "buildings": "ساختمان‌های اقتصادی"
-    }
+    labels = {"popularity": "محبوبیت حزب انقلابی (٪)", "power": "قدرت سیاسی", "satisfaction": "رضایت عمومی (٪)"}
     missing = [
         f"{labels[key]}: حداقل {REVOLUTION_REQUIREMENTS[key]:,}"
         for key in REVOLUTION_REQUIREMENTS
         if checks[key] < REVOLUTION_REQUIREMENTS[key]
     ]
+    if safe_int(player.get("money")) < money_cost:
+        missing.append(f"خزانه: حداقل {money_cost:,} دلار")
     if missing:
         return "شرایط انقلاب هنوز کامل نیست: " + "، ".join(missing)
-    if safe_float(player.get("money")) < 60000 or safe_float(player.get("power")) < 40:
-        return "خزانه یا قدرت سیاسی برای تأمین هزینه انقلاب کافی نیست."
 
     rule = REVOLUTION_RULES[target]
     country_name = str(country.get("name_fa") or code)
     country_name_en = str(country.get("name_en") or code)
     previous = current
-    player["power"] = safe_float(player.get("power")) - 40
-    player["money"] = safe_int(player.get("money")) - 60000
-    player["food"] = safe_int(player.get("food")) - 6000
-    player["oil"] = safe_int(player.get("oil")) - 1200
+    player["power"] = safe_float(player.get("power")) - REVOLUTION_POWER_COST
+    player["money"] = safe_int(player.get("money")) - money_cost
     player["satisfaction"] = max(0, safe_float(player.get("satisfaction")) - 10)
+    # Unrest during the takeover costs part of the trained army.
+    player["infantry"] = int(safe_int(player.get("infantry")) * 0.9)
 
     new_leader = f"{rule['leader_prefix']} {country_name}"
     english_leaders = {"communism": "Chair of the People's Council", "fascism": "Leader of the National Council", "democracy": "President"}
@@ -629,45 +689,12 @@ def safe_float(value, default=0.0):
 
 
 def starting_resources(code):
-    profiles = {
-        "DE": {"power":86,"money":85000,"income":6200,"infantry":620000,"satisfaction":72,"oil":18000,"food":42000},
-        "IT": {"power":68,"money":59000,"income":4100,"infantry":390000,"satisfaction":69,"oil":8500,"food":31000},
-        "JP": {"power":79,"money":71000,"income":5000,"infantry":500000,"satisfaction":73,"oil":8000,"food":36000},
-        "GB": {"power":88,"money":101000,"income":6900,"infantry":450000,"satisfaction":76,"oil":32000,"food":56000},
-        "US": {"power":100,"money":125000,"income":9500,"infantry":700000,"satisfaction":82,"oil":90000,"food":90000},
-        "FR": {"power":82,"money":78000,"income":5200,"infantry":500000,"satisfaction":74,"oil":12000,"food":48000},
-        "SU": {"power":96,"money":92000,"income":7000,"infantry":900000,"satisfaction":68,"oil":24000,"food":70000},
-        "RU": {"power":96,"money":92000,"income":7000,"infantry":900000,"satisfaction":68,"oil":24000,"food":70000},
-        "CN": {"power":60,"money":35000,"income":2200,"infantry":350000,"satisfaction":58,"oil":2000,"food":50000},
-        "PL": {"power":64,"money":42000,"income":2600,"infantry":300000,"satisfaction":70,"oil":1000,"food":28000},
-        "IR": {"power":50,"money":25000,"income":1700,"infantry":120000,"satisfaction":75,"oil":5000,"food":30000},
-        "IN": {"power":57,"money":30000,"income":2100,"infantry":280000,"satisfaction":63,"oil":3500,"food":45000},
-        "CA": {"power":58,"money":48000,"income":3300,"infantry":160000,"satisfaction":80,"oil":18000,"food":36000},
-        "AU": {"power":48,"money":37000,"income":2400,"infantry":110000,"satisfaction":79,"oil":7000,"food":28000},
-        "BR": {"power":45,"money":33000,"income":2100,"infantry":140000,"satisfaction":73,"oil":4000,"food":38000},
-        "TR": {"power":52,"money":31000,"income":2000,"infantry":220000,"satisfaction":67,"oil":2500,"food":30000},
-        "ES": {"power":49,"money":32000,"income":1900,"infantry":180000,"satisfaction":61,"oil":1500,"food":26000},
-    }
-    if code in profiles:
-        return dict(profiles[code])
-    seed = sum(ord(ch) for ch in str(code or "XX"))
-    tier = 0.78 if seed % 5 == 0 else 0.64 if seed % 3 == 0 else 0.48
-    faction = COUNTRIES.get(code, {}).get("faction")
-    faction_boost = 1.04 if faction == "allies" else 1.02 if faction == "comintern" else 1 if faction == "axis" else 0.88
-    return {
-        "power": round((30 + seed % 38) * faction_boost),
-        "money": round((16000 + (seed % 15) * 1800) * tier),
-        "income": round((900 + (seed % 11) * 170) * tier),
-        "infantry": round((45000 + (seed % 16) * 18000) * tier),
-        "satisfaction": 55 + seed % 31,
-        "oil": round((500 + (seed % 13) * 900) * tier),
-        "food": round((8000 + (seed % 17) * 2100) * tier),
-    }
+    """Historical starting stock scaled by the country's 1934 area, population and industry."""
+    return starting_profile(str(code or "").upper())
 
 
 MILITARY_CATALOG = {
     # Non-combat historical logistics and public-service units for the 1934-era setting.
-    "infantry_unit": {"name": "گردان پیاده‌نظام", "category": "land", "price": 2500, "manufacturer": "نیروی بومی کشور", "year": "۱۹۳۴", "unit_label": "هر واحد: ۱٬۰۰۰ نفر", "image": "static/military/infantry.svg", "people": 1000},
     "engineering_corps": {"name": "واحد مهندسی و راه‌سازی", "category": "land", "price": 1800, "manufacturer": "نیروی بومی کشور", "year": "۱۹۳۴", "unit_label": "هر واحد", "image": "static/military/engineering.svg"},
     "opel_blitz_logistics": {"name": "کامیون تدارکاتی Opel Blitz", "category": "land", "price": 3800, "manufacturer": "آلمان", "year": "۱۹۳۷", "unit_label": "هر دستگاه", "image": "static/military/truck.svg"},
     "ju52_transport": {"name": "هواپیمای ترابری Junkers Ju 52", "category": "air", "price": 14000, "manufacturer": "آلمان", "year": "۱۹۳۲", "unit_label": "هر فروند", "image": "static/military/transport-plane.svg"},
@@ -677,9 +704,11 @@ MILITARY_CATALOG = {
 }
 
 from military_forces import country_catalog, production_fields
+from country_profiles import POLITICAL_POWER_CAP, daily_rates, public_profiles, starting_profile
 from research import (BUILDING_TECH, TECHS, TECH_BRANCHES, TECH_ITEMS, tech_items_for, advance_research, required_tech_for, research_action,
                       research_slots, researched, reset_game_clock, start_game_clock, tech_tree_payload, year_info,
-                      game_year as research_game_year)
+                      game_year as research_game_year, sync_game_clock)
+sync_game_clock(kget, kset)
 
 
 def military_catalog_for(player):
@@ -769,28 +798,34 @@ def run_military_factories(player):
         for res, need in recipe.items():
             change_resource(player, res, -safe_int(need) * possible)
         inventory[item_id] = safe_int(inventory.get(item_id)) + possible
-        people = safe_int(item.get("people"))
-        if people:
-            player["infantry"] = safe_int(player.get("infantry")) + people * possible
         produced_today[item_id] = possible
     player["military_inventory"] = inventory
     player["military_last_production"] = produced_today
 
 
+PROFILE_VERSION = 2
+
+
+def clamp_power(player):
+    player["power"] = round(max(0.0, min(float(POLITICAL_POWER_CAP), safe_float(player.get("power")))), 2)
+
+
 def ensure_economy(player):
     if not player or not player.get("c"):
         return False
-    base = starting_resources(str(player.get("c")).upper())
+    code = str(player.get("c")).upper()
+    base = starting_resources(code)
     changed = False
     defaults = {
         "money": base["money"],
         "income_base": base["income"],
         "power": base["power"],
         "infantry": base["infantry"],
+        "manpower": base["manpower"],
         "oil": base["oil"],
         "food": base["food"],
         "satisfaction": safe_int(player.get("happy"), base["satisfaction"]),
-        "buildings": {},
+        "buildings": dict(base["buildings"]),
         "vault": 0,
         "loan": 0,
         "loan_original": 0,
@@ -799,13 +834,16 @@ def ensure_economy(player):
         "statement_history": [],
         "statement_strikes": 0,
         "statement_suspended_until": 0,
-        "materials": {key: 0 for key in MATERIAL_KEYS},
+        "materials": dict(base["materials"]),
         "military_factories": {},
         "military_inventory": {},
+        "army_units": [],
+        "army_training": [],
         "famine_days": 0,
         "unrest_days": 0,
         "elimination_reason": "",
     }
+    fresh = "money" not in player
     for key, value in defaults.items():
         if key not in player:
             player[key] = value
@@ -823,6 +861,10 @@ def ensure_economy(player):
         if not isinstance(player.get(key), dict):
             player[key] = {}
             changed = True
+    for key in ("army_units", "army_training"):
+        if not isinstance(player.get(key), list):
+            player[key] = []
+            changed = True
     for material in MATERIAL_KEYS:
         if material not in player["materials"]:
             player["materials"][material] = 0
@@ -831,45 +873,102 @@ def ensure_economy(player):
         if key not in player:
             player[key] = 0
             changed = True
+    # One-time migration to the area-based starting profile: existing countries
+    # are topped up to (never reduced below) their historical starting stock.
+    if safe_int(player.get("profile_version")) < PROFILE_VERSION:
+        if not fresh:
+            for key in ("money", "oil", "food", "manpower"):
+                player[key] = max(safe_int(player.get(key)), safe_int(base[key]))
+            player["infantry"] = max(safe_int(player.get("infantry")), safe_int(base["infantry"]))
+            player["income_base"] = max(safe_int(player.get("income_base")), safe_int(base["income"]))
+            for material, amount in base["materials"].items():
+                player["materials"][material] = max(safe_int(player["materials"].get(material)), safe_int(amount))
+            for building, amount in base["buildings"].items():
+                player["buildings"][building] = max(safe_int(player["buildings"].get(building)), safe_int(amount))
+            # The former auto-producing infantry factories are refunded: soldiers now
+            # come from daily manpower and player-ordered training.
+            old_inf = safe_int(player["military_factories"].pop("infantry_unit", 0))
+            if old_inf:
+                player["money"] = safe_int(player.get("money")) + old_inf * 15000
+            player["military_inventory"].pop("infantry_unit", None)
+        player["profile_version"] = PROFILE_VERSION
+        changed = True
+    previous_power = player.get("power")
+    clamp_power(player)
+    if previous_power != player["power"]:
+        changed = True
     player["satisfaction"] = max(0.0, min(100.0, safe_float(player.get("satisfaction"), base["satisfaction"])))
     return changed
 
 
+def oil_bonus_percent(buildings):
+    bonus = 0
+    for key, count in (buildings or {}).items():
+        data = ECONOMY_BUILDINGS.get(key) or {}
+        bonus += safe_int(data.get("oil_bonus")) * max(0, safe_int(count))
+    return min(60, bonus)
+
+
+def daily_yields(player):
+    """What the next midnight settlement will deliver (used by the UI)."""
+    buildings = player.get("buildings") or {}
+    rates = daily_rates(player.get("c"))
+    out = {"money": safe_int(player.get("income_base")), "food": 0, "oil": 0, "materials": {}, "welfare": 0.0}
+    oil_mult = 1 + oil_bonus_percent(buildings) / 100
+    for key, count in buildings.items():
+        data = ECONOMY_BUILDINGS.get(key)
+        amount = max(0, safe_int(count))
+        if not data or amount <= 0:
+            continue
+        out["money"] += safe_int(data.get("income")) * amount
+        out["food"] += safe_int(data.get("food")) * amount
+        out["welfare"] += float(data.get("happy", 0)) * amount
+        resource = data.get("resource")
+        if resource == "oil":
+            out["oil"] += int(safe_int(data.get("production")) * amount * oil_mult)
+        elif resource:
+            out["materials"][resource] = out["materials"].get(resource, 0) + safe_int(data.get("production")) * amount
+    out["political_power"] = rates["political_power"]
+    out["manpower"] = rates["manpower"]
+    out["manpower_cap"] = rates["manpower_cap"]
+    out["political_power_cap"] = POLITICAL_POWER_CAP
+    return out
+
+
+def next_settlement_at():
+    now = datetime.now(TEHRAN_TZ)
+    tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return int(tomorrow.timestamp())
+
+
 def apply_daily_economy(player):
+    """Daily settlement, paid once per Tehran calendar day at 00:00 (Asia/Tehran)."""
     if not player or not player.get("c") or player.get("alive") is False:
         return False
     changed = ensure_economy(player)
+    changed = advance_training(player) or changed
     today = datetime.now(TEHRAN_TZ).date().toordinal()
     last_day = safe_int(player.get("economy_day"), today)
     days = max(0, min(30, today - last_day))
     if days <= 0:
         return changed
-    buildings = player.get("buildings", {})
     for _ in range(days):
-        cash_income = safe_int(player.get("income_base"))
-        food_output = 0
-        welfare = 0.0
+        y = daily_yields(player)
         materials = player.setdefault("materials", {key: 0 for key in MATERIAL_KEYS})
-        for key, count in buildings.items():
-            data = ECONOMY_BUILDINGS.get(key)
-            amount = max(0, safe_int(count))
-            if not data or amount <= 0:
-                continue
-            cash_income += safe_int(data.get("income")) * amount
-            food_output += safe_int(data.get("food")) * amount
-            welfare += float(data.get("happy", 0)) * amount
-            resource = data.get("resource")
-            if resource == "oil":
-                player["oil"] = safe_int(player.get("oil")) + safe_int(data.get("production")) * amount
-            elif resource:
-                materials[resource] = safe_int(materials.get(resource)) + safe_int(data.get("production")) * amount
-        player["money"] = safe_int(player.get("money")) + cash_income
+        player["money"] = safe_int(player.get("money")) + y["money"]
+        player["oil"] = safe_int(player.get("oil")) + y["oil"]
+        for resource, amount in y["materials"].items():
+            materials[resource] = safe_int(materials.get(resource)) + amount
+        # Daily political power (max 250) and manpower (HOI4-style recruitable pool).
+        player["power"] = safe_float(player.get("power")) + y["political_power"]
+        clamp_power(player)
+        player["manpower"] = min(y["manpower_cap"], safe_int(player.get("manpower")) + y["manpower"])
         # Mines have delivered today's resources; military factories now consume them.
         run_military_factories(player)
-        if safe_int(buildings.get("bank")) > 0:
+        if safe_int(player.get("buildings", {}).get("bank")) > 0:
             player["vault"] = safe_int(player.get("vault")) + int(safe_int(player.get("vault")) * 0.001)
         daily_food_need = 150 + max(0, safe_int(player.get("infantry"))) // 3000
-        next_food = safe_int(player.get("food")) + food_output - daily_food_need
+        next_food = safe_int(player.get("food")) + y["food"] - daily_food_need
         if next_food < 0:
             player["food"] = 0
             player["famine_days"] = safe_int(player.get("famine_days")) + 1
@@ -878,7 +977,7 @@ def apply_daily_economy(player):
             player["food"] = next_food
             player["famine_days"] = 0
         daily_welfare_need = 2 + max(0, safe_int(player.get("infantry"))) // 150000
-        player["satisfaction"] = max(0.0, min(100.0, safe_float(player.get("satisfaction")) + welfare * 0.5 - daily_welfare_need))
+        player["satisfaction"] = max(0.0, min(100.0, safe_float(player.get("satisfaction")) + y["welfare"] * 0.5 - daily_welfare_need))
         if safe_float(player.get("satisfaction")) < 20:
             player["unrest_days"] = safe_int(player.get("unrest_days")) + 1
         else:
@@ -899,9 +998,131 @@ def apply_daily_economy(player):
             player["loan"] = max(0, debt + interest - payment)
             if player["loan"] == 0:
                 player["loan_original"] = 0
+        if player.get("alive") is False:
+            break
     player["economy_day"] = today
-    changed = True
+    player["last_settlement_at"] = int(time.time())
+    return True
+
+
+# ---- Army training (HOI4 style): manpower + produced equipment -> battalions ----
+ARMY_TEMPLATES = {
+    "infantry": {
+        "fa": "گردان پیاده‌نظام", "manpower": 1000, "equipment": 1, "money": 2500, "hours": 6, "base_attack": 8,
+        "classes": ("small_arms",), "desc": "۱٬۰۰۰ سرباز با یک محمولهٔ سلاح سبک (تفنگ، مسلسل یا تپانچه)",
+        "image": "static/military/infantry.svg",
+    },
+    "artillery": {
+        "fa": "گردان توپخانه", "manpower": 500, "equipment": 1, "money": 4000, "hours": 8, "base_attack": 4,
+        "classes": ("artillery",), "desc": "۵۰۰ توپچی با یک آتشبار توپخانه، هویتزر، خمپاره، ضدتانک یا پدافند",
+        "image": "static/military/engineering.svg",
+    },
+    "armor": {
+        "fa": "گردان زرهی", "manpower": 400, "equipment": 5, "money": 6000, "hours": 10, "base_attack": 6,
+        "classes": ("armor",), "desc": "۴۰۰ خدمه با ۵ دستگاه تانک یا خودروی زرهی",
+        "image": "static/military/truck.svg",
+    },
+}
+ARMY_TRAINING_LIMIT = 10
+
+
+def equipment_class(item):
+    if not item or item.get("category") != "land":
+        return ""
+    text = " ".join(str(item.get(k) or "") for k in ("role", "name"))
+    if any(k in text for k in ("توپخانه", "هویتزر", "خمپاره", "ضدتانک", "پدافند")):
+        return "artillery"
+    if any(k in text for k in ("تانک", "خودروی زرهی", "زرهی")):
+        return "armor"
+    if any(k in text for k in ("تفنگ", "مسلسل", "تپانچه")):
+        return "small_arms"
+    return ""
+
+
+def advance_training(player):
+    queue = player.get("army_training")
+    if not isinstance(queue, list) or not queue:
+        return False
+    now = int(time.time())
+    still, changed = [], False
+    units = player.setdefault("army_units", [])
+    for order in queue:
+        if not isinstance(order, dict):
+            changed = True
+            continue
+        if safe_int(order.get("finish_at")) <= now:
+            units.append({
+                "id": order.get("id"), "template": order.get("template"), "item_id": order.get("item_id"),
+                "item_name": order.get("item_name"), "count": safe_int(order.get("count"), 1),
+                "manpower": safe_int(order.get("manpower")), "attack": safe_int(order.get("attack")),
+                "trained_at": now,
+            })
+            player["infantry"] = safe_int(player.get("infantry")) + safe_int(order.get("manpower"))
+            changed = True
+        else:
+            still.append(order)
+    player["army_training"] = still
     return changed
+
+
+def army_train(player, body):
+    template_id = str(body.get("template") or "").strip()
+    template = ARMY_TEMPLATES.get(template_id)
+    item_id = str(body.get("item_id") or "").strip()
+    count = safe_int(body.get("count", 1))
+    if not template or not 1 <= count <= ARMY_TRAINING_LIMIT:
+        return "نوع یگان یا تعداد گردان معتبر نیست."
+    if len(player.get("army_training") or []) >= 8:
+        return "حداکثر ۸ سفارش آموزش هم‌زمان مجاز است؛ صبر کنید یکی تمام شود."
+    catalog = military_catalog_for(player)
+    item = catalog.get(item_id)
+    if not item or equipment_class(item) not in template["classes"]:
+        return "تجهیزات انتخاب‌شده برای این نوع یگان مناسب نیست."
+    inventory = player.get("military_inventory") or {}
+    need_equipment = template["equipment"] * count
+    need_manpower = template["manpower"] * count
+    need_money = template["money"] * count
+    if safe_int(inventory.get(item_id)) < need_equipment:
+        return f"موجودی «{item.get('name')}» کافی نیست؛ {need_equipment:,} واحد لازم است. ابتدا آن را در کارخانه تولید کنید."
+    if safe_int(player.get("manpower")) < need_manpower:
+        return f"نیروی انسانی کافی نیست؛ {need_manpower:,} نفر لازم است. نیروی انسانی هر روز ساعت ۰۰:۰۰ افزایش می‌یابد."
+    if safe_int(player.get("money")) < need_money:
+        return f"خزانه برای هزینهٔ آموزش کافی نیست؛ {need_money:,} دلار لازم است."
+    inventory[item_id] = safe_int(inventory.get(item_id)) - need_equipment
+    player["military_inventory"] = inventory
+    player["manpower"] = safe_int(player.get("manpower")) - need_manpower
+    player["money"] = safe_int(player.get("money")) - need_money
+    now = int(time.time())
+    attack = (template["base_attack"] + safe_int(item.get("attack")) * template["equipment"]) * count
+    player.setdefault("army_training", []).append({
+        "id": f"unit-{now}-{len(player.get('army_units') or []) + len(player['army_training']) + 1}",
+        "template": template_id, "item_id": item_id, "item_name": item.get("name"), "count": count,
+        "manpower": need_manpower, "attack": attack, "started_at": now,
+        "finish_at": now + template["hours"] * 3600,
+    })
+    return None
+
+
+def army_disband(player, body):
+    unit_id = str(body.get("unit_id") or "")
+    units = player.get("army_units") or []
+    unit = next((u for u in units if u.get("id") == unit_id), None)
+    if not unit:
+        return "یگان پیدا نشد."
+    units.remove(unit)
+    # Soldiers return to the manpower pool; equipment goes back to storage.
+    manpower = safe_int(unit.get("manpower"))
+    player["infantry"] = max(0, safe_int(player.get("infantry")) - manpower)
+    player["manpower"] = safe_int(player.get("manpower")) + manpower
+    template = ARMY_TEMPLATES.get(unit.get("template")) or {}
+    inv = player.setdefault("military_inventory", {})
+    if unit.get("item_id"):
+        inv[unit["item_id"]] = safe_int(inv.get(unit["item_id"])) + safe_int(template.get("equipment"), 1) * safe_int(unit.get("count"), 1)
+    return None
+
+
+def tax_amount(player):
+    return max(10_000, safe_int(player.get("income_base")))
 
 
 def economy_action(player, action, body):
@@ -928,7 +1149,7 @@ def economy_action(player, action, body):
         if player.get("tax_date") == today:
             return "مالیات امروز قبلاً دریافت شده است."
         player["tax_date"] = today
-        player["money"] = safe_int(player.get("money")) + ECONOMY_TAX_AMOUNT
+        player["money"] = safe_int(player.get("money")) + tax_amount(player)
         player["satisfaction"] = max(0, safe_int(player.get("satisfaction")) - 4)
     elif action == "economy_bank":
         if safe_int(player.get("buildings", {}).get("bank")) < 1:
@@ -1441,6 +1662,7 @@ def diplomacy_state_for(uid):
 INTELLIGENCE_ESTABLISH_COST = 25_000
 INTELLIGENCE_UPGRADE_COSTS = {2: 15_000, 3: 25_000, 4: 40_000, 5: 60_000, 6: 85_000, 7: 115_000, 8: 150_000, 9: 190_000, 10: 240_000}
 INTELLIGENCE_IDEOLOGIES = {"democracy", "fascism", "communism"}
+INTELLIGENCE_DETENTION_SECONDS = 48 * 3600
 INTELLIGENCE_OPERATIONS = {
     "protest": {"cost": 4_000, "duration": 1800},
     "counterintel": {"cost": 6_000, "duration": 3600},
@@ -1570,12 +1792,21 @@ def refresh_intelligence(uid, player, test_players=None):
         intel["security_last_decay_at"] = now
         changed = True
 
+    for spy in intel.get("spy_roster", []):
+        if isinstance(spy, dict) and spy.get("status") == "detained" and now - safe_int(spy.get("captured_at"), now) >= INTELLIGENCE_DETENTION_SECONDS:
+            spy["status"] = "available"
+            spy.pop("captured_by", None)
+            spy.pop("captured_at", None)
+            spy.pop("mission_id", None)
+            spy.pop("infiltration_id", None)
+            intel["last_release_at"] = now
+            changed = True
+
     recruiting = []
     for recruit in intel.get("recruiting", []):
         if not isinstance(recruit, dict):
             continue
         if recruit.get("status") == "training" and safe_int(recruit.get("finish_at")) <= now:
-            intel["spies"] = min(10, safe_int(intel.get("spies")) + 1)
             roster = intel.setdefault("spy_roster", [])
             used_portraits = {safe_int(spy.get("portrait")) for spy in roster if isinstance(spy, dict)}
             portrait = next((index for index in range(10) if index not in used_portraits), len(roster) % 10)
@@ -1585,6 +1816,10 @@ def refresh_intelligence(uid, player, test_players=None):
             changed = True
         recruiting.append(recruit)
     intel["recruiting"] = recruiting[-12:]
+    roster_size = len([spy for spy in intel.get("spy_roster", []) if isinstance(spy, dict)])
+    if safe_int(intel.get("spies")) != roster_size:
+        intel["spies"] = roster_size
+        changed = True
     # Political influence is a persistent network: each spy adds 2 percentage
     # points per elapsed hour until the owner explicitly cancels the operation.
     for infiltration in intel.get("infiltrations", []):
@@ -1607,9 +1842,9 @@ def refresh_intelligence(uid, player, test_players=None):
         if elapsed_hours:
             target_code = str(infiltration.get("target_code") or target.get("c") or "").upper()
             ideology = str(infiltration.get("ideology") or "")
+            spy_count = max(1, safe_int(infiltration.get("spies_used"), 1))
             if target_code in COUNTRIES and ideology in INTELLIGENCE_IDEOLOGIES:
                 values = party_popularity_for(target_code)
-                spy_count = max(1, safe_int(infiltration.get("spies_used"), 1))
                 gain = min(75 - values[ideology], 2 * spy_count * elapsed_hours)
                 if gain > 0:
                     values[ideology] += gain
@@ -1721,7 +1956,7 @@ def refresh_intelligence(uid, player, test_players=None):
                 mission["result"] = f"شاخص امنیت ضد اطلاعاتی کشور به {intel['security_index']} از ۱۰۰ رسید."
             elif kind in ("influence", "sources"):
                 target_uid = safe_int(mission.get("target_uid"))
-                target = pget(target_uid) or {}
+                target = (test_players or {}).get(target_uid) or pget(target_uid) or {}
                 if not target or target.get("alive", True) is False:
                     for spy in intel.get("spy_roster", []):
                         if spy.get("id") in mission.get("spy_ids", []):
@@ -1850,7 +2085,7 @@ def intelligence_action(uid, player, action, body, test_players=None):
     if action == "intelligence_recruit":
         level = max(1, min(10, safe_int(intel.get("level"), 1)))
         pending = sum(1 for item in intel.get("recruiting", []) if item.get("status") == "training")
-        if safe_int(intel.get("spies")) + pending >= min(10, level):
+        if len(intel.get("spy_roster", [])) + pending >= min(10, level):
             return f"ظرفیت سطح فعلی پر است؛ سطح {level} حداکثر {level} جاسوس را پشتیبانی می‌کند."
         if safe_int(player.get("money")) < 3_000:
             return "برای استخدام جاسوس به ۳٬۰۰۰ دلار نیاز دارید."
@@ -1995,9 +2230,26 @@ def get_api_state(uid, player, season, membership_info=None):
                 "party_popularity": party_popularity_for(c),
             })
 
+    catalog = military_catalog_for(player)
+    economy_info = None
+    if player and player.get("c"):
+        clamp_power(player)
+        economy_info = {
+            "daily": daily_yields(player),
+            "next_settlement_at": next_settlement_at(),
+            "last_settlement_at": safe_int(player.get("last_settlement_at")),
+            "tax_amount": tax_amount(player),
+            "oil_bonus": oil_bonus_percent(player.get("buildings")),
+            "server_now": int(time.time()),
+        }
     return {
         "season": season,
         "p": player,
+        "economy_info": economy_info,
+        "army_templates": {k: {**{kk: vv for kk, vv in v.items() if kk != "classes"}, "classes": list(v["classes"])} for k, v in ARMY_TEMPLATES.items()},
+        "army_equipment": {item_id: equipment_class(item) for item_id, item in catalog.items() if equipment_class(item)},
+        "revolution": revolution_status(player) if player else None,
+        "starting_profiles": public_profiles(COUNTRIES.keys()),
         "taken": taken_codes,
         "owners": owners,
         "active_countries": active_countries,
@@ -2005,7 +2257,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "factions": faction_state_for(uid, player, players),
         "world_events": world_events_snapshot(uid, player, year_info(kget)["year"], kget),
         "economy_buildings": ECONOMY_BUILDINGS,
-        "military_catalog": military_catalog_for(player),
+        "military_catalog": catalog,
         "resource_types": RESOURCE_TYPES,
         "tech_tree": tech_tree_payload((player or {}).get("c")),
         "game_year": year_info(kget),
@@ -2190,6 +2442,32 @@ async def api_handler(request):
                 if error is None or changed:
                     pset(uid, player)
 
+        elif action in ("army_train", "army_disband"):
+            if not player or not player.get("c"):
+                error = "ابتدا باید یک کشور انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            elif season != "live":
+                error = "آموزش یگان پس از آغاز رسمی سیزن فعال می‌شود."
+            else:
+                changed = apply_daily_economy(player)
+                error = army_train(player, body) if action == "army_train" else army_disband(player, body)
+                if error is None or changed:
+                    pset(uid, player)
+
+        elif action == "party_campaign":
+            if not player or not player.get("c"):
+                error = "ابتدا باید یک کشور انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            elif season != "live":
+                error = "کمپین سیاسی پس از آغاز رسمی سیزن فعال می‌شود."
+            else:
+                changed = apply_daily_economy(player)
+                error = party_campaign(player, body)
+                if error is None or changed:
+                    pset(uid, player)
+
         elif action == "military_purchase":
             error = "سیاست خرید تجهیزات لغو شده است؛ برای هر محصول نظامی کارخانه بسازید تا روزانه تولید شود."
 
@@ -2238,8 +2516,7 @@ async def api_handler(request):
                 error = "سازمان اطلاعاتی پس از آغاز رسمی سیزن قابل استفاده است."
             else:
                 error = intelligence_action(uid, player, action, body)
-                if error is None:
-                    pset(uid, player)
+                pset(uid, player)
 
         elif action in ("research_start", "research_cancel"):
             if not player or not player.get("c"):
@@ -2994,7 +3271,7 @@ if dp:
 
 
 async def economy_scheduler():
-    """Apply one civilian-economy settlement per Tehran calendar day."""
+    """Daily settlement for every country at 00:00 Tehran time (plus catch-up)."""
     while True:
         try:
             async with ACTION_LOCK:
@@ -3003,7 +3280,9 @@ async def economy_scheduler():
                         pset(uid, player)
         except Exception as exc:
             print(f"[economy-scheduler-error] {exc}")
-        await asyncio.sleep(60)
+        # Wake up exactly at 00:00 Asia/Tehran so the daily payout lands on time.
+        until_midnight = next_settlement_at() - time.time()
+        await asyncio.sleep(max(1.0, min(60.0, until_midnight + 1)))
 
 
 async def safe_bot_polling():

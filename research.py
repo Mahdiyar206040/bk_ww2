@@ -14,9 +14,9 @@ from datetime import datetime, timedelta, timezone
 GAME_START_YEAR = 1934
 GAME_END_YEAR = 1950
 try:
-    GAME_DAYS_PER_YEAR = max(1, int(os.getenv("GAME_DAYS_PER_YEAR", "7")))
+    GAME_DAYS_PER_YEAR = max(1, int(os.getenv("GAME_DAYS_PER_YEAR", "2")))
 except ValueError:
-    GAME_DAYS_PER_YEAR = 7
+    GAME_DAYS_PER_YEAR = 2
 BASE_RESEARCH_SLOTS = 2
 
 TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
@@ -301,6 +301,26 @@ def start_game_clock(kget, kset, year=None):
     elif not str(kget("game_year_anchor", "") or "").strip().isdigit():
         kset("game_year_base", str(GAME_START_YEAR))
         kset("game_year_anchor", str(_today()))
+    kset("game_year_rate", str(GAME_DAYS_PER_YEAR))
+
+
+def sync_game_clock(kget, kset):
+    """Rebase a running calendar when the year length changes (e.g. 7 -> 2 days),
+    so the current in-game year is kept and only future years run at the new speed."""
+    stored = str(kget("game_year_rate", "") or "").strip()
+    old_rate = int(stored) if stored.isdigit() and int(stored) > 0 else 7
+    anchor = str(kget("game_year_anchor", "") or "").strip()
+    if anchor.isdigit() and old_rate != GAME_DAYS_PER_YEAR:
+        try:
+            base = int(kget("game_year_base", str(GAME_START_YEAR)) or GAME_START_YEAR)
+        except (TypeError, ValueError):
+            base = GAME_START_YEAR
+        elapsed = max(0, _today() - int(anchor))
+        current = max(GAME_START_YEAR, min(GAME_END_YEAR, base + elapsed // old_rate))
+        kset("game_year_base", str(current))
+        kset("game_year_anchor", str(_today()))
+    if stored != str(GAME_DAYS_PER_YEAR):
+        kset("game_year_rate", str(GAME_DAYS_PER_YEAR))
 
 
 def reset_game_clock(kset):

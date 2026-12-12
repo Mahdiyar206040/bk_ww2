@@ -417,6 +417,13 @@
       ".mil-lock{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 2px;padding:8px 10px;border-radius:11px;border:1px solid rgba(167,139,250,.35);background:linear-gradient(135deg,rgba(91,33,182,.28),rgba(30,27,75,.5));color:#ede9fe;font-family:inherit;cursor:pointer;text-align:right}" +
       ".mil-lock b{font-size:16px}.mil-lock span{display:flex;flex-direction:column;flex:1}.mil-lock small{font-size:9px;color:#c4b5fd}.mil-lock strong{font-size:11px}.mil-lock em{font-style:normal;font-size:9px;color:#c4b5fd}" +
       ".mil-card.is-locked .mil-photo img{filter:grayscale(.85) brightness(.7)}" +
+      ".mil-links{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 4px}" +
+      ".army-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.army-stat{padding:10px;border-radius:12px;background:linear-gradient(180deg,#13233a,#0b1626);border:1px solid rgba(148,163,184,.16)}.army-stat.wide{grid-column:1/-1}.army-stat small{display:block;font-size:10px;color:var(--text-muted)}.army-stat strong{font-size:15px;color:#f8fafc}.army-stat strong em{font-style:normal;font-size:10px;color:var(--text-muted)}.army-stat i{display:block;height:6px;margin:7px 0 5px;border-radius:9px;background:rgba(148,163,184,.15);overflow:hidden}.army-stat i b{display:block;height:100%;background:linear-gradient(90deg,#b8860b,#f5d58d)}.army-stat span{font-size:10px;color:#cbd5e1}" +
+      ".army-grid{display:grid;gap:10px}.army-card{padding:12px;border-radius:14px;border:1px solid rgba(212,175,55,.22);background:linear-gradient(160deg,rgba(32,44,62,.95),rgba(12,18,30,.98))}.army-card-head{display:flex;gap:10px;align-items:flex-start;margin-bottom:9px}.army-emblem{flex:0 0 52px;height:52px;border-radius:12px;display:grid;place-items:center;background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.35)}.army-emblem img{width:34px;height:34px;object-fit:contain}.army-card-head small{font-size:10px;color:var(--gold)}.army-card-head strong{display:block;font-size:14px;color:#fff}.army-card-head p{margin:2px 0 0;font-size:10.5px;line-height:1.7;color:var(--text-muted)}" +
+      ".army-req{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}.army-req span{padding:6px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);text-align:center}.army-req small{display:block;font-size:9px;color:var(--text-muted)}.army-req b{font-size:11px;color:#e2e8f0}.army-req span.ok{border-color:rgba(34,197,94,.3)}.army-req span.bad{border-color:rgba(239,68,68,.35)}.army-req span.bad b{color:#fca5a5}" +
+      ".army-select{width:100%;margin-bottom:8px;padding:8px;border-radius:9px;border:1px solid var(--border-bright);background:#0b1626;color:#e2e8f0;font-family:inherit;font-size:11px}.army-row input{width:56px}" +
+      ".army-queue-item{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px dashed rgba(148,163,184,.12)}.army-queue-item:first-of-type{border-top:0}.army-queue-item strong{display:block;font-size:12px;color:#fff}.army-queue-item small{font-size:10px;color:var(--text-muted)}.army-queue-item span{font-size:10px;color:#f5d58d}.army-queue-item i{grid-column:1/-1;display:block;height:5px;border-radius:9px;background:rgba(148,163,184,.15);overflow:hidden}.army-queue-item i b{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#86efac)}" +
+      ".army-disband{padding:4px 8px;font-size:10px}" +
       ".mil-year{align-self:flex-start;font-size:10px;color:#fbbf24;border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.08);border-radius:7px;padding:2px 7px}";
     document.head.appendChild(st);
   }
@@ -508,10 +515,10 @@
     var cname = (typeof COUNTRIES !== "undefined" && COUNTRIES[code] && COUNTRIES[code].name_fa) || code;
     var head = '<div class="management-section-title"><div><small>صنایع نظامی · ۱۹۳۴</small><h3>نیروی نظامی · ' + esc(cname) + '</h3></div></div>';
     var hero = heroHtml(COVER_IMG, "صنایع نظامی کشور", "نیروی نظامی",
-      "تجهیزات ارتش دیگر خریده نمی‌شوند، تولید می‌شوند. برای هر محصول یک کارخانهٔ جداگانه بسازید؛ هر کارخانه روزانه یک واحد تولید می‌کند و مواد اولیهٔ آن را از منابعی برمی‌دارد که معادن کشور هر روز استخراج می‌کنند. قدرت تهاجمی هر محصول روی کارت آن نوشته شده است.");
+      "تجهیزات ارتش تولید می‌شوند، نه خریده. برای هر محصول کارخانهٔ جداگانه بسازید؛ هر کارخانه روزانه یک واحد تولید می‌کند و مواد اولیه‌اش را از منابع معادن برمی‌دارد. تجهیزات تولیدشده در انبار می‌مانند تا خودتان با نیروی انسانی، گردان آموزش دهید.");
     var t = totals(r);
-    var strip = '<div class="management-resource-strip"><div><small>خزانه</small><strong>' + fa(r.money) + ' دلار</strong></div><div><small>کارخانه‌های نظامی</small><strong>' + fa(t.factories) + '</strong></div><div><small>قدرت تهاجمی کل</small><strong>' + fa(t.attack) + '</strong></div></div>' +
-      '<button type="button" class="btn mil-assets-link" onclick="setManagementSection(\'assets\')">مشاهدهٔ دارایی‌ها و موجودی منابع ‹</button>';
+    var strip = '<div class="management-resource-strip"><div><small>خزانه</small><strong>' + fa(r.money) + ' دلار</strong></div><div><small>کارخانه‌های نظامی</small><strong>' + fa(t.factories) + '</strong></div><div><small>نیروی انسانی آماده</small><strong>' + fa(r.manpower) + '</strong></div><div><small>قدرت تهاجمی تجهیزات</small><strong>' + fa(t.attack) + '</strong></div></div>' +
+      '<div class="mil-links"><button type="button" class="btn btn-gold mil-assets-link" onclick="setManagementSection(\'army\')">آموزش یگان با تجهیزات انبار ‹</button><button type="button" class="btn mil-assets-link" onclick="setManagementSection(\'assets\')">دارایی‌ها و موجودی منابع ‹</button></div>';
     var cat0 = serverCatalog();
     var techItems = Object.keys(cat0).filter(function (k) { return cat0[k] && cat0[k].tech_item; }).map(function (k) {
       var it = cat0[k];
@@ -535,6 +542,76 @@
     return BACK + head + hero + strip + tabs + techNote + list;
   }
 
+  /* ---- آموزش یگان (مشابه HOI4): نیروی انسانی + تجهیزات انبار ---- */
+  var ARMY_IMG = "https://commons.wikimedia.org/wiki/Special:FilePath/Soldiers_demonstrating_bayonet_training_-_DPLA_-_e7ea609940b4d9be7f843ff81af7939c_(page_1).jpg?width=1280";
+  var ARMY_IMG_FALLBACK = "static/military/infantry.svg";
+  function armyTemplates() { return (S && S.army_templates) || {}; }
+  function armyEquip() { return (S && S.army_equipment) || {}; }
+  function leftText(sec) {
+    sec = Math.max(0, sec | 0);
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+    return (h ? fa(h) + " ساعت " : "") + fa(m) + " دقیقه";
+  }
+  function armyHtml() {
+    var r = S.p, cat = serverCatalog(), inv = r.military_inventory || {}, eq = armyEquip(), tpl = armyTemplates();
+    var ei = S.economy_info || {}, daily = ei.daily || {};
+    var units = r.army_units || [], queue = r.army_training || [];
+    var unitAttack = units.reduce(function (a, u) { return a + (Number(u.attack) || 0); }, 0);
+    var battalions = units.reduce(function (a, u) { return a + (Number(u.count) || 1); }, 0);
+    var head = '<div class="management-section-title"><div><small>ستاد کل ارتش</small><h3>آموزش یگان‌ها</h3></div></div>';
+    var hero = heroHtml(ARMY_IMG, "سربازگیری و آموزش", "آموزش یگان",
+      "نیروی انسانی کشور هر شب ساعت ۰۰:۰۰ به وقت تهران افزایش می‌یابد. فقط شما می‌توانید با این نیرو و تجهیزاتی که در کارخانه‌ها تولید کرده‌اید گردان پیاده‌نظام، توپخانه یا زرهی آموزش دهید؛ هیچ یگانی خودکار ساخته نمی‌شود.");
+    var mpPct = daily.manpower_cap ? Math.min(100, Math.round((Number(r.manpower) || 0) / daily.manpower_cap * 100)) : 0;
+    var strip = '<div class="army-stats">' +
+      '<div class="army-stat wide"><small>نیروی انسانی آماده</small><strong>' + fa(r.manpower) + ' <em>نفر</em></strong><i><b style="width:' + mpPct + '%"></b></i><span>+' + fa(daily.manpower) + ' در روز · سقف ذخیره ' + fa(daily.manpower_cap) + '</span></div>' +
+      '<div class="army-stat"><small>نیروی پیاده‌نظام</small><strong>' + fa(r.infantry) + '</strong></div>' +
+      '<div class="army-stat"><small>گردان‌های آموزش‌دیده</small><strong>' + fa(battalions) + '</strong></div>' +
+      '<div class="army-stat"><small>قدرت تهاجمی یگان‌ها</small><strong>' + fa(unitAttack) + '</strong></div></div>';
+    var cards = Object.keys(tpl).map(function (key) {
+      var t = tpl[key];
+      var options = Object.keys(eq).filter(function (id) { return (t.classes || []).indexOf(eq[id]) !== -1 && cat[id]; }).map(function (id) {
+        var n = Number(inv[id]) || 0;
+        return { id: id, n: n, name: cat[id].name, attack: Number(cat[id].attack) || 0 };
+      }).sort(function (a, b) { return b.n - a.n; });
+      var ready = options.filter(function (o) { return o.n >= t.equipment; });
+      var select = options.length ? '<select id="army-item-' + key + '" class="army-select">' + options.map(function (o) {
+        return '<option value="' + esc(o.id) + '"' + (o.n < t.equipment ? " disabled" : "") + '>' + esc(o.name) + ' — موجودی ' + fa(o.n) + ' · قدرت ' + fa(o.attack) + '</option>';
+      }).join("") + "</select>" : '<p class="mil-note">تجهیزات مناسب این یگان در فهرست کشور شما نیست.</p>';
+      var mpOk = (Number(r.manpower) || 0) >= t.manpower, moneyOk = (Number(r.money) || 0) >= t.money;
+      var req = '<div class="army-req">' +
+        '<span class="' + (mpOk ? "ok" : "bad") + '"><small>نیروی انسانی</small><b>' + fa(t.manpower) + '</b></span>' +
+        '<span class="' + (ready.length ? "ok" : "bad") + '"><small>تجهیزات</small><b>' + fa(t.equipment) + ' واحد</b></span>' +
+        '<span class="' + (moneyOk ? "ok" : "bad") + '"><small>هزینه</small><b>' + fa(t.money) + ' $</b></span>' +
+        '<span><small>زمان آموزش</small><b>' + fa(t.hours) + ' ساعت</b></span></div>';
+      var can = ready.length && mpOk && moneyOk;
+      return '<article class="army-card"><div class="army-card-head"><div class="army-emblem"><img src="' + esc(t.image || ARMY_IMG_FALLBACK) + '" alt=""></div><div><small>قالب گردان</small><strong>' + esc(t.fa) + '</strong><p>' + esc(t.desc) + '</p></div></div>' + req + select +
+        '<div class="military-buy-row army-row"><input id="army-qty-' + key + '" type="number" min="1" max="10" value="1" inputmode="numeric" aria-label="تعداد گردان">' +
+        '<button class="btn btn-gold" ' + (can ? "" : "disabled") + ' onclick="trainArmyUnit(\'' + key + '\')">' + (can ? "آغاز آموزش" : (!ready.length ? "تجهیزات کافی نیست" : !mpOk ? "نیروی انسانی کافی نیست" : "خزانه کافی نیست")) + '</button></div></article>';
+    }).join("");
+    var now = Math.floor(Date.now() / 1000);
+    var q = queue.length ? queue.map(function (o) {
+      var total = Math.max(1, (Number(o.finish_at) || 0) - (Number(o.started_at) || 0)), done = Math.min(100, Math.round((now - (Number(o.started_at) || 0)) / total * 100));
+      return '<div class="army-queue-item"><div><strong>' + fa(o.count) + ' × ' + esc((tpl[o.template] || {}).fa || o.template) + '</strong><small>' + esc(o.item_name || "") + ' · ' + fa(o.manpower) + ' نفر</small></div><i><b style="width:' + done + '%"></b></i><span>' + leftText((Number(o.finish_at) || 0) - now) + ' مانده</span></div>';
+    }).join("") : '<p class="mil-note">در حال حاضر یگانی در حال آموزش نیست.</p>';
+    var u = units.length ? '<div class="mil-table-wrap"><table class="mil-table"><thead><tr><th>یگان</th><th>تجهیزات</th><th>نفرات</th><th>قدرت</th><th></th></tr></thead><tbody>' + units.slice().reverse().map(function (x) {
+      return '<tr><td>' + fa(x.count) + ' × ' + esc((tpl[x.template] || {}).fa || x.template) + '</td><td>' + esc(x.item_name || "") + '</td><td>' + fa(x.manpower) + '</td><td class="pos">' + fa(x.attack) + '</td><td><button class="btn army-disband" onclick="disbandArmyUnit(\'' + esc(x.id) + '\')">انحلال</button></td></tr>';
+    }).join("") + '</tbody></table></div><p class="mil-note">با انحلال، نفرات به ذخیرهٔ نیروی انسانی و تجهیزات به انبار برمی‌گردند.</p>' : '<p class="mil-note">هنوز گردانی آموزش ندیده است.</p>';
+    var back = '<button type="button" class="management-back" onclick="setManagementSection(\'military\')">بازگشت به نیروی نظامی</button>';
+    return back + head + hero + strip + '<div class="army-grid">' + cards + '</div>' +
+      '<section class="mil-panel"><h4>صف آموزش <small>' + fa(queue.length) + ' سفارش</small></h4>' + q + '</section>' +
+      '<section class="mil-panel"><h4>یگان‌های آموزش‌دیده <small>' + fa(battalions) + ' گردان</small></h4>' + u + '</section>';
+  }
+  window.trainArmyUnit = function (key) {
+    var sel = document.getElementById("army-item-" + key), qty = document.getElementById("army-qty-" + key);
+    if (!sel || !sel.value) return;
+    var count = Math.max(1, Math.min(10, parseInt(qty && qty.value, 10) || 1));
+    if (typeof gameAction === "function") gameAction("army_train", { template: key, item_id: sel.value, count: count });
+  };
+  window.disbandArmyUnit = function (id) {
+    if (!confirm("این یگان منحل شود؟ نفرات و تجهیزات برمی‌گردند.")) return;
+    if (typeof gameAction === "function") gameAction("army_disband", { unit_id: id });
+  };
+
   /* ---- پنل جداگانهٔ دارایی‌ها ---- */
   function assetsHtml() {
     var r = S.p, cat = serverCatalog(), eco = (typeof S !== "undefined" && S.economy_buildings) || {};
@@ -543,7 +620,7 @@
     var hero = heroHtml(ASSETS_IMG, "انبار ملی", "دارایی‌ها",
       "موجودی همهٔ دارایی‌های کشور در یک نگاه: پول، منابعی که معادن هر روز استخراج می‌کنند، مصرف روزانهٔ کارخانه‌های نظامی، ساختمان‌ها و تجهیزات تولیدشدهٔ ارتش همراه با قدرت تهاجمی آن‌ها.");
     var t = totals(r);
-    var strip = '<div class="management-resource-strip"><div><small>خزانه</small><strong>' + fa(r.money) + ' دلار</strong></div><div><small>پس‌انداز بانک</small><strong>' + fa(r.vault) + ' دلار</strong></div><div><small>پیاده‌نظام</small><strong>' + fa(r.infantry) + ' نفر</strong></div><div><small>قدرت تهاجمی کل</small><strong>' + fa(t.attack) + '</strong></div></div>';
+    var strip = '<div class="management-resource-strip"><div><small>خزانه</small><strong>' + fa(r.money) + ' دلار</strong></div><div><small>پس‌انداز بانک</small><strong>' + fa(r.vault) + ' دلار</strong></div><div><small>پیاده‌نظام</small><strong>' + fa(r.infantry) + ' نفر</strong></div><div><small>نیروی انسانی آماده</small><strong>' + fa(r.manpower) + ' نفر</strong></div><div><small>قدرت سیاسی</small><strong>' + fa(Math.round(Number(r.power) || 0)) + ' / ۲۵۰</strong></div><div><small>گردان‌ها</small><strong>' + fa((r.army_units || []).reduce(function (a, u) { return a + (Number(u.count) || 1); }, 0)) + '</strong></div><div><small>قدرت تهاجمی کل</small><strong>' + fa(t.attack) + '</strong></div></div>';
 
     // منابع: موجودی، تولید روزانهٔ معادن، نیاز روزانهٔ کارخانه‌ها با ظرفیت کامل
     var made = {}, need = {};
@@ -610,6 +687,11 @@
       dossier.innerHTML = '<div class="management-dashboard">' + viewHtml() + "</div>";
       if (title) title.textContent = "نیروی نظامی";
       hydrate(dossier);
+    } else if (sec === "army") {
+      dossier.innerHTML = '<div class="management-dashboard">' + armyHtml() + "</div>";
+      if (title) title.textContent = "آموزش یگان";
+      var ai = dossier.querySelector(".management-section-hero img");
+      if (ai) ai.onerror = function () { this.onerror = null; this.src = ARMY_IMG_FALLBACK; };
     } else if (sec === "assets") {
       dossier.innerHTML = '<div class="management-dashboard">' + assetsHtml() + "</div>";
       if (title) title.textContent = "دارایی‌ها";
