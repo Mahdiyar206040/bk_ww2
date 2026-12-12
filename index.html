@@ -4351,7 +4351,8 @@
       const regime=String(country?.regime_type||'').toLowerCase();
       const monarchy=isMonarchy(country);
       let weights;
-      if(code==='SU') weights={democracy:1,communism:99,fascism:0};
+      if(code==='IT'||code==='JP') weights={democracy:12,communism:8,fascism:80};
+      else if(code==='SU') weights={democracy:1,communism:99,fascism:0};
       else if(code==='MN') weights={democracy:2,communism:96,fascism:2};
       else if(ideology==='communism') weights=/one_party|communist/.test(regime)?{democracy:2,communism:97,fascism:1}:{democracy:5,communism:90,fascism:5};
       else if(ideology==='fascism') weights={democracy:5,communism:5,fascism:90};
@@ -4497,6 +4498,9 @@
       return owner ? ('مستعمرهٔ ' + owner) : 'مستعمره';
     }
     function isMonarchy(c) {
+      const code = String(c?.code || '').toUpperCase();
+      // Italy and Japan use their ruling fascist/militarist parties in this bar.
+      if (code === 'IT' || code === 'JP') return false;
       const type = String(c?.regime_type || '').toLowerCase();
       const label = String(c?.regime_fa || '').toLowerCase();
       return /monarchy|regency_theocracy|royal_dictatorship|hereditary_oligarchy/.test(type)
