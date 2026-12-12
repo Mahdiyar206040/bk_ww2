@@ -409,7 +409,7 @@ for _code, _politics in load_country_politics().items():
         "government_type", "ideology", "regime_type", "regime_fa", "leader",
         "leader_fa", "leader_en", "leader_title", "leader_img", "leader_url",
         "revolution_used", "revolution_path", "revolution_previous_government", "ruling_party_fa", "desc",
-        "revolution_at", "party_popularity", "party_popularity_balanced_v1", "banned_parties", "banned_parties_until",
+        "revolution_at", "party_popularity", "party_popularity_balanced_v1", "party_popularity_balanced_v2", "banned_parties", "banned_parties_until",
         "name_fa", "name_en", "base_name_fa", "base_name_en"
     ):
         if _key in _politics:
@@ -1818,34 +1818,49 @@ def party_popularity_for(code, player=None):
         total = sum(values.values())
         if total > 0:
             values = {key: values[key] * 100 / total for key in INTELLIGENCE_IDEOLOGIES}
-        # One-time migration for popularity saved by older builds. Preserve valid
-        # player-driven changes when the incumbent already leads; only repair
-        # countries whose stored starting distribution contradicts their regime.
-        if not country.get("party_popularity_balanced_v1"):
+        # One-time v2 migration: remove the monarchy share from Italy/Japan's
+        # political-support bar and strengthen communist incumbents across the
+        # communist countries, while preserving all unrelated player changes.
+        if not country.get("party_popularity_balanced_v2"):
             others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
-            if values.get(current, 0) <= max((values.get(key, 0) for key in others), default=0):
-                ruling = 58 + seed % 13
+            if str(code).upper() in {"IT", "JP"}:
+                values = {"fascism": 80, "democracy": 12, "communism": 8}
+            elif current == "communism":
+                ruling = 88 + seed % 7
                 opposition_total = sum(values.get(key, 0) for key in others)
                 if opposition_total:
-                    values[current] = ruling
+                    values["communism"] = ruling
                     for key in others:
                         values[key] = (100 - ruling) * values.get(key, 0) / opposition_total
                 else:
-                    values = {current: ruling, others[0]: (100-ruling)/2, others[1]: (100-ruling)/2}
-            country["party_popularity_balanced_v1"] = True
+                    values = {"communism": ruling, "democracy": (100-ruling)/2, "fascism": (100-ruling)/2}
+            elif not country.get("party_popularity_balanced_v1"):
+                if values.get(current, 0) <= max((values.get(key, 0) for key in others), default=0):
+                    ruling = 58 + seed % 13
+                    opposition_total = sum(values.get(key, 0) for key in others)
+                    if opposition_total:
+                        values[current] = ruling
+                        for key in others:
+                            values[key] = (100 - ruling) * values.get(key, 0) / opposition_total
+                    else:
+                        values = {current: ruling, others[0]: (100-ruling)/2, others[1]: (100-ruling)/2}
+            country["party_popularity_balanced_v2"] = True
             politics = load_country_politics().get(code, {})
             politics["party_popularity"] = {key: round(values[key]) for key in INTELLIGENCE_IDEOLOGIES}
-            politics["party_popularity_balanced_v1"] = True
+            politics["party_popularity_balanced_v2"] = True
             save_country_politics(code, politics)
             country["party_popularity"] = politics["party_popularity"]
     else:
         # Incumbent starts with a clear, country-specific lead; opposition shares
         # remain varied and can still grow through intelligence/revolution systems.
-        ruling = 58 + seed % 13
-        remaining = 100 - ruling
-        split = 22 + (seed // 7) % 35
-        others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
-        values = {current: ruling, others[0]: split * remaining / 100, others[1]: (100 - split) * remaining / 100}
+        if str(code).upper() in {"IT", "JP"}:
+            values = {"fascism": 80, "democracy": 12, "communism": 8}
+        else:
+            ruling = (88 + seed % 7) if current == "communism" else (58 + seed % 13)
+            remaining = 100 - ruling
+            split = 22 + (seed // 7) % 35
+            others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
+            values = {current: ruling, others[0]: split * remaining / 100, others[1]: (100 - split) * remaining / 100}
     if isinstance(player, dict) and str(player.get("c") or "").upper() == str(code).upper():
         bonuses = player.get("party_popularity_bonus") or {}
         if isinstance(bonuses, dict):
@@ -1873,6 +1888,7 @@ def save_party_popularity(code, values):
     politics = load_country_politics().get(code, {})
     politics["party_popularity"] = normalized
     politics["party_popularity_balanced_v1"] = True
+    politics["party_popularity_balanced_v2"] = True
     save_country_politics(code, politics)
     if code in COUNTRIES:
         COUNTRIES[code]["party_popularity"] = normalized
