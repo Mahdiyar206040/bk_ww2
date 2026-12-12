@@ -68,7 +68,7 @@
         '<div><small>هزینه ثبت‌نام</small><strong>' + numberFa(event.fee) + ' دلار</strong></div>' +
         '<div><small>پاداش قهرمانی</small><strong>' + numberFa(event.reward) + ' دلار</strong></div></div>' +
         result + action +
-        '<a class="we-credit" href="' + esc(media.source) + '" target="_blank" rel="noopener">' + esc(media.credit) + ' · مشاهده منبع</a>' +
+        '<span class="we-credit">' + esc(media.credit) + '</span>' +
         '</div></article>';
     }).join('');
 
