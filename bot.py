@@ -542,7 +542,7 @@ def party_ban(player, body):
     power_cost, money_cost = 20, 10000
     if safe_float(player.get("power")) < power_cost or safe_int(player.get("money")) < money_cost:
         return f"برای ممنوعیت حزب به {power_cost} قدرت سیاسی و {money_cost:,} دلار نیاز دارید."
-    values = party_popularity_for(code, player)
+    values = party_popularity_for(code)
     removed = values.get(target, 0)
     if removed <= 0:
         return "محبوبیت این حزب در حال حاضر صفر است."
