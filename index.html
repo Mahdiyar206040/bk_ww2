@@ -3664,7 +3664,7 @@
     }
     function banParty(target){
       if(!['communism','fascism','democracy'].includes(target))return;
-      if(!confirm('با ممنوعیت این حزب، محبوبیت آن صفر می‌شود و سهم آن میان احزاب مجاز تقسیم خواهد شد. این تصمیم هزینه سیاسی و مالی دارد. ادامه می‌دهید؟'))return;
+      if(!confirm('با ممنوعیت این حزب، بخشی از محبوبیت عمومی آن کاهش می‌یابد و بخشی از حمایت باقی‌مانده به احزاب مجاز منتقل می‌شود؛ حمایت پنهان آن کاملاً از بین نمی‌رود. این تصمیم هزینه سیاسی و مالی دارد. ادامه می‌دهید؟'))return;
       gameAction('party_ban',{target});
     }
     setInterval(()=>{document.querySelectorAll('[data-payout-at]').forEach(el=>{const left=Math.max(0,Number(el.dataset.payoutAt||0)-Math.floor(Date.now()/1000));el.textContent=String(Math.floor(left/3600)).padStart(2,'0')+':'+String(Math.floor(left%3600/60)).padStart(2,'0');});},30000);
@@ -3870,7 +3870,7 @@
         const leader={communism:'رئیس شورای اجرایی',fascism:'رئیس دولت جدید',democracy:'رئیس دولت منتخب'};
         const targets=paths[current]||paths.democracy;
         const rev=S.revolution||{}, pop=rev.popularity||country.party_popularity||{democracy:40,fascism:30,communism:30}, rq=rev.requirements||{popularity:51,power:100,satisfaction:35};
-        const banned=new Set(rev.banned_parties||country.banned_parties||[]), rulingRaw=String(country.ideology||country.government_type||'democracy').toLowerCase(), ruling=['democracy','fascism','communism'].includes(rulingRaw)?rulingRaw:'democracy';
+        const banned=new Set(rev.banned_parties||country.banned_parties||[]), rulingRaw=String(country.government_type||country.ideology||'').toLowerCase(), ruling=['democracy','fascism','communism'].includes(rulingRaw)?rulingRaw:'';
         const camp=rev.campaign||{power:30,money:8000,gain:6,cap:75,ready_at:0,now:0}, banCost=rev.ban||{power:20,money:10000};
         const campLeft=Math.max(0,Number(camp.ready_at||0)-Math.floor(Date.now()/1000));
         const moneyCost=Number(rev.money_cost||40000), powerCost=Number(rev.power_cost||100);
@@ -3880,7 +3880,7 @@
         const pie=(()=>{let acc=0;return 'conic-gradient('+order.map(k=>{const from=acc;acc+=Number(pop[k]||0);return partyColors[k]+' '+from+'% '+acc+'%';}).join(',')+')';})();
         const reqRows=target=>[['محبوبیت حزب '+partyNames[target],Number(pop[target]||0),rq.popularity,'٪'],['قدرت سیاسی',Math.floor(Number(r.power)||0),rq.power,'از ۲۵۰'],['رضایت عمومی',Math.floor(Number(r.satisfaction)||0),rq.satisfaction,'٪'],['خزانه',Number(r.money)||0,moneyCost,'دلار']];
         const partyRows=order.map(k=>{const v=Number(pop[k]||0), isTarget=targets.includes(k), capped=v>=camp.cap, isBanned=banned.has(k), isRuling=k===ruling;return '<div class="party-row'+(v>50?' is-majority':'')+(isBanned?' is-banned':'')+'"><span class="party-swatch" style="background:'+partyColors[k]+'"></span><div class="party-row-main"><div class="party-row-top"><strong>'+partyNames[k]+(isBanned?' · ممنوع':'')+'</strong><b>'+num(v)+'٪</b></div><div class="party-bar"><i style="width:'+v+'%;background:'+partyColors[k]+'"></i><em style="right:50%"></em></div></div>'+(isTarget&&!isBanned?'<button class="btn party-boost" '+(campLeft>0||capped||country.revolution_used?'disabled':'')+' onclick="boostParty(\''+k+'\')">'+(capped?'سقف تقویت':campLeft>0?'در انتظار':'افزایش محبوبیت')+'</button>':'')+(!isRuling&&!isBanned?'<button class="btn party-ban" onclick="banParty(\''+k+'\')">ممنوعیت</button>':isRuling?'<span class="party-ruling">حزب حاکم</span>':'<span class="party-ruling">ممنوع‌شده</span>')+'</div>';}).join('');
-        const campaignPanel='<section class="party-panel"><div class="party-panel-head"><div class="party-pie" style="background:'+pie+'"><span></span></div><div><small>توزیع محبوبیت احزاب</small><strong>حمایت مردمی از جریان‌های سیاسی</strong><p>برای انقلاب، محبوبیت حزبی که با آن قیام می‌کنید باید از ۵۰٪ بیشتر شود. با اقدام «افزایش محبوبیت» ('+num(camp.power)+' قدرت سیاسی و '+num(camp.money)+' دلار)، محبوبیت حزب '+num(camp.gain)+'٪ افزایش می‌یابد. ممنوعیت یک حزب غیرحاکم نیز محبوبیت آن را صفر و سهم آن را میان احزاب مجاز توزیع می‌کند (هزینه: '+num(banCost.power)+' قدرت سیاسی و '+num(banCost.money)+' دلار). فوکوس‌های سیاسی هم محبوبیت جریان مرتبط را افزایش می‌دهند.</p></div></div><div class="party-rows">'+partyRows+'</div>'+(campLeft>0?'<div class="party-cooldown">کمپین بعدی تا '+num(Math.floor(campLeft/3600))+' ساعت و '+num(Math.floor(campLeft%3600/60))+' دقیقهٔ دیگر</div>':'')+'</section>';
+        const campaignPanel='<section class="party-panel"><div class="party-panel-head"><div><small>توزیع محبوبیت احزاب</small><strong>حمایت مردمی از جریان‌های سیاسی</strong><p>این نمودار با صفحهٔ خانه از یک داده و یک محاسبه استفاده می‌کند. افزایش محبوبیت، ممنوعیت و فوکوس‌های سیاسی روی همین درصدها اثر می‌گذارند. ممنوعیت، حمایت پنهان حزب را از بین نمی‌برد. هزینهٔ ممنوعیت: '+num(banCost.power)+' قدرت سیاسی و '+num(banCost.money)+' دلار.</p></div></div>'+renderPoliticalSupport(country)+'<div class="party-rows">'+partyRows+'</div>'+(campLeft>0?'<div class="party-cooldown">کمپین بعدی تا '+num(Math.floor(campLeft/3600))+' ساعت و '+num(Math.floor(campLeft%3600/60))+' دقیقهٔ دیگر</div>':'')+'</section>';
         const requirements='<div class="revolution-requirements"><div class="revolution-requirements-head"><strong>هزینهٔ انقلاب</strong><small>پس از تأیید کسر می‌شود</small></div><p>'+num(powerCost)+' قدرت سیاسی، '+num(moneyCost)+' دلار، ۱۰٪ رضایت عمومی و ۱۰٪ نیروی پیاده‌نظام در جریان درگیری‌های داخلی از دست می‌رود.</p></div>';
         const movement={
           communism:{party:'ائتلاف چپ و حزب کمونیست',leadership:'شورای اجرایی خلق',description:'در این مسیر، نیروهای چپ و تشکل‌های کارگری قدرت سیاسی را به دست می‌گیرند. ساختار تازه بر نقش گسترده‌تر دولت در اقتصاد، مالکیت عمومیِ بخش‌های کلیدی و برنامه‌ریزی متمرکز تکیه می‌کند؛ شکل نهایی آن به شرایط و نهادهای همان کشور وابسته است.',fallback:'برای این مسیر، پرچم تاریخیِ مستند و مستقلی در آرشیو بازی ثبت نشده است.'},
@@ -3901,6 +3901,7 @@
           return '<article class="revolution-option-card revolution-'+target+'"><div class="revolution-option-heading"><span class="revolution-title-line"><img src="'+escapeHtml(targetTag.badge_url)+'" alt="" loading="lazy"><span><small>مسیر دگرگونی حکومت</small><strong>'+labels[target]+'</strong></span></span><b>'+targetTag.label+'</b></div><p class="revolution-description">'+info.description+'</p><div class="revolution-flag-comparison"><div><img src="'+escapeHtml(country.base_flag_url||country.flag_url||FALLBACK_FLAG)+'" alt="پرچم فعلی کشور" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><small>وضعیت کنونی</small></div><span class="revolution-flag-arrow">←</span><div>'+revolutionFlagMarkup+'<small>نماد این جریان</small></div></div><div class="revolution-option-details"><div><small>جریان سیاسی حاکم</small><strong>'+info.party+'</strong></div><div><small>ساختار رهبری</small><strong>'+info.leadership+'</strong></div><div><small>عنوان رهبر جدید</small><strong>'+leaderName+'</strong></div></div>'+reqHtml+'<button class="btn btn-gold revolution-start" '+(!ready||country.revolution_used?'disabled':'')+' onclick="startRevolution(\''+target+'\')">'+(country.revolution_used?'این کشور پیش‌تر انقلاب کرده':ready?'بررسی و آغاز انقلاب':'پیش‌نیازها تکمیل نشده')+'</button></article>';
         }).join('');
         const currentTag=getRegimeCategory(country);
+        const currentRegimeLabel=String(country.regime_fa||currentTag.label||'ساختار سیاسی فعلی');
         const usedNotice=country.revolution_used?'<div class="revolution-used-notice"><strong>انقلاب این کشور قبلاً انجام شده است.</strong><span>طبق قوانین بازی، هر کشور در طول سناریو فقط یک‌بار می‌تواند نظام حاکم خود را تغییر دهد.</span></div>':'';
         body=back+sectionTitle('تحول سیاسی','انقلاب و تغییر نظام حاکم')+managementHero('انقلاب و دگرگونی سیاسی','تحولات سیاسی کشور','میزان حمایت عمومی، تصمیم‌های سیاسی و شرایط کشور مسیر دگرگونی حکومت را تعیین می‌کنند.','https://commons.wikimedia.org/wiki/Special:FilePath/Spanish_Revolution_1936.jpg?width=1600','گردهمایی سیاسی در دههٔ ۱۹۳۰')+
           '<div class="revolution-current-state">'+(country.revolution_used&&!country.flag_url?'<div class="revolution-current-flag-missing">پرچم تاریخی مستند برای این مسیر ثبت نشده</div>':'<img src="'+escapeHtml(country.revolution_used?country.flag_url:(country.base_flag_url||country.flag_url||FALLBACK_FLAG))+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'">')+'<div><small>وضعیت سیاسی فعلی · '+escapeHtml(country.name_fa||r.c)+'</small><strong>'+escapeHtml(currentTag.label)+'</strong><span>حزب حاکم: '+escapeHtml(country.ruling_party_fa||'بر اساس ساختار سیاسی فعلی')+'</span><span>رهبر فعلی: '+escapeHtml(country.leader_fa||country.leader||'ثبت نشده')+'</span></div></div>'+
@@ -4291,6 +4292,17 @@
     };
     function getPoliticalSupport(country){
       const code=String(country?.code||S.p?.c||'XX');
+      const livePopularity=country?.party_popularity;
+      if(livePopularity && typeof livePopularity==='object'){
+        const labels={democracy:'دموکراسی',communism:'کمونیسم',fascism:'ملی‌گرایی (فاشیسم)'};
+        const palette={democracy:{color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{color:'#a855f7',emblem:'static/badges/fascism.svg'}};
+        const raw=Object.keys(labels).map(key=>({key,value:Math.max(0,Number(livePopularity[key])||0),label:labels[key],...palette[key]}));
+        const total=raw.reduce((sum,item)=>sum+item.value,0);
+        if(total>0){
+          let assigned=0;
+          return raw.map((item,index)=>{const value=index===raw.length-1?100-assigned:Math.round(item.value*100/total);assigned+=value;return {...item,value};});
+        }
+      }
       const ideology=String(country?.ideology||'').toLowerCase();
       const regime=String(country?.regime_type||'').toLowerCase();
       const monarchy=isMonarchy(country);
