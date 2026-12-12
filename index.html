@@ -1685,7 +1685,7 @@
           <div class="chip" onclick="setFilter('allies', this)"><img src="static/badges/allies-eagle.svg?v=20261120f" class="badge-icon-img" alt="متفقین"> متفقین</div>
           <div class="chip" onclick="setFilter('comintern', this)"><img src="static/badges/comintern.svg" class="badge-icon-img" alt="کمینترن"> کمینترن</div>
           <div class="chip" onclick="setFilter('neutral_fac', this)"><img src="static/badges/no-faction.svg" class="badge-icon-img" alt="بدون جناح"> بدون جناح</div>
-          <div class="chip" onclick="setFilter('fascism', this)"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg" class="badge-icon-img" alt="نشان فاشیسم"> فاشیست</div>
+          <div class="chip" onclick="setFilter('fascism', this)"><img src="https://upload.wikimedia.org/wikipedia/commons/5/5b/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg" class="badge-icon-img" alt="نشان فاشیسم"> فاشیست</div>
           <div class="chip" onclick="setFilter('communism', this)"><img src="static/badges/communism.svg" class="badge-icon-img" alt="کمونیسم"> کمونیستی</div>
           <div class="chip" onclick="setFilter('democracy', this)"><img src="static/badges/democracy.svg" class="badge-icon-img" alt="دموکراسی"> دموکراتیک</div>
           <div class="chip" onclick="setFilter('monarchy', this)"><img src="static/badges/monarchy.svg" class="badge-icon-img" alt="پادشاهی"> پادشاهی</div>
@@ -3275,7 +3275,7 @@
     "fa": "فاشیسم / نظامی‌گری",
     "en": "Fascism",
     "color": "#a855f7",
-    "badge_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg"
+    "badge_url": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg"
   },
   "communism": {
     "id": "communism",
@@ -3766,8 +3766,8 @@
       }
 
       const internalMenu='<div class="management-feature-grid">'+
-        menuCard('revolution','انقلاب و تغییر نظام حاکم','تغییر حزب حاکم، ساختار سیاسی، رهبر و پرچم کشور','https://mf.b37mrtl.ru/rbthmedia/images/2023.05/original/64676a9d5dc1e40ebc4f1b5a.jpg')+
-        menuCard('national_focus','روحیه ملی','درخت فوکوس ملی با ۵۵ هدف در شش شاخه، مسیرهای ناسازگار و پاداش‌های پایدار','https://education.cfr.org/sites/default/files/public/independence-movements-cards/images/india.jpg')+
+        menuCard('revolution','انقلاب و تغییر نظام حاکم','تغییر حزب حاکم، ساختار سیاسی، رهبر و پرچم کشور','https://upload.wikimedia.org/wikipedia/commons/f/f5/POUM_FAI.jpg')+
+        menuCard('national_focus','روحیه ملی','درخت فوکوس ملی با ۵۵ هدف در شش شاخه، مسیرهای ناسازگار و پاداش‌های پایدار','https://upload.wikimedia.org/wikipedia/commons/c/c4/Demonstration_against_British_Rule_in_India_-_c1930%27s.jpg')+
         menuCard('research','پژوهش‌ها و فناوری‌ها','درخت فناوری نظامی، موشکی و هسته‌ای با قفل سال','https://commons.wikimedia.org/wiki/Special:FilePath/Stagg_Field_reactor.jpg?width=900')+
         '</div>';
       if(managementSection==='intelligence'){
@@ -3859,7 +3859,7 @@
       }
       if(managementSection==='national_focus'){
         // درخت فوکوس ملی در static/bk_focus.js رسم می‌شود (داده‌ها از national_focus.py)
-        body=back+sectionTitle('راهبرد کشور','روحیه ملی')+managementHero('روحیه ملی','همبستگی و هویت ملی','فوکوس‌های ملی، تصمیم‌های راهبردی و رویدادهای کشور بر روحیه و پشتیبانی عمومی اثر می‌گذارند.','https://education.cfr.org/sites/default/files/public/independence-movements-cards/images/india.jpg','راهپیمایی مدنی استقلال هند')+'<div class="management-empty"><strong>در حال بارگذاری درخت فوکوس ملی...</strong></div>';
+        body=back+sectionTitle('راهبرد کشور','روحیه ملی')+managementHero('روحیه ملی','همبستگی و هویت ملی','فوکوس‌های ملی، تصمیم‌های راهبردی و رویدادهای کشور بر روحیه و پشتیبانی عمومی اثر می‌گذارند.','https://upload.wikimedia.org/wikipedia/commons/c/c4/Demonstration_against_British_Rule_in_India_-_c1930%27s.jpg','راهپیمایی مدنی استقلال هند')+'<div class="management-empty"><strong>در حال بارگذاری درخت فوکوس ملی...</strong></div>';
         heading='روحیه ملی';
       }
       if(managementSection==='revolution'){
@@ -4318,7 +4318,7 @@
       else if(ideology==='democracy') weights={democracy:78,communism:10,fascism:12};
       else if(/one_party|military|dictatorship|personalist/.test(regime)) weights={democracy:10,communism:15,fascism:75};
       else weights={democracy:60,communism:20,fascism:20};
-      const palette={democracy:{label:'دموکراسی',color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{label:'کمونیسم',color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{label:'فاشیسم',color:'#a855f7',emblem:'https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg'},monarchy:{label:'پادشاهی',color:'#eab308',emblem:'static/badges/monarchy.svg'}};
+      const palette={democracy:{label:'دموکراسی',color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{label:'کمونیسم',color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{label:'فاشیسم',color:'#a855f7',emblem:'https://upload.wikimedia.org/wikipedia/commons/5/5b/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg'},monarchy:{label:'پادشاهی',color:'#eab308',emblem:'static/badges/monarchy.svg'}};
       return Object.keys(weights).map(key=>({key,value:weights[key],...palette[key]}));
     }
     function renderPoliticalSupport(country){
