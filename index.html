@@ -3903,7 +3903,7 @@
         const currentTag=getRegimeCategory(country);
         const currentRegimeLabel=String(country.regime_fa||currentTag.label||'ساختار سیاسی فعلی');
         const usedNotice=country.revolution_used?'<div class="revolution-used-notice"><strong>انقلاب این کشور قبلاً انجام شده است.</strong><span>طبق قوانین بازی، هر کشور در طول سناریو فقط یک‌بار می‌تواند نظام حاکم خود را تغییر دهد.</span></div>':'';
-        body=back+sectionTitle('تحول سیاسی','انقلاب و تغییر نظام حاکم')+managementHero('انقلاب و دگرگونی سیاسی','تحولات سیاسی کشور','میزان حمایت عمومی، تصمیم‌های سیاسی و شرایط کشور مسیر دگرگونی حکومت را تعیین می‌کنند.','https://commons.wikimedia.org/wiki/Special:FilePath/Spanish_Revolution_1936.jpg?width=1600','گردهمایی سیاسی در دههٔ ۱۹۳۰')+
+        body=back+sectionTitle('تحول سیاسی','انقلاب و تغییر نظام حاکم')+managementHero('انقلاب و دگرگونی سیاسی','تحولات سیاسی کشور','میزان حمایت عمومی، تصمیم‌های سیاسی و شرایط کشور مسیر دگرگونی حکومت را تعیین می‌کنند.','https://upload.wikimedia.org/wikipedia/commons/f/f5/POUM_FAI.jpg','گردهمایی سیاسی در دههٔ ۱۹۳۰')+
           '<div class="revolution-current-state"><img src="'+escapeHtml(country.flag_url||country.base_flag_url||FALLBACK_FLAG)+'" alt="پرچم '+escapeHtml(country.name_fa||r.c)+'" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><div><small>وضعیت سیاسی فعلی · '+escapeHtml(country.name_fa||r.c)+'</small><strong>'+escapeHtml(currentRegimeLabel)+'</strong><span>حزب حاکم: '+escapeHtml(country.ruling_party_fa||'بر اساس ساختار سیاسی فعلی')+'</span><span>رهبر فعلی: '+escapeHtml(country.leader_fa||country.leader||'ثبت نشده')+'</span></div></div>'+
           '<div class="revolution-rules-note"><strong>قانون انقلاب:</strong> انقلاب فقط وقتی ممکن است که محبوبیت حزب انقلابی بیش از ۵۰٪ باشد و قدرت سیاسی و رضایت کافی داشته باشید. با اجرای موفق، ساختار حکومت، جریان سیاسی حاکم و رهبری کشور تغییر می‌کند؛ عضویت در جناح دیپلماتیک ثابت می‌ماند. هر کشور فقط یک‌بار در طول سناریو می‌تواند از این سازوکار استفاده کند.</div>'+
           usedNotice+campaignPanel+requirements+'<div class="revolution-options-grid">'+options+'</div>';
@@ -4091,7 +4091,7 @@
         image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=reject;reader.readAsDataURL(file);});
       }
       const ok=await gameAction('statement',{text,image});
-      if(ok){const t=document.getElementById('statement-text'),f=document.getElementById('statement-image');if(t)t.value='';if(f)f.value='';clearStatementImage();}
+      if(ok){window.__bkStatementDraft='';const t=document.getElementById('statement-text'),f=document.getElementById('statement-image');if(t)t.value='';if(f)f.value='';clearStatementImage();}
     }
     function previewStatementImage(input){
       const file=input?.files?.[0],wrap=document.getElementById('statement-preview'),img=document.getElementById('statement-preview-img'),name=document.getElementById('statement-file-name');
@@ -4159,6 +4159,8 @@
         if(title)title.textContent='صدور بیانیه';
         if(message)message.textContent='بیانیه کشور شما پس از بررسی محدودیت‌ها در کانال رسمی منتشر می‌شود.';
         if(dossier)dossier.innerHTML='<div class="management-dashboard"><div class="statement-composer"><div class="statement-intro"><div class="statement-intro-icon">✦</div><div><strong>رسانه رسمی کشور</strong><small>پیام رسمی دولت شما پس از ارسال در کانال اطلاع‌رسانی منتشر خواهد شد.</small></div></div><div class="management-note">فاصله ارسال: حداقل ۱۵ دقیقه · سقف روزانه: ۵ بیانیه · تکرار متن یا تخلف می‌تواند محدودیت ۲۴ ساعته ایجاد کند.</div><label class="statement-label" for="statement-text">متن بیانیه</label><textarea class="statement-textarea" id="statement-text" maxlength="850" rows="7" placeholder="عنوان و متن بیانیه رسمی کشور را اینجا بنویسید..."></textarea><div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><small class="statement-help">حداقل ۵ و حداکثر ۸۵۰ نویسه</small><small class="statement-help">متن رسمی و محترمانه بنویسید</small></div><label class="statement-label">پیوست تصویری (اختیاری)</label><label class="statement-upload" for="statement-image"><span class="statement-upload-icon">＋</span><span><strong>انتخاب تصویر بیانیه</strong><small>برای افزودن پوستر یا تصویر اطلاعیه کلیک کنید</small></span></label><input class="statement-file-input" id="statement-image" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewStatementImage(this)"><div class="statement-preview" id="statement-preview"><img id="statement-preview-img" alt="پیش‌نمایش تصویر بیانیه"><div class="statement-preview-row"><span id="statement-file-name">تصویر انتخاب‌شده</span><button type="button" onclick="clearStatementImage()">حذف تصویر</button></div></div><small class="statement-help">فرمت مجاز: JPG، PNG یا WEBP · حداکثر حجم: ۴ مگابایت</small><button class="btn btn-gold statement-submit" onclick="submitStatement()">انتشار بیانیه در کانال رسمی</button></div></div>';
+        const statementInput=document.getElementById('statement-text');
+        if(statementInput){statementInput.value=window.__bkStatementDraft||'';statementInput.addEventListener('input',()=>{window.__bkStatementDraft=statementInput.value;});}
         return;
       }
       if(tab==='country'&&S.p&&S.p.c){
@@ -4880,5 +4882,22 @@
 @media(max-width:640px){
  .revolution-current-state>img{width:34%!important;max-width:108px!important;min-height:68px!important;height:auto!important;flex:0 0 34%!important}
  .revolution-current-state>div{padding:2px 8px}
+}
+</style>
+
+<style id="mobile-political-and-faction-fixes">
+@media(max-width:640px){
+  .party-row{display:grid!important;grid-template-columns:10px minmax(0,1fr);gap:8px;padding:10px!important;align-items:center}
+  .party-swatch{grid-column:1;grid-row:1 / span 3;height:100%;min-height:38px}
+  .party-row-main{grid-column:2;grid-row:1;min-width:0;width:100%}
+  .party-row .party-boost,.party-row .party-ban{grid-column:2;width:100%;min-height:36px;padding:8px 10px;font-size:12px;white-space:normal}
+  .party-row .party-ruling{grid-column:2;justify-self:start}
+  .faction-rule-editor>.faction-rule-options{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:8px!important}
+  .faction-rule-editor>.faction-rule-options>label{display:flex!important;min-width:0;min-height:42px;align-items:center;gap:8px;padding:9px!important;white-space:normal;line-height:1.5}
+  .faction-rule-editor>.faction-rule-options>label span{min-width:0;overflow-wrap:anywhere;margin:0!important}
+  .faction-rule-editor>.faction-rule-options input{flex:0 0 16px;width:16px;height:16px}
+}
+@media(max-width:360px){
+  .faction-rule-editor>.faction-rule-options{grid-template-columns:minmax(0,1fr)!important}
 }
 </style>
