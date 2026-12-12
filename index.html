@@ -3713,7 +3713,7 @@
       const root='<div class="management-root-grid">'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'economy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/1930-67B.png?width=1280','اقتصاد و رفاهیات')+'<span><small>مدیریت منابع کشور</small><strong>اقتصاد و رفاهیات</strong><em>بانک، معادن، نفت، مالیات، کشاورزی و خدمات عمومی</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'diplomacy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/League_of_Nations_Session_Manchurian_Crisis_1932.jpeg?width=1280','دیپلماسی')+'<span><small>ارتباط با جهان</small><strong>دیپلماسی</strong><em>مشاهده کشورهای فعال و فرمانروایان</em></span><b>‹</b></button>'+
-        '<button class="management-root-card" type="button" onclick="setManagementSection(\'internal\')">'+image('static/diplomacy/pact.svg','تصمیمات داخلی')+'<span><small>سیاست داخلی کشور</small><strong>تصمیمات داخلی</strong><em>انقلاب، تغییر نظام حاکم و اصلاحات داخلی</em></span><b>‹</b></button>'+
+        '<button class="management-root-card" type="button" onclick="setManagementSection(\'internal\')">'+image('https://upload.wikimedia.org/wikipedia/commons/5/52/Canadian_House_of_Commons_-_March_10_1938.jpg','تصمیمات داخلی')+'<span><small>سیاست داخلی کشور</small><strong>تصمیمات داخلی</strong><em>انقلاب، تغییر نظام حاکم و اصلاحات داخلی</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'intelligence\')">'+image(INTELLIGENCE_BUILDING_IMAGE,'ساختمان مرکزی سازمان اطلاعات')+'<span><small>امنیت ملی</small><strong>سرویس اطلاعات</strong><em>شناخت تهدیدها و حفاظت از منافع کشور</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'military\')">'+image('https://upload.wikimedia.org/wikipedia/commons/4/4c/A_United_States_Army_truck_convoy_carrying_supplies_for_Russia.jpg','نیروی نظامی')+'<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>تولید تجهیزات، آموزش یگان و موجودی ارتش</em></span><b>‹</b></button>'+
         '</div>';
@@ -3766,8 +3766,8 @@
       }
 
       const internalMenu='<div class="management-feature-grid">'+
-        menuCard('revolution','انقلاب و تغییر نظام حاکم','تغییر حزب حاکم، ساختار سیاسی، رهبر و پرچم کشور','static/ui/power.svg')+
-        menuCard('national_focus','روحیه ملی','درخت فوکوس ملی با ۵۵ هدف در شش شاخه، مسیرهای ناسازگار و پاداش‌های پایدار','static/ui/focus.svg')+
+        menuCard('revolution','انقلاب و تغییر نظام حاکم','تغییر حزب حاکم، ساختار سیاسی، رهبر و پرچم کشور','https://mf.b37mrtl.ru/rbthmedia/images/2023.05/original/64676a9d5dc1e40ebc4f1b5a.jpg')+
+        menuCard('national_focus','روحیه ملی','درخت فوکوس ملی با ۵۵ هدف در شش شاخه، مسیرهای ناسازگار و پاداش‌های پایدار','https://education.cfr.org/sites/default/files/public/independence-movements-cards/images/india.jpg')+
         menuCard('research','پژوهش‌ها و فناوری‌ها','درخت فناوری نظامی، موشکی و هسته‌ای با قفل سال','https://commons.wikimedia.org/wiki/Special:FilePath/Stagg_Field_reactor.jpg?width=900')+
         '</div>';
       if(managementSection==='intelligence'){
@@ -3853,13 +3853,13 @@
         heading='سازمان اطلاعات';
       }
       if(managementSection==='internal'){
-        body=back+sectionTitle('سیاست داخلی','تصمیمات داخلی')+managementHero('تصمیمات داخلی','سیاست و ساختار حکومت','تصمیم‌های سیاسی، اصلاحات حکومتی و مسیر تغییر ساختار قدرت کشور در این بخش مدیریت می‌شود.','https://commons.wikimedia.org/wiki/Special:FilePath/Reichstag_session_1932.jpg?width=1600','نشست پارلمان در دهه ۱۹۳۰')+
+        body=back+sectionTitle('سیاست داخلی','تصمیمات داخلی')+managementHero('تصمیمات داخلی','سیاست و ساختار حکومت','تصمیم‌های سیاسی، اصلاحات حکومتی و مسیر تغییر ساختار قدرت کشور در این بخش مدیریت می‌شود.','https://upload.wikimedia.org/wikipedia/commons/5/52/Canadian_House_of_Commons_-_March_10_1938.jpg','نشست پارلمان کانادا در ۱۹۳۸')+
           '<div class="management-empty"><strong>تصمیمات داخلی کشور</strong><span>تصمیم‌های مهم سیاسی، ساختاری و علمی کشور در این بخش ثبت می‌شوند: انقلاب و تغییر نظام حاکم، روحیهٔ ملی و پژوهش‌ها و فناوری‌ها.</span></div>'+internalMenu;
         heading='تصمیمات داخلی';
       }
       if(managementSection==='national_focus'){
         // درخت فوکوس ملی در static/bk_focus.js رسم می‌شود (داده‌ها از national_focus.py)
-        body=back+sectionTitle('راهبرد کشور','روحیه ملی')+'<div class="management-empty"><strong>در حال بارگذاری درخت فوکوس ملی...</strong></div>';
+        body=back+sectionTitle('راهبرد کشور','روحیه ملی')+managementHero('روحیه ملی','همبستگی و هویت ملی','فوکوس‌های ملی، تصمیم‌های راهبردی و رویدادهای کشور بر روحیه و پشتیبانی عمومی اثر می‌گذارند.','https://education.cfr.org/sites/default/files/public/independence-movements-cards/images/india.jpg','راهپیمایی مدنی استقلال هند')+'<div class="management-empty"><strong>در حال بارگذاری درخت فوکوس ملی...</strong></div>';
         heading='روحیه ملی';
       }
       if(managementSection==='revolution'){
