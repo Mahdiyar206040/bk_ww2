@@ -1600,6 +1600,9 @@ def faction_action(uid, player, action, body):
         target_code = str(body.get("target_code") or "").strip().upper()
         if not target_code or target_code == code or target_code not in group.get("member_codes", []):
             return "عضو انتخاب‌شده معتبر نیست یا امکان اخراج رهبر وجود ندارد."
+        if safe_float(player.get("power")) < FACTION_KICK_POWER_COST:
+            return f"برای اخراج عضو به {FACTION_KICK_POWER_COST} قدرت سیاسی نیاز دارید."
+        player["power"] = safe_float(player.get("power")) - FACTION_KICK_POWER_COST
         group["member_codes"] = [member for member in group.get("member_codes", []) if member != target_code]
         group["requests"] = [req for req in group.get("requests", []) if str(req.get("country_code") or "").upper() != target_code or req.get("status") != "pending"]
         save_faction_system(state)
