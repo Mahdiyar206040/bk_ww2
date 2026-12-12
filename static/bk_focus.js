@@ -1,11 +1,11 @@
-/* Burnt Kingdoms WW2 - روحیهٔ ملی (درخت فوکوس ملی به سبک HOI4)
+/* Burnt Kingdoms WW2 - روحیهٔ ملی (درخت راهبردهای ملی)
  * زیرمجموعهٔ «تصمیمات داخلی». تعریف فوکوس‌ها از S.focus_tree (national_focus.py) و وضعیت بازیکن
  * از S.p.national_focus می‌آید؛ شروع و لغو با gameAction انجام می‌شود. */
 (function () {
   'use strict';
 
-  var COVER = "https://commons.wikimedia.org/wiki/Special:FilePath/Bundesarchiv_Bild_183-H28422,_Reichstagssitzung,_Rede_Adolf_Hitlers.jpg?width=1600";
-  var COVER_FALLBACK = "https://commons.wikimedia.org/wiki/Special:FilePath/Reichstag_session_1932.jpg?width=1600";
+  var COVER = "https://commons.wikimedia.org/wiki/Special:FilePath/Palace_of_Westminster,_London_-_Feb_2007.jpg?width=1600";
+  var COVER_FALLBACK = "https://commons.wikimedia.org/wiki/Special:FilePath/Palace_of_the_League_of_Nations,_Geneva.jpg?width=1600";
   var COL = 156, ROW = 172, PAD_X = 22, PAD_TOP = 66, NODE_W = 136;
   var openId = null, timer = null, refreshAsked = false, scrollMemo = null;
 
