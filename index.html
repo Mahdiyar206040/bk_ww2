@@ -3870,7 +3870,7 @@
         const leader={communism:'رئیس شورای اجرایی',fascism:'رئیس دولت جدید',democracy:'رئیس دولت منتخب'};
         const targets=paths[current]||paths.democracy;
         const rev=S.revolution||{}, pop=rev.popularity||country.party_popularity||{democracy:40,fascism:30,communism:30}, rq=rev.requirements||{popularity:51,power:100,satisfaction:35};
-        const banned=new Set(rev.banned_parties||country.banned_parties||[]), ruling=String(country.ideology||country.government_type||'democracy').toLowerCase();
+        const banned=new Set(rev.banned_parties||country.banned_parties||[]), rulingRaw=String(country.ideology||country.government_type||'democracy').toLowerCase(), ruling=['democracy','fascism','communism'].includes(rulingRaw)?rulingRaw:'democracy';
         const camp=rev.campaign||{power:30,money:8000,gain:6,cap:75,ready_at:0,now:0};
         const campLeft=Math.max(0,Number(camp.ready_at||0)-Math.floor(Date.now()/1000));
         const moneyCost=Number(rev.money_cost||40000), powerCost=Number(rev.power_cost||100);
