@@ -493,7 +493,7 @@ def revolution_status(player):
 
 
 def party_campaign(player, body):
-    """Fund a party (HOI4 'boost party popularity'): +6% support per campaign."""
+    """Increase support for a political party through a domestic campaign."""
     code = str(player.get("c") or "").upper()
     target = str(body.get("target") or "").strip().lower()
     if code not in COUNTRIES or target not in INTELLIGENCE_IDEOLOGIES:
@@ -1003,7 +1003,7 @@ def apply_daily_economy(player):
         player["oil"] = safe_int(player.get("oil")) + y["oil"]
         for resource, amount in y["materials"].items():
             materials[resource] = safe_int(materials.get(resource)) + amount
-        # Daily political power (max 250) and manpower (HOI4-style recruitable pool).
+        # Daily political power (max 250) and manpower reserve.
         player["power"] = safe_float(player.get("power")) + y["political_power"]
         clamp_power(player)
         player["manpower"] = min(y["manpower_cap"], safe_int(player.get("manpower")) + y["manpower"])
@@ -1049,7 +1049,7 @@ def apply_daily_economy(player):
     return True
 
 
-# ---- Army training (HOI4 style): manpower + produced equipment -> battalions ----
+# ---- Army training: manpower + produced equipment -> battalions ----
 ARMY_TEMPLATES = {
     "infantry": {
         "fa": "گردان پیاده‌نظام", "manpower": 1000, "equipment": 1, "money": 2500, "hours": 6, "base_attack": 8,
@@ -2944,7 +2944,7 @@ if dp:
             return
         await call.answer("عضویت تأیید شد.")
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="ورود به کارزار جهانی دوم (Mini App)", web_app=WebAppInfo(url=WEBAPP_LINK))]
+            [InlineKeyboardButton(text="ورود به Burnt kingdoms : ww2", web_app=WebAppInfo(url=WEBAPP_LINK))]
         ]) if URL else None
         if call.message:
             await call.message.answer("🎉 عضویت شما تأیید شد! آماده‌اید؟ وارد بازی شوید و کشور خود را مدیریت کنید. ⚔️", reply_markup=kb)
