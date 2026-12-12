@@ -417,7 +417,12 @@ for _code, _politics in load_country_politics().items():
     if COUNTRIES[_code].get("revolution_used"):
         _government = str(COUNTRIES[_code].get("government_type", "democracy"))
         _flag_meta = REVOLUTION_FLAG_META.get(_code, {}).get(_government)
-        COUNTRIES[_code]["flag_url"] = (_flag_meta or {}).get("url") or ""
+        # Keep the country's existing national flag when no documented
+        # post-revolution flag is available for this country and route.
+        if _flag_meta and _flag_meta.get("url"):
+            COUNTRIES[_code]["flag_url"] = _flag_meta["url"]
+        else:
+            COUNTRIES[_code]["flag_url"] = COUNTRIES[_code].get("base_flag_url") or COUNTRIES[_code].get("flag_url") or ""
 
 REVOLUTION_RULES = {
     "fascism": {
