@@ -1685,7 +1685,7 @@
           <div class="chip" onclick="setFilter('allies', this)"><img src="static/badges/allies-eagle.svg?v=20261120f" class="badge-icon-img" alt="متفقین"> متفقین</div>
           <div class="chip" onclick="setFilter('comintern', this)"><img src="static/badges/comintern.svg" class="badge-icon-img" alt="کمینترن"> کمینترن</div>
           <div class="chip" onclick="setFilter('neutral_fac', this)"><img src="static/badges/no-faction.svg" class="badge-icon-img" alt="بدون جناح"> بدون جناح</div>
-          <div class="chip" onclick="setFilter('fascism', this)"><img src="static/badges/fascism.svg" class="badge-icon-img" alt="نشان فاشیسم"> فاشیست</div>
+          <div class="chip" onclick="setFilter('fascism', this)"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg" class="badge-icon-img" alt="نشان فاشیسم"> فاشیست</div>
           <div class="chip" onclick="setFilter('communism', this)"><img src="static/badges/communism.svg" class="badge-icon-img" alt="کمونیسم"> کمونیستی</div>
           <div class="chip" onclick="setFilter('democracy', this)"><img src="static/badges/democracy.svg" class="badge-icon-img" alt="دموکراسی"> دموکراتیک</div>
           <div class="chip" onclick="setFilter('monarchy', this)"><img src="static/badges/monarchy.svg" class="badge-icon-img" alt="پادشاهی"> پادشاهی</div>
@@ -3275,7 +3275,7 @@
     "fa": "فاشیسم / نظامی‌گری",
     "en": "Fascism",
     "color": "#a855f7",
-    "badge_url": "static/badges/fascism.svg"
+    "badge_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg"
   },
   "communism": {
     "id": "communism",
@@ -3875,7 +3875,7 @@
         const campLeft=Math.max(0,Number(camp.ready_at||0)-Math.floor(Date.now()/1000));
         const moneyCost=Number(rev.money_cost||40000), powerCost=Number(rev.power_cost||100);
         const partyColors={democracy:'#4f8fd8',fascism:'#8a6a3a',communism:'#c0392b'};
-        const partyNames={democracy:'دموکراسی',fascism:'ملی‌گرایی (فاشیسم)',communism:'کمونیسم'};
+        const partyNames={democracy:'دموکراسی',fascism:'فاشیسم',communism:'کمونیسم'};
         const order=['democracy','fascism','communism'];
         const pie=(()=>{let acc=0;return 'conic-gradient('+order.map(k=>{const from=acc;acc+=Number(pop[k]||0);return partyColors[k]+' '+from+'% '+acc+'%';}).join(',')+')';})();
         const reqRows=target=>[['محبوبیت حزب '+partyNames[target],Number(pop[target]||0),rq.popularity,'٪'],['قدرت سیاسی',Math.floor(Number(r.power)||0),rq.power,'از ۲۵۰'],['رضایت عمومی',Math.floor(Number(r.satisfaction)||0),rq.satisfaction,'٪'],['خزانه',Number(r.money)||0,moneyCost,'دلار']];
@@ -4294,15 +4294,24 @@
       const code=String(country?.code||S.p?.c||'XX');
       const livePopularity=country?.party_popularity;
       if(livePopularity && typeof livePopularity==='object'){
-        const labels={democracy:'دموکراسی',communism:'کمونیسم',fascism:'ملی‌گرایی (فاشیسم)'};
-        const palette={democracy:{color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{color:'#a855f7',emblem:'static/badges/fascism.svg'}};
+        const labels={democracy:'دموکراسی',communism:'کمونیسم',fascism:'فاشیسم'};
+        const palette={democracy:{color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{color:'#a855f7',emblem:'https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg'}};
         const raw=Object.keys(labels).map(key=>({key,value:Math.max(0,Number(livePopularity[key])||0),label:labels[key],...palette[key]}));
+        // Monarchies have a separate constitutional support share; party popularity
+        // from the server covers only democracy, communism and fascism.
+        if(isMonarchy(country)){
+          const regime=String(country?.regime_type||'').toLowerCase();
+          const monarchyShare=/absolute|imperial|theocratic/.test(regime)?85:70;
+          const partyTotal=raw.reduce((sum,item)=>sum+item.value,0);
+          raw.forEach(item=>{item.value=partyTotal>0?item.value*(100-monarchyShare)/partyTotal:0;});
+          raw.push({key:'monarchy',value:monarchyShare,label:'پادشاهی',color:'#eab308',emblem:'static/badges/monarchy.svg'});
+        }
         const total=raw.reduce((sum,item)=>sum+item.value,0);
         if(total>0){
-          let assigned=0;
           const normalized=raw.map(item=>({...item,value:Math.round(item.value*100/total)}));
           const drift=100-normalized.reduce((sum,item)=>sum+item.value,0);
-          normalized[0].value=Math.max(0,normalized[0].value+drift);
+          const dominant=normalized.reduce((best,item,index,arr)=>item.value>arr[best].value?index:best,0);
+          normalized[dominant].value=Math.max(0,normalized[dominant].value+drift);
           return normalized;
         }
       }
@@ -4318,7 +4327,7 @@
       else if(ideology==='democracy') weights={democracy:78,communism:10,fascism:12};
       else if(/one_party|military|dictatorship|personalist/.test(regime)) weights={democracy:10,communism:15,fascism:75};
       else weights={democracy:60,communism:20,fascism:20};
-      const palette={democracy:{label:'دموکراسی',color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{label:'کمونیسم',color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{label:'فاشیسم',color:'#a855f7',emblem:'static/badges/fascism.svg'},monarchy:{label:'پادشاهی',color:'#eab308',emblem:'static/badges/monarchy.svg'}};
+      const palette={democracy:{label:'دموکراسی',color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{label:'کمونیسم',color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{label:'فاشیسم',color:'#a855f7',emblem:'https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg'},monarchy:{label:'پادشاهی',color:'#eab308',emblem:'static/badges/monarchy.svg'}};
       return Object.keys(weights).map(key=>({key,value:weights[key],...palette[key]}));
     }
     function renderPoliticalSupport(country){
