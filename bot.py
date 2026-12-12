@@ -409,7 +409,7 @@ for _code, _politics in load_country_politics().items():
         "government_type", "ideology", "regime_type", "regime_fa", "leader",
         "leader_fa", "leader_en", "leader_title", "leader_img", "leader_url",
         "revolution_used", "revolution_path", "revolution_previous_government", "ruling_party_fa", "desc",
-        "revolution_at", "party_popularity", "banned_parties", "banned_parties_until",
+        "revolution_at", "party_popularity", "party_popularity_balanced_v1", "banned_parties", "banned_parties_until",
         "name_fa", "name_en", "base_name_fa", "base_name_en"
     ):
         if _key in _politics:
@@ -1809,16 +1809,39 @@ def party_popularity_for(code, player=None):
     current = str(country.get("ideology") or country.get("government_type") or "democracy").lower()
     if current not in INTELLIGENCE_IDEOLOGIES:
         current = "democracy"
+    # Stable country-specific seed keeps starting support varied without allowing
+    # an opposition ideology to outrank the incumbent at scenario start.
+    seed = sum((i + 1) * ord(ch) for i, ch in enumerate(str(code).upper()))
     existing = country.get("party_popularity")
     if isinstance(existing, dict):
         values = {key: max(0, min(100, safe_int(existing.get(key)))) for key in INTELLIGENCE_IDEOLOGIES}
         total = sum(values.values())
         if total > 0:
             values = {key: values[key] * 100 / total for key in INTELLIGENCE_IDEOLOGIES}
+        # One-time migration for popularity saved by older builds. Preserve valid
+        # player-driven changes when the incumbent already leads; only repair
+        # countries whose stored starting distribution contradicts their regime.
+        if not country.get("party_popularity_balanced_v1"):
+            others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
+            if values.get(current, 0) <= max((values.get(key, 0) for key in others), default=0):
+                ruling = 58 + seed % 13
+                opposition_total = sum(values.get(key, 0) for key in others)
+                if opposition_total:
+                    values[current] = ruling
+                    for key in others:
+                        values[key] = (100 - ruling) * values.get(key, 0) / opposition_total
+                else:
+                    values = {current: ruling, others[0]: (100-ruling)/2, others[1]: (100-ruling)/2}
+            country["party_popularity_balanced_v1"] = True
+            politics = load_country_politics().get(code, {})
+            politics["party_popularity"] = {key: round(values[key]) for key in INTELLIGENCE_IDEOLOGIES}
+            politics["party_popularity_balanced_v1"] = True
+            save_country_politics(code, politics)
+            country["party_popularity"] = politics["party_popularity"]
     else:
-        # Country-specific starting support: stable across restarts, not identical worldwide.
-        seed = sum((i + 1) * ord(ch) for i, ch in enumerate(str(code).upper()))
-        ruling = 36 + seed % 13
+        # Incumbent starts with a clear, country-specific lead; opposition shares
+        # remain varied and can still grow through intelligence/revolution systems.
+        ruling = 58 + seed % 13
         remaining = 100 - ruling
         split = 22 + (seed // 7) % 35
         others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
@@ -1849,9 +1872,11 @@ def save_party_popularity(code, values):
         normalized[dominant] = max(0, min(100, normalized[dominant] + drift))
     politics = load_country_politics().get(code, {})
     politics["party_popularity"] = normalized
+    politics["party_popularity_balanced_v1"] = True
     save_country_politics(code, politics)
     if code in COUNTRIES:
         COUNTRIES[code]["party_popularity"] = normalized
+        COUNTRIES[code]["party_popularity_balanced_v1"] = True
     return normalized
 
 
