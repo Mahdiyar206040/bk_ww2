@@ -29,7 +29,7 @@ load_dotenv()
 TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 URL = os.environ.get("WEBAPP_URL", "").strip().rstrip("/")
 # Bump this value when publishing UI changes to avoid Telegram WebView caching the old Mini App.
-WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261211-local-music-1" if URL else ""
+WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261212-feedback-ban-year-1" if URL else ""
 def parse_admin_ids():
     raw = (
         os.environ.get("ADMINS")
@@ -409,7 +409,7 @@ for _code, _politics in load_country_politics().items():
         "government_type", "ideology", "regime_type", "regime_fa", "leader",
         "leader_fa", "leader_en", "leader_title", "leader_img", "leader_url",
         "revolution_used", "revolution_path", "revolution_previous_government", "ruling_party_fa", "desc",
-        "revolution_at", "party_popularity", "banned_parties",
+        "revolution_at", "party_popularity", "banned_parties", "banned_parties_until",
         "name_fa", "name_en", "base_name_fa", "base_name_en"
     ):
         if _key in _politics:
@@ -461,6 +461,9 @@ REVOLUTION_POWER_COST = 100
 PARTY_CAMPAIGN_POWER = 30
 PARTY_CAMPAIGN_GAIN = 6
 PARTY_CAMPAIGN_COOLDOWN = 6 * 3600
+PARTY_BAN_DURATION = PARTY_CAMPAIGN_COOLDOWN
+FACTION_LEAVE_POWER_COST = 10
+FACTION_KICK_POWER_COST = 15
 PARTY_CAMPAIGN_CAP = 75
 
 
@@ -472,6 +475,32 @@ def party_campaign_money(player):
     return max(8_000, safe_int(player.get("income_base")) // 3)
 
 
+def active_party_bans(code, now=None):
+    """Return only unexpired party bans and persist their expiration state."""
+    code = str(code or "").strip().upper()
+    if code not in COUNTRIES:
+        return {}
+    now = int(now or time.time())
+    politics = load_country_politics().get(code, {})
+    raw_until = politics.get("banned_parties_until")
+    if not isinstance(raw_until, dict):
+        raw_until = {}
+    active = {}
+    for key, value in raw_until.items():
+        party = str(key).strip().lower()
+        until = safe_int(value)
+        if party in INTELLIGENCE_IDEOLOGIES and until > now:
+            active[party] = until
+    normalized = dict(sorted(active.items()))
+    if politics.get("banned_parties_until") != normalized or sorted(politics.get("banned_parties") or []) != sorted(active):
+        politics["banned_parties"] = sorted(active)
+        politics["banned_parties_until"] = normalized
+        save_country_politics(code, politics)
+    COUNTRIES[code]["banned_parties"] = sorted(active)
+    COUNTRIES[code]["banned_parties_until"] = normalized
+    return normalized
+
+
 def revolution_status(player):
     code = str((player or {}).get("c") or "").upper()
     if not code or code not in COUNTRIES:
@@ -479,12 +508,15 @@ def revolution_status(player):
     country = COUNTRIES.get(code, {})
     current = str(country.get("government_type") or "democracy").lower()
     now = int(time.time())
+    ban_until = active_party_bans(code, now)
     return {
         "current": current,
         "used": bool(country.get("revolution_used")),
         "allowed": list(REVOLUTION_TRANSITIONS.get(current, ())),
         "popularity": party_popularity_for(code, player),
-        "banned_parties": list(country.get("banned_parties") or []),
+        "banned_parties": sorted(ban_until),
+        "banned_parties_until": ban_until,
+        "ban_duration_seconds": PARTY_BAN_DURATION,
         "ban": {"power": 20, "money": 10000},
         "requirements": REVOLUTION_REQUIREMENTS,
         "power_cost": REVOLUTION_POWER_COST,
@@ -504,8 +536,8 @@ def party_campaign(player, body):
     target = str(body.get("target") or "").strip().lower()
     if code not in COUNTRIES or target not in INTELLIGENCE_IDEOLOGIES:
         return "حزب انتخاب‌شده معتبر نیست."
-    if target in set(COUNTRIES[code].get("banned_parties") or []):
-        return "این حزب در کشور ممنوع شده و امکان تقویت آن وجود ندارد."
+    if target in active_party_bans(code):
+        return "این حزب تا پایان دورهٔ ممنوعیت امکان تقویت ندارد."
     now = int(time.time())
     ready_at = safe_int(player.get("party_campaign_ready_at"))
     if ready_at > now:
@@ -544,9 +576,11 @@ def party_ban(player, body):
     ruling = government if government in INTELLIGENCE_IDEOLOGIES else (ideology if ideology in INTELLIGENCE_IDEOLOGIES else "")
     if target == ruling:
         return "حزب حاکم را نمی‌توان با این تصمیم ممنوع کرد."
-    banned = set(country.get("banned_parties") or [])
+    ban_until = active_party_bans(code)
+    banned = set(ban_until)
     if target in banned:
-        return "این حزب از قبل ممنوع شده است."
+        left = max(0, ban_until.get(target, 0) - int(time.time()))
+        return f"این حزب تا {left // 3600} ساعت و {(left % 3600) // 60} دقیقهٔ دیگر ممنوع است."
     power_cost, money_cost = 20, 10000
     if safe_float(player.get("power")) < power_cost or safe_int(player.get("money")) < money_cost:
         return f"برای ممنوعیت حزب به {power_cost} قدرت سیاسی و {money_cost:,} دلار نیاز دارید."
@@ -562,9 +596,12 @@ def party_ban(player, body):
     retained = max(1, round(removed * 0.5))
     reduced = max(0, removed - retained)
     banned.add(target)
+    ban_until[target] = int(time.time()) + PARTY_BAN_DURATION
     country["banned_parties"] = sorted(banned)
+    country["banned_parties_until"] = dict(sorted(ban_until.items()))
     politics = load_country_politics().get(code, {})
     politics["banned_parties"] = sorted(banned)
+    politics["banned_parties_until"] = dict(sorted(ban_until.items()))
     save_country_politics(code, politics)
     pool = sum(values.get(key, 0) for key in recipients) or len(recipients)
     values[target] = retained
@@ -2315,7 +2352,8 @@ def get_api_state(uid, player, season, membership_info=None):
                 "revolution_path": COUNTRIES[c].get("revolution_path", ""),
                 "ruling_party_fa": COUNTRIES[c].get("ruling_party_fa", ""),
                 "party_popularity": party_popularity_for(c, p),
-                "banned_parties": list(COUNTRIES[c].get("banned_parties") or []),
+                "banned_parties": sorted(active_party_bans(c)),
+                "banned_parties_until": active_party_bans(c),
             })
 
     catalog = military_catalog_for(player)
