@@ -409,7 +409,7 @@ for _code, _politics in load_country_politics().items():
         "government_type", "ideology", "regime_type", "regime_fa", "leader",
         "leader_fa", "leader_en", "leader_title", "leader_img", "leader_url",
         "revolution_used", "revolution_path", "revolution_previous_government", "ruling_party_fa", "desc",
-        "revolution_at", "party_popularity"
+        "revolution_at", "party_popularity", "banned_parties"
     ):
         if _key in _politics:
             COUNTRIES[_code][_key] = _politics[_key]
@@ -477,7 +477,9 @@ def revolution_status(player):
         "current": current,
         "used": bool(country.get("revolution_used")),
         "allowed": list(REVOLUTION_TRANSITIONS.get(current, ())),
-        "popularity": party_popularity_for(code),
+        "popularity": party_popularity_for(code, player),
+        "banned_parties": list(country.get("banned_parties") or []),
+        "ban": {"power": 20, "money": 10000},
         "requirements": REVOLUTION_REQUIREMENTS,
         "power_cost": REVOLUTION_POWER_COST,
         "money_cost": revolution_money_cost(player),
@@ -496,6 +498,8 @@ def party_campaign(player, body):
     target = str(body.get("target") or "").strip().lower()
     if code not in COUNTRIES or target not in INTELLIGENCE_IDEOLOGIES:
         return "حزب انتخاب‌شده معتبر نیست."
+    if target in set(COUNTRIES[code].get("banned_parties") or []):
+        return "این حزب در کشور ممنوع شده و امکان تقویت آن وجود ندارد."
     now = int(time.time())
     ready_at = safe_int(player.get("party_campaign_ready_at"))
     if ready_at > now:
@@ -521,6 +525,44 @@ def party_campaign(player, body):
     player["party_campaign_ready_at"] = now + PARTY_CAMPAIGN_COOLDOWN
     return None
 
+
+
+def party_ban(player, body):
+    code = str(player.get("c") or "").upper()
+    target = str(body.get("target") or "").strip().lower()
+    if code not in COUNTRIES or target not in INTELLIGENCE_IDEOLOGIES:
+        return "حزب انتخاب‌شده معتبر نیست."
+    country = COUNTRIES[code]
+    ruling = str(country.get("ideology") or country.get("government_type") or "democracy").lower()
+    if target == ruling:
+        return "حزب حاکم را نمی‌توان با این تصمیم ممنوع کرد."
+    banned = set(country.get("banned_parties") or [])
+    if target in banned:
+        return "این حزب از قبل ممنوع شده است."
+    power_cost, money_cost = 20, 10000
+    if safe_float(player.get("power")) < power_cost or safe_int(player.get("money")) < money_cost:
+        return f"برای ممنوعیت حزب به {power_cost} قدرت سیاسی و {money_cost:,} دلار نیاز دارید."
+    values = party_popularity_for(code, player)
+    removed = values.get(target, 0)
+    if removed <= 0:
+        return "محبوبیت این حزب در حال حاضر صفر است."
+    banned.add(target)
+    country["banned_parties"] = sorted(banned)
+    politics = load_country_politics().get(code, {})
+    politics["banned_parties"] = sorted(banned)
+    save_country_politics(code, politics)
+    recipients = [key for key in INTELLIGENCE_IDEOLOGIES if key != target and key not in banned]
+    if not recipients:
+        return "هیچ حزب مجازی برای انتقال محبوبیت باقی نمانده است."
+    pool = sum(values.get(key, 0) for key in recipients) or len(recipients)
+    values[target] = 0
+    for key in recipients:
+        share = values.get(key, 0) / pool if pool else 1 / len(recipients)
+        values[key] = values.get(key, 0) + removed * share
+    save_party_popularity(code, values)
+    player["power"] = safe_float(player.get("power")) - power_cost
+    player["money"] = safe_int(player.get("money")) - money_cost
+    return None
 
 def perform_revolution(uid, player, body):
     code = str(player.get("c") or "").strip().upper()
@@ -1693,7 +1735,7 @@ def intelligence_data(player):
     return data
 
 
-def party_popularity_for(code):
+def party_popularity_for(code, player=None):
     country = COUNTRIES.get(code, {})
     current = str(country.get("ideology") or country.get("government_type") or "democracy").lower()
     if current not in INTELLIGENCE_IDEOLOGIES:
@@ -1703,10 +1745,31 @@ def party_popularity_for(code):
         values = {key: max(0, min(100, safe_int(existing.get(key)))) for key in INTELLIGENCE_IDEOLOGIES}
         total = sum(values.values())
         if total > 0:
-            return {key: round(values[key] * 100 / total) for key in INTELLIGENCE_IDEOLOGIES}
-    values = {key: 30 for key in INTELLIGENCE_IDEOLOGIES}
-    values[current] = 40
-    return values
+            values = {key: values[key] * 100 / total for key in INTELLIGENCE_IDEOLOGIES}
+    else:
+        # Country-specific starting support: stable across restarts, not identical worldwide.
+        seed = sum((i + 1) * ord(ch) for i, ch in enumerate(str(code).upper()))
+        ruling = 36 + seed % 13
+        remaining = 100 - ruling
+        split = 22 + (seed // 7) % 35
+        others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
+        values = {current: ruling, others[0]: split * remaining / 100, others[1]: (100 - split) * remaining / 100}
+    if isinstance(player, dict) and str(player.get("c") or "").upper() == str(code).upper():
+        bonuses = player.get("party_popularity_bonus") or {}
+        if isinstance(bonuses, dict):
+            for key in INTELLIGENCE_IDEOLOGIES:
+                values[key] = max(0, values.get(key, 0) + safe_int(bonuses.get(key)))
+    banned = set(country.get("banned_parties") or [])
+    for key in banned:
+        if key in values:
+            values[key] = 0
+    total = sum(values.values()) or 1
+    normalized = {key: round(values[key] * 100 / total) for key in INTELLIGENCE_IDEOLOGIES}
+    drift = 100 - sum(normalized.values())
+    if drift:
+        dominant = max(normalized, key=normalized.get)
+        normalized[dominant] = max(0, normalized[dominant] + drift)
+    return normalized
 
 
 def save_party_popularity(code, values):
@@ -2227,7 +2290,8 @@ def get_api_state(uid, player, season, membership_info=None):
                 "revolution_used": bool(COUNTRIES[c].get("revolution_used", False)),
                 "revolution_path": COUNTRIES[c].get("revolution_path", ""),
                 "ruling_party_fa": COUNTRIES[c].get("ruling_party_fa", ""),
-                "party_popularity": party_popularity_for(c),
+                "party_popularity": party_popularity_for(c, p),
+                "banned_parties": list(COUNTRIES[c].get("banned_parties") or []),
             })
 
     catalog = military_catalog_for(player)
@@ -2452,6 +2516,19 @@ async def api_handler(request):
             else:
                 changed = apply_daily_economy(player)
                 error = army_train(player, body) if action == "army_train" else army_disband(player, body)
+                if error is None or changed:
+                    pset(uid, player)
+
+        elif action == "party_ban":
+            if not player or not player.get("c"):
+                error = "ابتدا باید کشور خود را انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            elif season != "live":
+                error = "ممنوعیت احزاب پس از آغاز رسمی سیزن فعال می‌شود."
+            else:
+                changed = apply_daily_economy(player)
+                error = party_ban(player, body)
                 if error is None or changed:
                     pset(uid, player)
 
