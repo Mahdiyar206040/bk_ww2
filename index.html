@@ -3585,6 +3585,8 @@
         if (dossier) dossier.style.display = 'none';
         if (actions) actions.style.display = 'none';
         if (banner) banner.style.display = 'none';
+      } else if (S.season === 'live' && liveComposerOpen()) {
+        // Keep the open statement/feedback form untouched during background refreshes.
       } else {
         showWaitingRoom();
         if (waitScreen) waitScreen.style.display = 'block';
@@ -3627,7 +3629,7 @@
       if (!S || S.season !== 'live') return;
       liveTab = tab;
       if (tab === 'manage') managementSection = 'overview';
-      renderLiveTab(tab);
+      renderLiveTab(tab, true);
     }
 
 
@@ -4013,7 +4015,7 @@
         if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
-        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(liveTab==='feedback')renderLiveTab('feedback');else showWaitingRoom();
+        if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(liveTab==='statement'||liveTab==='feedback'){/* composer clears itself */}else showWaitingRoom();
         return true;
       } catch(e) {showToast('ارتباط با سرور برقرار نشد.');return false;}
     }
@@ -4159,8 +4161,24 @@
       return '<div class="military-store"><section class="military-store-head"><strong>نیروی نظامی · '+escapeHtml(categories[militaryCategory])+'</strong><small>خرید و مدیریت موجودی یگان‌ها در ارتش کشور شما</small><div class="military-summary"><span>خزانه: '+num(r.money)+' دلار</span><span>پیاده‌نظام: '+num(r.infantry)+' نفر</span><span>اقلام خریداری‌شده: '+num(totalItems)+'</span></div></section><div class="military-category-tabs">'+Object.entries(categories).map(([key,label])=>'<button class="'+(key===militaryCategory?'active':'')+'" onclick="selectMilitaryCategory(\''+key+'\')">'+label+'</button>').join('')+'</div><div class="military-items-grid">'+(cards||'<div class="management-note">در این بخش هنوز موردی ثبت نشده است.</div>')+'</div></div>';
     }
 
-    function renderLiveTab(tab) {
+    function liveComposerOpen(){
+      if(liveTab!=='statement'&&liveTab!=='feedback')return false;
+      const marker=document.getElementById(liveTab==='statement'?'statement-text':'feedback-kind');
+      const wait=document.getElementById('section-waiting-room');
+      return !!(marker&&wait&&wait.style.display!=='none');
+    }
+    function renderLiveTab(tab, force) {
       const nav=document.getElementById('live-bottom-nav');
+      // Background state refreshes must not rebuild an open composer: that wiped the
+      // chosen image and made typed feedback jump/disappear while the user was writing.
+      if(!force&&(tab==='statement'||tab==='feedback')){
+        const marker=document.getElementById(tab==='statement'?'statement-text':'feedback-kind');
+        const wait=document.getElementById('section-waiting-room');
+        if(marker&&wait&&wait.style.display!=='none'){
+          if(nav){nav.style.display='flex';nav.querySelectorAll('button').forEach(btn=>btn.classList.toggle('active',btn.dataset.liveTab===tab));}
+          return;
+        }
+      }
       const waitScreen=document.getElementById('section-waiting-room');
       const selection=document.getElementById('section-selection');
       const filter=document.getElementById('country-filter-panel');
@@ -4190,7 +4208,7 @@
       if(tab==='statement'){
         if(title)title.textContent='صدور بیانیه';
         if(message)message.textContent='بیانیه کشور شما پس از بررسی محدودیت‌ها در کانال رسمی منتشر می‌شود.';
-        if(dossier)dossier.innerHTML='<div class="management-dashboard"><div class="statement-composer"><div class="statement-intro"><div class="statement-intro-icon">✦</div><div><strong>رسانه رسمی کشور</strong><small>پیام رسمی دولت شما پس از ارسال در کانال اطلاع‌رسانی منتشر خواهد شد.</small></div></div><div class="management-note">فاصله ارسال: حداقل ۱۵ دقیقه · سقف روزانه: ۵ بیانیه · تکرار متن یا تخلف می‌تواند محدودیت ۲۴ ساعته ایجاد کند.</div><label class="statement-label" for="statement-text">متن بیانیه</label><textarea class="statement-textarea" id="statement-text" maxlength="850" rows="7" placeholder="عنوان و متن بیانیه رسمی کشور را اینجا بنویسید..."></textarea><div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><small class="statement-help">حداقل ۵ و حداکثر ۸۵۰ نویسه</small><small class="statement-help">متن رسمی و محترمانه بنویسید</small></div><label class="statement-label">پیوست تصویری (اختیاری)</label><label class="statement-upload" for="statement-image"><span class="statement-upload-icon">＋</span><span><strong>انتخاب تصویر بیانیه</strong><small>برای افزودن پوستر یا تصویر اطلاعیه کلیک کنید</small></span></label><input class="statement-file-input" id="statement-image" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewStatementImage(this)"><div class="statement-preview" id="statement-preview"><img id="statement-preview-img" alt="پیش‌نمایش تصویر بیانیه"><div class="statement-preview-row"><span id="statement-file-name">تصویر انتخاب‌شده</span><button type="button" onclick="clearStatementImage()">حذف تصویر</button></div></div><small class="statement-help">فرمت مجاز: JPG، PNG یا WEBP · حداکثر حجم: ۴ مگابایت</small><button class="btn btn-gold statement-submit" onclick="submitStatement()">انتشار بیانیه در کانال رسمی</button></div></div>';
+        if(dossier)dossier.innerHTML='<div class="management-dashboard"><div class="statement-composer"><div class="statement-intro"><div class="statement-intro-icon">✦</div><div><strong>رسانه رسمی کشور</strong><small>پیام رسمی دولت شما پس از ارسال در کانال اطلاع‌رسانی منتشر خواهد شد.</small></div></div><div class="management-note">فاصله ارسال: حداقل ۱۵ دقیقه، سقف روزانه: ۵ بیانیه. سهمیهٔ روزانه هر شب ساعت ۰۰:۰۰ به وقت تهران ریست می‌شود؛ تکرار متن یا تخلف تا ریست بعدی محدودیت ایجاد می‌کند.</div><label class="statement-label" for="statement-text">متن بیانیه</label><textarea class="statement-textarea" id="statement-text" maxlength="850" rows="7" placeholder="عنوان و متن بیانیه رسمی کشور را اینجا بنویسید..."></textarea><div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><small class="statement-help">حداقل ۵ و حداکثر ۸۵۰ نویسه</small><small class="statement-help">متن رسمی و محترمانه بنویسید</small></div><label class="statement-label">پیوست تصویری (اختیاری)</label><label class="statement-upload" for="statement-image"><span class="statement-upload-icon">＋</span><span><strong>انتخاب تصویر بیانیه</strong><small>برای افزودن پوستر یا تصویر اطلاعیه کلیک کنید</small></span></label><input class="statement-file-input" id="statement-image" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewStatementImage(this)"><div class="statement-preview" id="statement-preview"><img id="statement-preview-img" alt="پیش‌نمایش تصویر بیانیه"><div class="statement-preview-row"><span id="statement-file-name">تصویر انتخاب‌شده</span><button type="button" onclick="clearStatementImage()">حذف تصویر</button></div></div><small class="statement-help">فرمت مجاز: JPG، PNG یا WEBP · حداکثر حجم: ۴ مگابایت</small><button class="btn btn-gold statement-submit" onclick="submitStatement()">انتشار بیانیه در کانال رسمی</button></div></div>';
         const statementInput=document.getElementById('statement-text');
         if(statementInput){statementInput.value=window.__bkStatementDraft||'';statementInput.addEventListener('input',()=>{window.__bkStatementDraft=statementInput.value;});}
         return;

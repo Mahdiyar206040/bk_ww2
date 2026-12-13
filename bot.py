@@ -1338,12 +1338,18 @@ def economy_action(player, action, body):
     return None
 
 
+def tehran_day_start(ts=None):
+    moment = datetime.fromtimestamp(int(ts if ts is not None else time.time()), TEHRAN_TZ)
+    midnight = moment.replace(hour=0, minute=0, second=0, microsecond=0)
+    return int(midnight.timestamp())
+
+
 def statement_violation(uid, player, reason, severe=False):
     player["statement_strikes"] = safe_int(player.get("statement_strikes")) + (2 if severe else 1)
     if player["statement_strikes"] >= 3:
-        player["statement_suspended_until"] = int(time.time()) + 86400
+        player["statement_suspended_until"] = tehran_day_start(int(time.time())) + 86400
         pset(uid, player)
-        return "به‌دلیل تکرار تخلف، صدور بیانیه برای ۲۴ ساعت غیرفعال شد."
+        return "به‌دلیل تکرار تخلف، صدور بیانیه تا ساعت ۰۰:۰۰ امشب به وقت تهران غیرفعال شد."
     pset(uid, player)
     return reason + " در صورت تکرار، امکان صدور بیانیه موقتاً محدود می‌شود."
 
@@ -1352,6 +1358,8 @@ async def publish_statement(uid, user, player, body):
     ensure_economy(player)
     now = int(time.time())
     suspended = safe_int(player.get("statement_suspended_until"))
+    if suspended > now:
+        suspended = min(suspended, tehran_day_start(now) + 86400)
     if suspended > now:
         hours = max(1, (suspended - now + 3599) // 3600)
         return f"صدور بیانیه موقتاً غیرفعال است؛ حدود {hours} ساعت دیگر دوباره تلاش کنید."
@@ -1373,9 +1381,14 @@ async def publish_statement(uid, user, player, body):
         extension = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}[match.group(1)]
         image_file = BufferedInputFile(raw, filename=f"statement.{extension}")
 
+    day_start = tehran_day_start(now)
+    if safe_int(player.get("statement_day")) != day_start:
+        # New Tehran day (00:00 Asia/Tehran): daily quota and strikes reset.
+        player["statement_day"] = day_start
+        player["statement_strikes"] = 0
     history = [
         item for item in player.get("statement_history", [])
-        if safe_int(item.get("time")) > now - 86400
+        if safe_int(item.get("time")) >= day_start
     ]
     digest = hashlib.sha256(text.casefold().encode("utf-8")).hexdigest()
     if any(item.get("hash") == digest for item in history):
