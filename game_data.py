@@ -1000,7 +1000,7 @@ COUNTRIES = {
         "leader_title": "حاکم دوفاکتوی ونزوئلا",
         "leader_img": "https://commons.wikimedia.org/wiki/Special:FilePath/Juan_Vicente_G%C3%B3mez.jpg",
         "leader_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Juan_Vicente_G%C3%B3mez.jpg",
-        "flag_url": "https://flagcdn.com/w320/ve.png",
+        "flag_url": "static/flags/VE.svg",
         "desc": "در سناریوی آغازشده در ۱ ژانویهٔ ۱۹۳۴، رهبر سیاسی کشور خوان ویسنته گومس (Juan Vicente Gómez) بود. ساختار سیاسی: دیکتاتوری فاشیستی. جناح سناریویی: بدون جناح.",
         "leader_en": "Juan Vicente Gómez",
         "regime_type": "fascist_dictatorship",
