@@ -1645,6 +1645,19 @@ def faction_state_for(uid, player, players=None):
     active_by_code = {str(p.get("c") or "").upper(): (p_uid, p) for p_uid, p in players
                       if p and p.get("c") and p.get("alive", True) is not False}
     current_code = str((player or {}).get("c") or "").upper()
+    # all_players() can be a stale snapshot during a country selection or join
+    # request. Refresh each persisted faction member by country and prefer the
+    # current request's freshly loaded player record.
+    if current_code and player and player.get("alive", True) is not False:
+        active_by_code[current_code] = (uid, player)
+    for group in state.get("factions", {}).values():
+        for member in group.get("member_codes", []):
+            member_code = str(member or "").strip().upper()
+            if not member_code or member_code in active_by_code:
+                continue
+            member_uid, member_player = find_player_by_country(member_code)
+            if member_player and member_player.get("alive", True) is not False:
+                active_by_code[member_code] = (member_uid, member_player)
     member_to_faction = {}
     groups_out = []
     my_pending = None
@@ -1821,10 +1834,16 @@ def party_popularity_for(code, player=None):
         # One-time v2 migration: remove the monarchy share from Italy/Japan's
         # political-support bar and strengthen communist incumbents across the
         # communist countries, while preserving all unrelated player changes.
-        if not country.get("party_popularity_balanced_v2"):
+        if not country.get("party_popularity_balanced_v3"):
             others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
             if str(code).upper() in {"IT", "JP"}:
                 values = {"fascism": 80, "democracy": 12, "communism": 8}
+            elif str(code).upper() == "GR":
+                values = {"democracy": 60, "fascism": 25, "communism": 15}
+            elif str(code).upper() == "VE":
+                values = {"fascism": 85, "democracy": 10, "communism": 5}
+            elif str(code).upper() == "BR":
+                values = {"democracy": 70, "fascism": 20, "communism": 10}
             elif current == "communism":
                 ruling = 88 + seed % 7
                 opposition_total = sum(values.get(key, 0) for key in others)
@@ -1845,22 +1864,36 @@ def party_popularity_for(code, player=None):
                     else:
                         values = {current: ruling, others[0]: (100-ruling)/2, others[1]: (100-ruling)/2}
             country["party_popularity_balanced_v2"] = True
+            country["party_popularity_balanced_v3"] = True
             politics = load_country_politics().get(code, {})
             politics["party_popularity"] = {key: round(values[key]) for key in INTELLIGENCE_IDEOLOGIES}
             politics["party_popularity_balanced_v2"] = True
+            politics["party_popularity_balanced_v3"] = True
             save_country_politics(code, politics)
             country["party_popularity"] = politics["party_popularity"]
     else:
-        # Incumbent starts with a clear, country-specific lead; opposition shares
-        # remain varied and can still grow through intelligence/revolution systems.
+        # Initial distributions are assigned by the server, once, and persisted.
         if str(code).upper() in {"IT", "JP"}:
             values = {"fascism": 80, "democracy": 12, "communism": 8}
+        elif str(code).upper() == "GR":
+            values = {"democracy": 60, "fascism": 25, "communism": 15}
+        elif str(code).upper() == "VE":
+            values = {"fascism": 85, "democracy": 10, "communism": 5}
+        elif str(code).upper() == "BR":
+            values = {"democracy": 70, "fascism": 20, "communism": 10}
         else:
             ruling = (88 + seed % 7) if current == "communism" else (58 + seed % 13)
             remaining = 100 - ruling
             split = 22 + (seed // 7) % 35
             others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
             values = {current: ruling, others[0]: split * remaining / 100, others[1]: (100 - split) * remaining / 100}
+        if str(code).upper() in {"IT", "JP", "GR", "VE", "BR"}:
+            politics = load_country_politics().get(code, {})
+            politics["party_popularity"] = {key: round(values[key]) for key in INTELLIGENCE_IDEOLOGIES}
+            politics["party_popularity_balanced_v3"] = True
+            save_country_politics(code, politics)
+            country["party_popularity"] = politics["party_popularity"]
+            country["party_popularity_balanced_v3"] = True
     if isinstance(player, dict) and str(player.get("c") or "").upper() == str(code).upper():
         bonuses = player.get("party_popularity_bonus") or {}
         if isinstance(bonuses, dict):
@@ -1877,6 +1910,29 @@ def party_popularity_for(code, player=None):
     return normalized
 
 
+def political_support_for(code, player=None):
+    """Single server-owned distribution used by every political-support chart."""
+    country = COUNTRIES.get(str(code).upper(), {})
+    parties = party_popularity_for(str(code).upper(), player)
+    government = str(country.get("government_type") or "").lower()
+    values = {key: float(parties.get(key, 0)) for key in INTELLIGENCE_IDEOLOGIES}
+    values["monarchy"] = 0.0
+    if government == "monarchy":
+        regime = str(country.get("regime_type") or "").lower()
+        monarchy_share = 85.0 if any(token in regime for token in ("absolute", "imperial", "theocratic")) else 70.0
+        total = sum(values.values()) or 1.0
+        for key in INTELLIGENCE_IDEOLOGIES:
+            values[key] = values[key] / total * (100.0 - monarchy_share)
+        values["monarchy"] = monarchy_share
+    total = sum(values.values()) or 1.0
+    normalized = {key: round(value * 100.0 / total) for key, value in values.items()}
+    drift = 100 - sum(normalized.values())
+    if drift:
+        dominant = max(normalized, key=normalized.get)
+        normalized[dominant] += drift
+    return normalized
+
+
 def save_party_popularity(code, values):
     normalized = {key: max(0, min(100, safe_int(values.get(key)))) for key in INTELLIGENCE_IDEOLOGIES}
     total = sum(normalized.values()) or 1
@@ -1889,10 +1945,12 @@ def save_party_popularity(code, values):
     politics["party_popularity"] = normalized
     politics["party_popularity_balanced_v1"] = True
     politics["party_popularity_balanced_v2"] = True
+    politics["party_popularity_balanced_v3"] = True
     save_country_politics(code, politics)
     if code in COUNTRIES:
         COUNTRIES[code]["party_popularity"] = normalized
         COUNTRIES[code]["party_popularity_balanced_v1"] = True
+        COUNTRIES[code]["party_popularity_balanced_v3"] = True
     return normalized
 
 
@@ -2351,8 +2409,6 @@ def national_focus_action(player, body, action="national_focus"):
 
 
 def get_api_state(uid, player, season, membership_info=None):
-    faction_system = load_faction_system()
-    faction_membership = {str(code).upper(): faction_id for faction_id, group in faction_system.get('factions', {}).items() for code in group.get('member_codes', [])}
     # Advance all timed missions and hourly political influence networks.
     players = all_players()
     for owner_uid, owner_player in players:
@@ -2364,6 +2420,12 @@ def get_api_state(uid, player, season, membership_info=None):
     if player and (advance_national_focus(player) | advance_research(player)):
         pset(uid, player)
     player = pget(uid) or player
+    factions_state = faction_state_for(uid, player, players)
+    faction_membership = {
+        str(member.get("code") or "").upper(): group.get("id")
+        for group in factions_state.get("groups", [])
+        for member in group.get("members", [])
+    }
     active_countries = []
     taken_codes = []
     owners = {}
@@ -2399,6 +2461,7 @@ def get_api_state(uid, player, season, membership_info=None):
                 "revolution_path": COUNTRIES[c].get("revolution_path", ""),
                 "ruling_party_fa": COUNTRIES[c].get("ruling_party_fa", ""),
                 "party_popularity": party_popularity_for(c, p),
+                "political_support": political_support_for(c, p),
                 "banned_parties": sorted(active_party_bans(c)),
                 "banned_parties_until": active_party_bans(c),
             })
@@ -2427,7 +2490,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "owners": owners,
         "active_countries": active_countries,
         "diplomacy": diplomacy_state_for(uid),
-        "factions": faction_state_for(uid, player, players),
+        "factions": factions_state,
         "world_events": world_events_snapshot(uid, player, year_info(kget)["year"], kget),
         "economy_buildings": ECONOMY_BUILDINGS,
         "military_catalog": catalog,
