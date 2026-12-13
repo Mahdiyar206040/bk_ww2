@@ -79,7 +79,7 @@ REQUIRED_CHANNELS = [
 ]
 
 from database import (
-    all_players, find_player_by_country, kget, kset, pdel, pget, pset, reset_season,
+    all_players, find_player_by_country, find_uid_by_username, kget, kset, pdel, pget, pset, reset_season,
     sync_country_catalog, load_country_politics, save_country_politics
 )
 from world_events import world_event_join, world_events_process, world_events_snapshot
@@ -409,7 +409,7 @@ for _code, _politics in load_country_politics().items():
         "government_type", "ideology", "regime_type", "regime_fa", "leader",
         "leader_fa", "leader_en", "leader_title", "leader_img", "leader_url",
         "revolution_used", "revolution_path", "revolution_previous_government", "ruling_party_fa", "desc",
-        "revolution_at", "party_popularity", "party_popularity_balanced_v1", "party_popularity_balanced_v2", "banned_parties", "banned_parties_until",
+        "revolution_at", "party_popularity", "party_popularity_balanced_v1", "party_popularity_balanced_v2", "party_popularity_balanced_v3", "banned_parties", "banned_parties_until",
         "name_fa", "name_en", "base_name_fa", "base_name_en"
     ):
         if _key in _politics:
@@ -530,6 +530,47 @@ def revolution_status(player):
     }
 
 
+def shift_party_popularity(values, target, gain):
+    """Move `gain` percentage points to `target`, taken from the other parties in proportion to their size."""
+    values = {key: max(0.0, float(values.get(key, 0))) for key in INTELLIGENCE_IDEOLOGIES}
+    others = [key for key in INTELLIGENCE_IDEOLOGIES if key != target]
+    pool = sum(values[key] for key in others)
+    if gain > 0:
+        gain = min(gain, pool)
+    else:
+        gain = -min(-gain, values[target])
+    if not gain:
+        return values
+    values[target] += gain
+    for key in others:
+        share = (values[key] / pool) if pool else 1 / len(others)
+        values[key] = max(0.0, values[key] - gain * share)
+    return values
+
+
+def absorb_party_bonus(player):
+    """Fold national-focus party bonuses into the country's single stored popularity.
+
+    Earlier builds only added these bonuses to the owner's own view, so the owner,
+    foreign intelligence agencies and the revolution check each saw different numbers.
+    """
+    if not isinstance(player, dict):
+        return False
+    bonuses = player.get("party_popularity_bonus")
+    code = str(player.get("c") or "").upper()
+    if not isinstance(bonuses, dict) or not any(safe_int(v) for v in bonuses.values()):
+        return False
+    if code in COUNTRIES:
+        values = party_popularity_for(code)
+        for key in INTELLIGENCE_IDEOLOGIES:
+            points = safe_int(bonuses.get(key))
+            if points:
+                values = shift_party_popularity(values, key, points)
+        save_party_popularity(code, values)
+    player["party_popularity_bonus"] = {}
+    return True
+
+
 def party_campaign(player, body):
     """Increase support for a political party through a domestic campaign."""
     code = str(player.get("c") or "").upper()
@@ -552,12 +593,7 @@ def party_campaign(player, body):
     if safe_int(player.get("money")) < money:
         return f"برای کمپین به {money:,} دلار نیاز دارید."
     gain = min(PARTY_CAMPAIGN_GAIN, PARTY_CAMPAIGN_CAP - values[target])
-    others = [k for k in INTELLIGENCE_IDEOLOGIES if k != target]
-    pool = sum(values[k] for k in others) or 1
-    for k in others:
-        values[k] = max(0, values[k] - round(gain * values[k] / pool))
-    values[target] += gain
-    save_party_popularity(code, values)
+    save_party_popularity(code, shift_party_popularity(values, target, gain))
     player["power"] = safe_float(player.get("power")) - PARTY_CAMPAIGN_POWER
     player["money"] = safe_int(player.get("money")) - money
     player["party_campaign_ready_at"] = now + PARTY_CAMPAIGN_COOLDOWN
@@ -1829,6 +1865,8 @@ INTELLIGENCE_ESTABLISH_COST = 25_000
 INTELLIGENCE_UPGRADE_COSTS = {2: 15_000, 3: 25_000, 4: 40_000, 5: 60_000, 6: 85_000, 7: 115_000, 8: 150_000, 9: 190_000, 10: 240_000}
 INTELLIGENCE_IDEOLOGIES = {"democracy", "fascism", "communism"}
 INTELLIGENCE_DETENTION_SECONDS = 48 * 3600
+INFLUENCE_RATE_PER_SPY = 2   # percentage points per spy per hour
+INFLUENCE_CAP = 75           # a foreign network cannot push a party above this
 INTELLIGENCE_OPERATIONS = {
     "protest": {"cost": 4_000, "duration": 1800},
     "counterintel": {"cost": 6_000, "duration": 3600},
@@ -1936,11 +1974,8 @@ def party_popularity_for(code, player=None):
             save_country_politics(code, politics)
             country["party_popularity"] = politics["party_popularity"]
             country["party_popularity_balanced_v3"] = True
-    if isinstance(player, dict) and str(player.get("c") or "").upper() == str(code).upper():
-        bonuses = player.get("party_popularity_bonus") or {}
-        if isinstance(bonuses, dict):
-            for key in INTELLIGENCE_IDEOLOGIES:
-                values[key] = max(0, values.get(key, 0) + safe_int(bonuses.get(key)))
+    # Every viewer (owner, foreign agencies, revolution check) reads the same
+    # stored distribution; focus bonuses are folded in by absorb_party_bonus().
     # Banned parties retain residual support: prohibition suppresses visibility,
     # not the underlying beliefs of every supporter.
     total = sum(values.values()) or 1
@@ -1975,14 +2010,22 @@ def political_support_for(code, player=None):
     return normalized
 
 
+def normalize_party_values(values):
+    """Whole percentages that always add up to exactly 100 (largest-remainder rounding)."""
+    raw = {key: max(0.0, min(100.0, safe_float(values.get(key)))) for key in INTELLIGENCE_IDEOLOGIES}
+    total = sum(raw.values())
+    if total <= 0:
+        raw = {key: 100 / len(INTELLIGENCE_IDEOLOGIES) for key in INTELLIGENCE_IDEOLOGIES}
+        total = 100.0
+    scaled = {key: raw[key] * 100 / total for key in INTELLIGENCE_IDEOLOGIES}
+    result = {key: int(scaled[key]) for key in INTELLIGENCE_IDEOLOGIES}
+    for key in sorted(INTELLIGENCE_IDEOLOGIES, key=lambda k: scaled[k] - result[k], reverse=True)[:100 - sum(result.values())]:
+        result[key] += 1
+    return result
+
+
 def save_party_popularity(code, values):
-    normalized = {key: max(0, min(100, safe_int(values.get(key)))) for key in INTELLIGENCE_IDEOLOGIES}
-    total = sum(normalized.values()) or 1
-    normalized = {key: round(value * 100 / total) for key, value in normalized.items()}
-    drift = 100 - sum(normalized.values())
-    if drift:
-        dominant = max(normalized, key=normalized.get)
-        normalized[dominant] = max(0, min(100, normalized[dominant] + drift))
+    normalized = normalize_party_values(values)
     politics = load_country_politics().get(code, {})
     politics["party_popularity"] = normalized
     politics["party_popularity_balanced_v1"] = True
@@ -2116,23 +2159,16 @@ def refresh_intelligence(uid, player, test_players=None):
             spy_count = max(1, safe_int(infiltration.get("spies_used"), 1))
             if target_code in COUNTRIES and ideology in INTELLIGENCE_IDEOLOGIES:
                 values = party_popularity_for(target_code)
-                gain = min(75 - values[ideology], 2 * spy_count * elapsed_hours)
+                gain = min(INFLUENCE_CAP - values[ideology], INFLUENCE_RATE_PER_SPY * spy_count * elapsed_hours)
                 if gain > 0:
-                    values[ideology] += gain
-                    other = [key for key in INTELLIGENCE_IDEOLOGIES if key != ideology]
-                    if len(other) == 2:
-                        loss_a = min(values[other[0]], (gain + 1) // 2)
-                        loss_b = min(values[other[1]], gain - loss_a)
-                        leftover = gain - loss_a - loss_b
-                        if leftover:
-                            extra_a = min(values[other[0]] - loss_a, leftover)
-                            loss_a += extra_a
-                            leftover -= extra_a
-                            loss_b += min(values[other[1]] - loss_b, leftover)
-                        values[other[0]] -= loss_a
-                        values[other[1]] -= loss_b
-                    infiltration["last_gain"] = gain
-                    infiltration["party_popularity"] = save_party_popularity(target_code, values)
+                    saved = save_party_popularity(target_code, shift_party_popularity(values, ideology, gain))
+                    actual = saved[ideology] - values[ideology]
+                    infiltration["last_gain"] = actual
+                    infiltration["total_gain"] = safe_int(infiltration.get("total_gain")) + actual
+                    infiltration["party_popularity"] = saved
+                else:
+                    infiltration["party_popularity"] = values
+                    infiltration["at_cap"] = True
             # Infiltrating spies also face an abstract hourly capture risk.
             # A captured spy remains in the total roster/capacity but leaves the network.
             risk = max(0, min(100, safe_int((target.get("intelligence") or {}).get("security_index")) - 6 * (spy_count - 1) - 2 * (safe_int(intel.get("level"), 1) - 1)))
@@ -2290,16 +2326,11 @@ def refresh_intelligence(uid, player, test_players=None):
                     ideology = str(mission.get("ideology") or "").lower()
                     if code in COUNTRIES and ideology in INTELLIGENCE_IDEOLOGIES:
                         values = party_popularity_for(code)
-                        shift = min(14, 4 + attacker_level)
-                        before = values[ideology]
-                        values[ideology] = min(75, before + shift)
-                        actual_gain = max(0, values[ideology] - before)
-                        remaining = [key for key in INTELLIGENCE_IDEOLOGIES if key != ideology]
-                        reduction = actual_gain / len(remaining)
-                        for key in remaining:
-                            values[key] = max(0, values[key] - reduction)
-                        mission["result"] = f"نفوذ سیاسی موفق بود؛ محبوبیت جریان منتخب {actual_gain} واحد درصد افزایش یافت و از دو جریان دیگر به‌طور مساوی کاسته شد."
-                        mission["party_popularity"] = save_party_popularity(code, values)
+                        shift = max(0, min(14, 4 + attacker_level, INFLUENCE_CAP - values[ideology]))
+                        saved = save_party_popularity(code, shift_party_popularity(values, ideology, shift))
+                        actual_gain = max(0, saved[ideology] - values[ideology])
+                        mission["result"] = f"نفوذ سیاسی موفق بود؛ محبوبیت جریان منتخب {actual_gain} واحد درصد افزایش یافت."
+                        mission["party_popularity"] = saved
                     else:
                         mission["result"] = "اطلاعات سیاسی کشور هدف در دسترس نبود؛ مأموریت ناموفق شد."
                 elif kind == "sources":
@@ -2411,11 +2442,15 @@ def intelligence_action(uid, player, action, body, test_players=None):
                 return "جریان سیاسی انتخاب‌شده معتبر نیست."
             if any(item.get("status") == "active" and item.get("target_code") == code and item.get("ideology") == ideology for item in intel.get("infiltrations", [])):
                 return "در این کشور از این جریان سیاسی شبکه نفوذ فعالی دارید."
+            current_values = party_popularity_for(code)
+            if current_values.get(ideology, 0) >= INFLUENCE_CAP:
+                return f"محبوبیت این جریان در کشور هدف به سقف {INFLUENCE_CAP}٪ نفوذ خارجی رسیده است."
             infiltration = {
                 "id": "inf-" + str(uid) + "-" + str(now) + "-" + str(len(intel.get("infiltrations", []))+1),
                 "status": "active", "target_code": code, "target_uid": target_uid,
                 "ideology": ideology, "spy_ids": selected_ids, "spies_used": deployed,
-                "started_at": now, "last_tick": now
+                "started_at": now, "last_tick": now,
+                "start_popularity": current_values, "party_popularity": current_values, "total_gain": 0
             }
             intel.setdefault("infiltrations", []).append(infiltration)
             for spy in selected_spies:
@@ -2453,6 +2488,9 @@ def national_focus_action(player, body, action="national_focus"):
 def get_api_state(uid, player, season, membership_info=None):
     # Advance all timed missions and hourly political influence networks.
     players = all_players()
+    for owner_uid, owner_player in players:
+        if owner_player and absorb_party_bonus(owner_player):
+            pset(owner_uid, owner_player)
     for owner_uid, owner_player in players:
         if owner_player and refresh_intelligence(owner_uid, owner_player):
             pset(owner_uid, owner_player)
@@ -2517,6 +2555,7 @@ def get_api_state(uid, player, season, membership_info=None):
                 "revolution_path": COUNTRIES[c].get("revolution_path", ""),
                 "ruling_party_fa": COUNTRIES[c].get("ruling_party_fa", ""),
                 "party_popularity": party_popularity_for(c, p),
+                "ruling_party": (COUNTRIES[c].get("government_type") if COUNTRIES[c].get("government_type") in INTELLIGENCE_IDEOLOGIES else COUNTRIES[c].get("ideology", "")),
                 "political_support": political_support_for(c, p),
                 "banned_parties": sorted(active_party_bans(c)),
                 "banned_parties_until": active_party_bans(c),
@@ -2536,6 +2575,8 @@ def get_api_state(uid, player, season, membership_info=None):
         }
     return {
         "season": season,
+        "uid": uid,
+        "influence_rules": {"rate_per_spy": INFLUENCE_RATE_PER_SPY, "cap": INFLUENCE_CAP},
         "p": player,
         "economy_info": economy_info,
         "army_templates": {k: {**{kk: vv for kk, vv in v.items() if kk != "classes"}, "classes": list(v["classes"])} for k, v in ARMY_TEMPLATES.items()},
@@ -2702,8 +2743,23 @@ async def api_handler(request):
 
     async with ACTION_LOCK:
         player = pget(uid)
+        if player is None:
+            # Remember everyone who opens the Mini App, so an admin can assign a
+            # country with /assign @username after the season has started.
+            pset(uid, {
+                "c": "", "alive": True, "created_at": int(time.time()),
+                "name": f"{user.get('first_name', '')} {user.get('last_name', '')}".strip(),
+                "username": str(user.get("username", "")).strip().lstrip("@"),
+            })
+        elif not player.get("c"):
+            fresh_username = str(user.get("username", "")).strip().lstrip("@")
+            if fresh_username and fresh_username != player.get("username"):
+                player["username"] = fresh_username
+                pset(uid, player)
         world_events_process(year_info(kget)["year"], kget, kset, pget, pset)
         player = pget(uid) or player
+        if player and absorb_party_bonus(player):
+            pset(uid, player)
         error = None
 
         if action == "state":
@@ -3175,6 +3231,43 @@ async def send_channel_announcement(name, username, country_name, faction_name):
         print("[announce-error]", exc)
 
 
+def player_military_power(player):
+    """Offensive strength: trained battalions plus stored equipment (attack × quantity)."""
+    total = sum(safe_int(unit.get("attack")) for unit in (player.get("army_units") or []) if isinstance(unit, dict))
+    inventory = player.get("military_inventory") or {}
+    if inventory:
+        catalog = military_catalog_for(player)
+        for item_id, qty in inventory.items():
+            total += safe_int((catalog.get(item_id) or {}).get("attack")) * max(0, safe_int(qty))
+    return total
+
+
+LEADERBOARD_SORTS = {
+    "power": "قدرت کل", "army": "قدرت نظامی", "money": "خزانه", "income": "درآمد روزانه",
+}
+
+
+def leaderboard_rows(sort_key="power"):
+    rows = []
+    for uid, player in all_players():
+        if player.get("alive") is False:
+            continue
+        ensure_economy(player)
+        code = str(player.get("c") or "").upper()
+        army = player_military_power(player)
+        treasury = max(0, safe_int(player.get("money")) + safe_int(player.get("vault")) - safe_int(player.get("loan")))
+        income = safe_int(daily_yields(player).get("money"))
+        buildings = sum(max(0, safe_int(v)) for v in (player.get("buildings") or {}).values())
+        score = army + income // 50 + treasury // 1000 + buildings * 20 + safe_int(player.get("infantry")) // 5000
+        rows.append({
+            "uid": uid, "code": code, "name": COUNTRIES.get(code, {}).get("name_fa", code),
+            "ruler": player.get("name") or (f"@{player.get('username')}" if player.get("username") else str(uid)),
+            "army": army, "money": treasury, "income": income, "power": score,
+        })
+    rows.sort(key=lambda row: row.get(sort_key, 0), reverse=True)
+    return rows
+
+
 bot = Bot(token=TOKEN) if TOKEN else None
 dp = Dispatcher() if TOKEN else None
 
@@ -3593,6 +3686,133 @@ if dp:
         lines.extend(("✅ " if ok else "❌ ") + label for label, ok in checks)
         lines.append("این آزمون فقط روی دادهٔ موقت اجرا شد؛ دیتابیس، سیزن، کشورها و پروفایل بازیکنان واقعی تغییر نکردند.")
         await msg.answer("\n".join(lines))
+
+    @dp.message(Command("assign"))
+    async def cmd_assign(msg: Message):
+        """Give a country to a player who joined after country selection closed."""
+        if not is_admin(msg.from_user.id):
+            return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
+        parts = (msg.text or "").split()[1:]
+        reply_user = msg.reply_to_message.from_user if msg.reply_to_message and msg.reply_to_message.from_user else None
+        taken = {str(p.get("c") or "").upper() for _uid, p in all_players() if p.get("alive", True) is not False}
+        free = [code for code, c in COUNTRIES.items() if c.get("selectable") != "no" and code not in taken]
+        usage = (
+            "اختصاص کشور به بازیکنی که بعد از شروع سیزن آمده:\n"
+            "/assign @username CODE\n/assign USER_ID CODE\n"
+            "یا روی پیام بازیکن ریپلای کنید: /assign CODE\n\n"
+            "بازیکن باید یک‌بار Mini App را باز کرده باشد تا با @username پیدا شود؛ شناسهٔ عددی‌اش در صفحهٔ انتظار نمایش داده می‌شود.\n\n"
+            f"کشورهای آزاد ({len(free)}): " + ", ".join(sorted(free))
+        )
+        if reply_user and len(parts) == 1:
+            target_uid, code = reply_user.id, parts[0].upper()
+            ref_name = reply_user.full_name or ""
+            ref_username = (reply_user.username or "").lstrip("@")
+        elif len(parts) == 2:
+            ref, code = parts[0], parts[1].upper()
+            ref_name, ref_username = "", ""
+            if ref.lstrip("-").isdigit():
+                target_uid = int(ref)
+            else:
+                target_uid = find_uid_by_username(ref)
+                ref_username = ref.lstrip("@")
+                if not target_uid:
+                    return await msg.answer(
+                        f"کاربر {ref} پیدا نشد. از او بخواهید یک‌بار Mini App را باز کند، یا با شناسهٔ عددی‌اش دستور را بزنید."
+                    )
+        else:
+            return await msg.answer(usage)
+        country = COUNTRIES.get(code)
+        if not country or country.get("selectable") == "no":
+            return await msg.answer("کد کشور معتبر نیست یا این کشور قابل انتخاب نیست.\n\n" + usage)
+        async with ACTION_LOCK:
+            occupied_uid, _ = find_player_by_country(code)
+            if occupied_uid and occupied_uid != target_uid:
+                return await msg.answer("این کشور در اختیار فرمانده دیگری است. کشورهای آزاد: " + ", ".join(sorted(free)))
+            existing = pget(target_uid) or {}
+            if existing.get("c") and existing.get("alive", True) is not False:
+                return await msg.answer(
+                    f"این بازیکن همین حالا کشور {existing.get('c')} را دارد. اگر می‌خواهید کشورش عوض شود، اول /reset {existing.get('c')} بزنید."
+                )
+            name = existing.get("name") or ref_name or "فرمانده"
+            username = existing.get("username") or ref_username
+            player = {
+                "c": code, "name": name, "username": username, "alive": True,
+                "created_at": int(time.time()), "assigned_by_admin": msg.from_user.id,
+            }
+            ensure_economy(player)
+            pset(target_uid, player)
+        c_name = country.get("name_fa", code)
+        fac_name = FACTIONS.get(country.get("faction", ""), {}).get("fa", "")
+        print(f"[ASSIGN] admin={msg.from_user.id} uid={target_uid} country={code}")
+        if bot and ANNOUNCE_CHANNEL:
+            asyncio.create_task(send_channel_announcement(name, username, c_name, fac_name))
+        if bot:
+            try:
+                await bot.send_message(target_uid, f"کشور {c_name} توسط مدیر بازی به شما اختصاص داده شد. Mini App را دوباره باز کنید تا کشورتان را مدیریت کنید.")
+            except Exception as exc:
+                print(f"[assign-notify-error] {exc}")
+        await msg.answer(
+            f"کشور <b>{html_escape(c_name)}</b> ({code}) به {html_escape('@' + username if username else name)} (شناسه {target_uid}) اختصاص یافت.\n"
+            "منابع آغازین کشور مطابق پروفایل همان کشور داده شد.",
+            parse_mode="HTML",
+        )
+
+    @dp.message(Command("addmoney"))
+    async def cmd_addmoney(msg: Message):
+        if not is_admin(msg.from_user.id):
+            return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
+        parts = (msg.text or "").split()[1:]
+        usage = ("افزودن پول به خزانه:\n/addmoney CODE AMOUNT — مثال: /addmoney DE 50000\n"
+                 "/addmoney all AMOUNT — به همهٔ کشورهای فعال\nعدد منفی پول کم می‌کند (خزانه زیر صفر نمی‌رود).")
+        if len(parts) != 2:
+            return await msg.answer(usage)
+        target = parts[0].upper()
+        amount = safe_int(parts[1].replace(",", "").replace("_", ""), 0)
+        if amount == 0 or abs(amount) > 1_000_000_000:
+            return await msg.answer("مبلغ باید عددی غیرصفر و حداکثر ۱٬۰۰۰٬۰۰۰٬۰۰۰ باشد.\n\n" + usage)
+        async with ACTION_LOCK:
+            if target == "ALL":
+                targets = [(uid, p) for uid, p in all_players() if p.get("alive", True) is not False]
+            else:
+                uid, p = find_player_by_country(target)
+                targets = [(uid, p)] if uid and p else []
+            if not targets:
+                return await msg.answer("کشور فعالی با این کد پیدا نشد.")
+            for uid, p in targets:
+                ensure_economy(p)
+                p["money"] = max(0, safe_int(p.get("money")) + amount)
+                pset(uid, p)
+        verb = "اضافه شد به" if amount > 0 else "کم شد از"
+        if target == "ALL":
+            return await msg.answer(f"{abs(amount):,} دلار {verb} خزانهٔ {len(targets)} کشور فعال.")
+        uid, p = targets[0]
+        if bot:
+            try:
+                await bot.send_message(uid, f"مدیر بازی {abs(amount):,} دلار {'به خزانهٔ کشور شما اضافه کرد' if amount > 0 else 'از خزانهٔ کشور شما کم کرد'}.")
+            except Exception as exc:
+                print(f"[addmoney-notify-error] {exc}")
+        await msg.answer(f"{abs(amount):,} دلار {verb} خزانهٔ {target}. موجودی جدید: {safe_int(p.get('money')):,} دلار.")
+
+    @dp.message(Command("leaderboard"))
+    async def cmd_leaderboard(msg: Message):
+        if not is_admin(msg.from_user.id):
+            return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
+        parts = (msg.text or "").split()[1:]
+        sort_key = parts[0].lower() if parts else "power"
+        if sort_key not in LEADERBOARD_SORTS:
+            return await msg.answer("استفاده: /leaderboard [power|army|money|income]")
+        rows = leaderboard_rows(sort_key)
+        if not rows:
+            return await msg.answer("هنوز کشور فعالی در بازی نیست.")
+        lines = [f"<b>جدول رده‌بندی · {LEADERBOARD_SORTS[sort_key]}</b>", ""]
+        for index, row in enumerate(rows[:20], 1):
+            lines.append(
+                f"{index}. <b>{html_escape(str(row['name']))}</b> ({row['code']}) · {html_escape(str(row['ruler']))}\n"
+                f"    قدرت کل {row['power']:,} | نظامی {row['army']:,} | خزانه {row['money']:,}$ | درآمد {row['income']:,}$/روز"
+            )
+        lines.append("")
+        lines.append("مرتب‌سازی دیگر: /leaderboard army | money | income")
+        await msg.answer("\n".join(lines), parse_mode="HTML")
 
     @dp.message(Command("status"))
     async def cmd_status(msg: Message):

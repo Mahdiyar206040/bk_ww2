@@ -354,6 +354,21 @@ def find_player_by_country(code: str) -> tuple[int | None, dict[str, Any] | None
         return None, None
 
 
+def find_uid_by_username(username: str) -> int | None:
+    """Find a Telegram user id by their saved @username (any profile, with or without a country)."""
+    wanted = str(username or "").strip().lstrip("@").lower()
+    if not wanted:
+        return None
+    for row in _execute("SELECT uid, data FROM players").fetchall():
+        try:
+            data = json.loads(row["data"])
+        except (ValueError, TypeError):
+            continue
+        if isinstance(data, dict) and str(data.get("username") or "").strip().lstrip("@").lower() == wanted:
+            return int(row["uid"])
+    return None
+
+
 def reset_season(actor_id: int | None = None) -> tuple[int, int]:
     """Return (new season number, released country count). Profiles are retained."""
     now = int(time.time())

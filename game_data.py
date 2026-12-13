@@ -35,6 +35,17 @@ ECONOMY_BUILDINGS = {
 }
 
 
+# Mines and oil sites pay back their construction cost far faster than before.
+# Every mine/oil income is scaled by the same factor: construction prices stay
+# the same, and countries that already own mines get the higher income too,
+# because the daily settlement always reads the income from this catalog.
+MINE_INCOME_MULTIPLIER = 2.5
+for _building in ECONOMY_BUILDINGS.values():
+    if _building.get("category") in ("mines", "oil") and _building.get("income"):
+        _building["income_before_boost"] = _building["income"]
+        _building["income"] = int(round(_building["income"] * MINE_INCOME_MULTIPLIER / 50.0) * 50)
+
+
 # Raw resources produced daily by mines and consumed by military factories.
 # "oil" and "food" live on the player directly; the rest live in player["materials"].
 RESOURCE_TYPES = {
