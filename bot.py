@@ -1570,9 +1570,13 @@ def faction_action(uid, player, action, body):
     if action == "faction_leave":
         current = next(((fid, item) for fid, item in groups.items() if code in item.get("member_codes", [])), None)
         if not current:
+            current = next(((fid, item) for fid, item in groups.items()
+                if str(COUNTRIES.get(code, {}).get("faction") or "neutral").lower() == fid
+                and code not in {str(x).upper() for x in item.get("left_codes", [])}), None)
+        if not current:
             return "کشور شما عضو هیچ جناحی نیست."
         faction_id, group = current
-        group["member_codes"] = [member for member in group.get("member_codes", []) if member != code]
+        group["member_codes"] = [member for member in group.get("member_codes", []) if str(member).upper() != code]
         if safe_float(player.get("power")) < FACTION_LEAVE_POWER_COST:
             return f"برای خروج از جناح به {FACTION_LEAVE_POWER_COST} قدرت سیاسی نیاز دارید."
         player["power"] = safe_float(player.get("power")) - FACTION_LEAVE_POWER_COST
@@ -1676,10 +1680,10 @@ def faction_state_for(uid, player, players=None):
     my_pending = None
     changed = False
 
-    # Restore the scenario's starting faction for every active country selected
-    # by a player. Leaders were already seeded as members, but ordinary historical
-    # faction countries (for example the United States in the Allies) must be
-    # treated identically. Explicit memberships in another faction take priority.
+    # Historical scenario alignment is a default membership for active player
+    # countries, not a persisted application. This keeps the original faction
+    # visible without blocking the normal leave/join workflow. Explicit membership
+    # in another faction always takes priority.
     existing_assignments = {}
     for existing_id, existing_group in state.get("factions", {}).items():
         for existing_member in existing_group.get("member_codes", []):
@@ -1693,17 +1697,15 @@ def faction_state_for(uid, player, players=None):
             group["left_codes"] = []
             changed = True
         left_codes = {str(item or "").strip().upper() for item in group.get("left_codes", [])}
-        for active_code in active_by_code:
-            country_faction = str(COUNTRIES.get(active_code, {}).get("faction") or "neutral").lower()
-            assigned_faction = existing_assignments.get(active_code)
-            if (country_faction == faction_id and active_code not in left_codes
-                    and (assigned_faction is None or assigned_faction == faction_id)
-                    and active_code not in group.get("member_codes", [])):
-                group.setdefault("member_codes", []).append(active_code)
-                existing_assignments[active_code] = faction_id
-                changed = True
-
-        clean_members = [str(member).upper() for member in group.get("member_codes", []) if str(member).upper() in active_by_code]
+        explicit_members = [str(member).upper() for member in group.get("member_codes", [])
+                            if str(member).upper() in active_by_code]
+        historical_members = [
+            active_code for active_code in active_by_code
+            if str(COUNTRIES.get(active_code, {}).get("faction") or "neutral").lower() == faction_id
+            and active_code not in left_codes
+            and existing_assignments.get(active_code) in (None, faction_id)
+        ]
+        clean_members = list(dict.fromkeys(explicit_members + historical_members))
         leader_code = str(group.get("leader_code") or "").upper()
         if leader_code and leader_code in active_by_code and leader_code not in clean_members:
             clean_members.insert(0, leader_code)
