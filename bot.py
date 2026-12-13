@@ -29,7 +29,7 @@ load_dotenv()
 TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 URL = os.environ.get("WEBAPP_URL", "").strip().rstrip("/")
 # Bump this value when publishing UI changes to avoid Telegram WebView caching the old Mini App.
-WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261212-feedback-ban-year-1" if URL else ""
+WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261213-faction-ve-2" if URL else ""
 def parse_admin_ids():
     raw = (
         os.environ.get("ADMINS")
@@ -2468,6 +2468,20 @@ def get_api_state(uid, player, season, membership_info=None):
         for group in factions_state.get("groups", [])
         for member in group.get("members", [])
     }
+    # Repair faction labels for every country already selected in the live season.
+    # Scenario alignment is the default unless the player explicitly left a faction.
+    explicitly_left = {
+        str(code or "").strip().upper()
+        for faction in load_faction_system().get("factions", {}).values()
+        for code in faction.get("left_codes", [])
+    }
+    for _p_uid, _p in players:
+        _code = str((_p or {}).get("c") or "").strip().upper()
+        if (_code and _p.get("alive", True) is not False and _code not in faction_membership
+                and _code not in explicitly_left and _code in COUNTRIES):
+            _scenario_faction = str(COUNTRIES[_code].get("faction") or "neutral").lower()
+            if _scenario_faction in FACTIONS:
+                faction_membership[_code] = _scenario_faction
     active_countries = []
     taken_codes = []
     owners = {}
