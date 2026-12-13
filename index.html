@@ -4323,48 +4323,15 @@
       MZ:[['انجمن کنکوردیا (Concordia Association)','همکاری‌گرایی / اقتدارگرایی','۱۹۳۲–۱۹۴۵','سازمان سیاسی منچوکوئو؛ ساختار آن حزب رقابتی مستقل نبود.']]
     };
     function getPoliticalSupport(country){
-      const code=String(country?.code||S.p?.c||'XX');
-      const livePopularity=country?.party_popularity;
-      if(livePopularity && typeof livePopularity==='object'){
-        const labels={democracy:'دموکراسی',communism:'کمونیسم',fascism:'فاشیسم'};
-        const palette={democracy:{color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{color:'#a855f7',emblem:'https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg'}};
-        const raw=Object.keys(labels).map(key=>({key,value:Math.max(0,Number(livePopularity[key])||0),label:labels[key],...palette[key]}));
-        // Monarchies have a separate constitutional support share; party popularity
-        // from the server covers only democracy, communism and fascism.
-        if(isMonarchy(country)){
-          const regime=String(country?.regime_type||'').toLowerCase();
-          const monarchyShare=/absolute|imperial|theocratic/.test(regime)?85:70;
-          const partyTotal=raw.reduce((sum,item)=>sum+item.value,0);
-          raw.forEach(item=>{item.value=partyTotal>0?item.value*(100-monarchyShare)/partyTotal:0;});
-          raw.push({key:'monarchy',value:monarchyShare,label:'پادشاهی',color:'#eab308',emblem:'static/badges/monarchy.svg'});
-        }
-        const total=raw.reduce((sum,item)=>sum+item.value,0);
-        if(total>0){
-          const normalized=raw.map(item=>({...item,value:Math.round(item.value*100/total)}));
-          const drift=100-normalized.reduce((sum,item)=>sum+item.value,0);
-          const dominant=normalized.reduce((best,item,index,arr)=>item.value>arr[best].value?index:best,0);
-          normalized[dominant].value=Math.max(0,normalized[dominant].value+drift);
-          return normalized;
-        }
-      }
-      const ideology=String(country?.ideology||'').toLowerCase();
-      const regime=String(country?.regime_type||'').toLowerCase();
-      const monarchy=isMonarchy(country);
-      let weights;
-      if(code==='IT'||code==='JP') weights={democracy:12,communism:8,fascism:80};
-      else if(code==='SU') weights={democracy:1,communism:99,fascism:0};
-      else if(code==='MN') weights={democracy:2,communism:96,fascism:2};
-      else if(ideology==='communism') weights=/one_party|communist/.test(regime)?{democracy:2,communism:97,fascism:1}:{democracy:5,communism:90,fascism:5};
-      else if(ideology==='fascism') weights={democracy:5,communism:5,fascism:90};
-      else if(monarchy) weights=/absolute|imperial|theocratic/.test(regime)?{democracy:5,communism:3,fascism:7,monarchy:85}:{democracy:15,communism:5,fascism:10,monarchy:70};
-      else if(ideology==='democracy') weights={democracy:78,communism:10,fascism:12};
-      else if(/one_party|military|dictatorship|personalist/.test(regime)) weights={democracy:10,communism:15,fascism:75};
-      else weights={democracy:60,communism:20,fascism:20};
-      const palette={democracy:{label:'دموکراسی',color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{label:'کمونیسم',color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{label:'فاشیسم',color:'#a855f7',emblem:'https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg'},monarchy:{label:'پادشاهی',color:'#eab308',emblem:'static/badges/monarchy.svg'}};
-      return Object.keys(weights).map(key=>({key,value:weights[key],...palette[key]}));
+      const liveSupport=country?.political_support;
+      if(!liveSupport||typeof liveSupport!=='object')return [];
+      const labels={democracy:'دموکراسی',communism:'کمونیسم',fascism:'فاشیسم',monarchy:'پادشاهی'};
+      const palette={democracy:{color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{color:'#a855f7',emblem:'https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg'},monarchy:{color:'#eab308',emblem:'static/badges/monarchy.svg'}};
+      return Object.keys(labels).map(key=>({key,value:Math.max(0,Number(liveSupport[key])||0),label:labels[key],...palette[key]})).filter(item=>item.value>0);
     }
     function renderPoliticalSupport(country){
       const parts=getPoliticalSupport(country).sort((a,b)=>b.value-a.value);
+      if(!parts.length)return '';
       const code=String(country?.code||S.p?.c||'XX');
       let cursor=0;
       const gradient=parts.map(item=>{const start=cursor;cursor+=item.value;return item.color+' '+start+'% '+cursor+'%';}).join(',');
