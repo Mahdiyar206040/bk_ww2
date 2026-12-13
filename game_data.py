@@ -35,15 +35,16 @@ ECONOMY_BUILDINGS = {
 }
 
 
-# Mines and oil sites pay back their construction cost far faster than before.
-# Every mine/oil income is scaled by the same factor: construction prices stay
-# the same, and countries that already own mines get the higher income too,
-# because the daily settlement always reads the income from this catalog.
-MINE_INCOME_MULTIPLIER = 2.5
+# Mines and oil sites are profitable from the first day: every mine/oil site
+# earns slightly more per day than it costs to build (income = cost x 1.1,
+# rounded up to $1,000). Construction prices and resource output are unchanged,
+# and countries that already own mines get the new income too, because the
+# daily settlement always reads the income from this catalog.
+MINE_INCOME_RATIO = 1.1
 for _building in ECONOMY_BUILDINGS.values():
     if _building.get("category") in ("mines", "oil") and _building.get("income"):
-        _building["income_before_boost"] = _building["income"]
-        _building["income"] = int(round(_building["income"] * MINE_INCOME_MULTIPLIER / 50.0) * 50)
+        _building.setdefault("income_before_boost", _building["income"])
+        _building["income"] = int(-(-int(_building["cost"] * MINE_INCOME_RATIO) // 1000) * 1000)
 
 
 # Raw resources produced daily by mines and consumed by military factories.

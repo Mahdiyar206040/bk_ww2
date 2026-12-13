@@ -82,7 +82,7 @@ from database import (
     all_players, find_player_by_country, find_uid_by_username, kget, kset, pdel, pget, pset, reset_season,
     sync_country_catalog, load_country_politics, save_country_politics
 )
-from world_events import world_event_join, world_events_process, world_events_snapshot
+from world_events import prestige_power_bonus, world_event_join, world_events_process, world_events_snapshot
 COUNTRIES = sync_country_catalog(COUNTRIES)
 
 # Documented party / opposition flags. Where no period-appropriate party flag is
@@ -1050,6 +1050,9 @@ def oil_bonus_percent(buildings):
     return min(60, bonus)
 
 
+BANK_DAILY_INTEREST = 0.003  # 0.3% per day on money kept in the bank vault
+
+
 def daily_yields(player):
     """What the next midnight settlement will deliver (used by the UI)."""
     buildings = player.get("buildings") or {}
@@ -1069,7 +1072,7 @@ def daily_yields(player):
             out["oil"] += int(safe_int(data.get("production")) * amount * oil_mult)
         elif resource:
             out["materials"][resource] = out["materials"].get(resource, 0) + safe_int(data.get("production")) * amount
-    out["political_power"] = rates["political_power"]
+    out["political_power"] = round(rates["political_power"] + prestige_power_bonus(player.get("prestige")), 2)
     out["manpower"] = rates["manpower"]
     out["manpower_cap"] = rates["manpower_cap"]
     out["political_power_cap"] = POLITICAL_POWER_CAP
@@ -1107,7 +1110,7 @@ def apply_daily_economy(player):
         # Mines have delivered today's resources; military factories now consume them.
         run_military_factories(player)
         if safe_int(player.get("buildings", {}).get("bank")) > 0:
-            player["vault"] = safe_int(player.get("vault")) + int(safe_int(player.get("vault")) * 0.001)
+            player["vault"] = safe_int(player.get("vault")) + int(safe_int(player.get("vault")) * BANK_DAILY_INTEREST)
         daily_food_need = 150 + max(0, safe_int(player.get("infantry"))) // 3000
         next_food = safe_int(player.get("food")) + y["food"] - daily_food_need
         if next_food < 0:
@@ -2756,7 +2759,7 @@ async def api_handler(request):
             if fresh_username and fresh_username != player.get("username"):
                 player["username"] = fresh_username
                 pset(uid, player)
-        world_events_process(year_info(kget)["year"], kget, kset, pget, pset)
+        world_events_process(year_info(kget)["year"], kget, kset, pget, pset, on_resolved=queue_world_event_announcement)
         player = pget(uid) or player
         if player and absorb_party_bonus(player):
             pset(uid, player)
@@ -3194,6 +3197,65 @@ async def api_handler(request):
             "s": get_api_state(uid, player, season, membership_info),
             "err": error
         })
+
+
+def world_event_result_text(record, uid_by_code=None):
+    result = record.get("result") or {}
+    title = html_escape(str(record.get("title") or "رویداد جهانی"))
+    year = record.get("year")
+    lines = [f"<b>نتایج {title} {year}</b>", ""]
+    def cname(code):
+        country = COUNTRIES.get(code) or {}
+        return html_escape(str(country.get("name_fa") or code))
+    standings = result.get("standings") or []
+    if record.get("type") == "olympics":
+        lines.append("جدول مدال:")
+        for row in standings[:8]:
+            lines.append(f"{row['rank']}. {cname(row['code'])} · {row.get('gold', 0)} طلا · {row.get('silver', 0)} نقره · {row.get('bronze', 0)} برنز")
+    elif record.get("type") == "worldcup":
+        final = (result.get("rounds") or [{}])[-1].get("matches") or []
+        if final and not final[-1].get("bye"):
+            match = final[-1]
+            lines.append(f"فینال: {cname(match['home'])} {match.get('score', '')} {cname(match['away'])}")
+        for row in standings[:4]:
+            lines.append(f"{row['rank']}. {cname(row['code'])} · {html_escape(str(row.get('label') or ''))}")
+    else:
+        for row in standings[:3]:
+            if row.get("reward"):
+                lines.append(f"{row['rank']}. {cname(row['code'])} · {html_escape(str(row.get('label') or ''))}")
+    lines.append("")
+    lines.append(f"شرکت‌کنندگان: {result.get('participants', len(standings))} کشور")
+    return "\n".join(lines)
+
+
+def queue_world_event_announcement(record, uid_by_code):
+    """Called when a world event is resolved: post to the channel and DM entrants."""
+    if not bot:
+        return
+    text = world_event_result_text(record, uid_by_code)
+    standings = {row.get("code"): row for row in (record.get("result") or {}).get("standings") or []}
+
+    async def _send():
+        if ANNOUNCE_CHANNEL:
+            try:
+                await bot.send_message(ANNOUNCE_CHANNEL, text, parse_mode="HTML")
+            except Exception as exc:
+                print(f"[world-event-channel-error] {exc}")
+        for code, uid in (uid_by_code or {}).items():
+            row = standings.get(code) or {}
+            reward = row.get("reward") or {}
+            mine = f"\n\nنتیجهٔ کشور شما: رتبه {row.get('rank', '-')} · {html_escape(str(row.get('label') or ''))}"
+            if reward:
+                mine += f"\nپاداش: {int(reward.get('money', 0)):,} دلار · +{int(reward.get('power', 0))} قدرت سیاسی · +{int(reward.get('prestige', 0))} اعتبار"
+            try:
+                await bot.send_message(uid, text + mine, parse_mode="HTML")
+            except Exception as exc:
+                print(f"[world-event-dm-error] {uid}: {exc}")
+
+    try:
+        asyncio.get_running_loop().create_task(_send())
+    except RuntimeError:
+        pass
 
 
 async def announce_season_status(phase: str, season_number=None):
@@ -3851,6 +3913,8 @@ async def economy_scheduler():
                 for uid, player in all_players():
                     if apply_daily_economy(player):
                         pset(uid, player)
+                # Resolve finished world events even when nobody opens the app.
+                world_events_process(year_info(kget)["year"], kget, kset, pget, pset, on_resolved=queue_world_event_announcement)
         except Exception as exc:
             print(f"[economy-scheduler-error] {exc}")
         # Wake up exactly at 00:00 Asia/Tehran so the daily payout lands on time.

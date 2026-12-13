@@ -34,6 +34,63 @@
   }[ch]));
   const yearFa = value => numberFa(value);
 
+  const cName = code => {
+    const c = (typeof COUNTRIES !== 'undefined' && COUNTRIES[code]) || {};
+    return c.name_fa || code || '';
+  };
+  const cFlag = code => {
+    const c = (typeof COUNTRIES !== 'undefined' && COUNTRIES[code]) || {};
+    return c.flag_url || c.flag || '/static/flags/default.svg';
+  };
+  const flagImg = code => '<img class="we-flag" src="' + esc(cFlag(code)) + '" alt="" onerror="this.onerror=null;this.src=\'/static/flags/default.svg\'">';
+  const rewardText = r => {
+    if (!r) return '';
+    const parts = [];
+    if (r.money) parts.push(numberFa(r.money) + '$');
+    if (r.power) parts.push('+' + numberFa(r.power) + ' قدرت سیاسی');
+    if (r.satisfaction) parts.push('+' + numberFa(r.satisfaction) + ' رضایت');
+    if (r.prestige) parts.push('+' + numberFa(r.prestige) + ' اعتبار');
+    return parts.join('، ');
+  };
+  window.weTier = window.weTier || {};
+
+  function rewardsBlock(event) {
+    const rw = event.rewards;
+    let rows = '';
+    if (event.type === 'olympics' && rw && rw.per_medal) {
+      rows += '<div><span>هر مدال طلا / نقره / برنز</span><b>' + numberFa(rw.per_medal.gold.money) + ' / ' + numberFa(rw.per_medal.silver.money) + ' / ' + numberFa(rw.per_medal.bronze.money) + '$</b></div>';
+      (rw.table || []).forEach((r, i) => { rows += '<div><span>رتبه ' + numberFa(i + 1) + ' جدول مدال</span><b>' + rewardText(r) + '</b></div>'; });
+    } else if (Array.isArray(rw)) {
+      const labels = event.type === 'worldcup' ? ['قهرمان', 'نایب‌قهرمان', 'نیمه‌نهایی'] : event.type === 'nobel' ? ['برندهٔ جایزه'] : ['رتبه نخست', 'رتبه دوم', 'رتبه سوم'];
+      rw.slice(0, labels.length).forEach((r, i) => { rows += '<div><span>' + labels[i] + '</span><b>' + rewardText(r) + '</b></div>'; });
+    }
+    return rows ? '<div class="we-rewards"><small>جوایز</small>' + rows + '</div>' : '';
+  }
+
+  function resultBlock(event) {
+    const res = event.result;
+    if (!res) return '';
+    if (res.status === 'no_entries') return '<div class="we-result"><small>نتیجه</small><strong>بدون شرکت‌کننده</strong></div>';
+    const myCode = (typeof S !== 'undefined' && S.p && S.p.c) || '';
+    const st = Array.isArray(res.standings) ? res.standings : [];
+    const mine = st.find(r => r.code === myCode);
+    let html = '';
+    if (event.type === 'olympics') {
+      html = '<div class="we-table"><div class="we-table-head"><span>کشور</span><b>طلا</b><b>نقره</b><b>برنز</b></div>' +
+        st.slice(0, 8).map(r => '<div class="' + (r.code === myCode ? 'is-mine' : '') + '"><span>' + numberFa(r.rank) + '. ' + flagImg(r.code) + esc(cName(r.code)) + '</span><b class="g">' + numberFa(r.gold) + '</b><b class="s">' + numberFa(r.silver) + '</b><b class="b">' + numberFa(r.bronze) + '</b></div>').join('') + '</div>';
+    } else if (event.type === 'worldcup') {
+      html = '<div class="we-bracket">' + (res.rounds || []).map(round => '<div class="we-round"><small>' + esc(round.stage) + '</small>' +
+        (round.matches || []).map(m => m.bye
+          ? '<div class="we-match"><span class="is-win">' + flagImg(m.home) + esc(cName(m.home)) + '</span><em>صعود مستقیم</em></div>'
+          : '<div class="we-match"><span class="' + (m.winner === m.home ? 'is-win' : '') + '">' + flagImg(m.home) + esc(cName(m.home)) + '</span><em>' + esc(m.score || '') + '</em><span class="' + (m.winner === m.away ? 'is-win' : '') + '">' + flagImg(m.away) + esc(cName(m.away)) + '</span></div>').join('') + '</div>').join('') + '</div>';
+    } else {
+      html = '<div class="we-podium">' + st.slice(0, event.type === 'nobel' ? 3 : 5).map(r => '<div class="' + (r.code === myCode ? 'is-mine' : '') + '"><span>' + numberFa(r.rank) + '. ' + flagImg(r.code) + esc(cName(r.code)) + '</span><b>' + esc(r.label || '') + '</b></div>').join('') + '</div>';
+    }
+    const top = '<div class="we-result"><small>' + (event.type === 'worldcup' ? 'قهرمان' : event.type === 'olympics' ? 'صدر جدول مدال' : 'برنده') + '</small><strong>' + flagImg(res.winner_code) + esc(cName(res.winner_code)) + '</strong><span>' + numberFa(res.participants || st.length) + ' کشور</span></div>';
+    const me = mine ? '<div class="we-mine"><strong>نتیجهٔ کشور شما: رتبه ' + numberFa(mine.rank) + '، ' + esc(mine.label || '') + '</strong>' + (rewardText(mine.reward) ? '<small>پاداش: ' + rewardText(mine.reward) + '</small>' : '') + '</div>' : '';
+    return top + me + html;
+  }
+
   window.renderWorldEventsPanel = function () {
     const data = (typeof S !== 'undefined' && S && S.world_events) ? S.world_events : {};
     const events = Array.isArray(data.events) ? data.events : [];
@@ -45,65 +102,74 @@
       const media = SOURCES[event.type] || SOURCES.nobel;
       const status = event.status === 'completed'
         ? '<span class="we-status is-done">نتایج نهایی</span>'
-        : event.registered
-          ? '<span class="we-status is-registered">ثبت‌نام شده</span>'
-          : event.can_register
-            ? '<span class="we-status is-open">ثبت‌نام باز است</span>'
-            : '<span class="we-status is-upcoming">در تقویم آینده</span>';
-      const result = event.result && event.result.status === 'completed'
-        ? '<div class="we-result"><small>برنده رویداد</small><strong>' + esc(event.result.winner_name || event.result.winner_code) + '</strong><span>' + esc(event.result.winner_code || '') + '</span></div>'
-        : event.result && event.result.status === 'no_entries'
-          ? '<div class="we-result"><small>نتیجه</small><strong>بدون شرکت‌کننده</strong></div>' : '';
+        : event.registered ? '<span class="we-status is-registered">ثبت‌نام شده</span>'
+        : event.can_register ? '<span class="we-status is-open">ثبت‌نام باز است</span>'
+        : '<span class="we-status is-upcoming">در تقویم آینده</span>';
+      const tiers = Array.isArray(event.tiers) ? event.tiers : [];
+      const sel = window.weTier[event.id] || 'basic';
+      const selTier = tiers.find(t => t.key === sel) || tiers[0] || { fee: event.fee, fa: '' };
+      const tierPicker = event.can_register && tiers.length
+        ? '<div class="we-tiers">' + tiers.map(t => '<button type="button" class="' + (t.key === sel ? 'is-selected' : '') + '" onclick="selectWorldEventTier(\'' + esc(event.id) + '\',\'' + esc(t.key) + '\')"><strong>' + esc(t.fa) + '</strong><small>' + numberFa(t.fee) + '$' + (t.bonus_percent ? ' ، +' + numberFa(t.bonus_percent) + '٪ امتیاز' : '') + '</small></button>').join('') + '</div>' : '';
+      const myTier = event.registered ? (tiers.find(t => t.key === event.my_tier) || {}).fa : '';
       const action = event.can_register
-        ? '<button type="button" class="we-join" onclick="joinWorldEvent(\'' + esc(event.id) + '\')">ثبت‌نام کشور <span>←</span></button>'
-        : event.registered
-          ? '<div class="we-registered-note">کشور شما در فهرست شرکت‌کنندگان قرار گرفت.</div>'
-          : '<div class="we-eligibility">' + esc(event.eligibility_note || 'ثبت‌نام در زمان مقرر فعال می‌شود.') + '</div>';
+        ? tierPicker + '<button type="button" class="we-join" onclick="joinWorldEvent(\'' + esc(event.id) + '\')">ثبت‌نام با ' + esc(selTier.fa) + ' – ' + numberFa(selTier.fee) + '$ <span>←</span></button>'
+        : event.registered && event.status !== 'completed'
+          ? '<div class="we-registered-note">کشور شما با ' + esc(myTier || 'هیئت پایه') + ' ثبت‌نام کرده است. نتیجه پایان سال ' + yearFa(event.year) + ' اعلام می‌شود.</div>'
+          : event.status !== 'completed' ? '<div class="we-eligibility">' + esc(event.eligibility_note || 'ثبت‌نام در زمان مقرر فعال می‌شود.') + '</div>' : '';
+      const entrants = (event.participant_codes || []).length && event.status !== 'completed'
+        ? '<div class="we-entrants">' + event.participant_codes.slice(0, 14).map(c => flagImg(c)).join('') + '</div>' : '';
       return '<article class="we-card we-' + esc(event.type) + '">' +
         '<div class="we-image"><img src="' + esc(media.image) + '" alt="' + esc(media.alt) + '" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'/static/diplomacy/economy.svg\'">' +
         '<span class="we-year">' + yearFa(event.year) + '</span></div>' +
         '<div class="we-card-body"><div class="we-card-top"><span>' + esc(event.category_fa || 'رویداد جهانی') + '</span>' + status + '</div>' +
         '<h4>' + esc(event.title) + '</h4><p>' + esc(event.description || '') + '</p>' +
         '<div class="we-facts"><div><small>شرکت‌کنندگان</small><strong>' + numberFa(event.participants) + ' کشور</strong></div>' +
-        '<div><small>هزینه ثبت‌نام</small><strong>' + numberFa(event.fee) + ' دلار</strong></div>' +
-        '<div><small>پاداش قهرمانی</small><strong>' + numberFa(event.reward) + ' دلار</strong></div></div>' +
-        result + action +
+        '<div><small>هزینه پایه</small><strong>' + numberFa(event.fee) + ' دلار</strong></div>' +
+        '<div><small>امتیاز کشور شما</small><strong>' + numberFa(event.my_strength || 0) + '</strong></div></div>' +
+        entrants + (event.status !== 'completed' ? rewardsBlock(event) : '') + resultBlock(event) + action +
         '<span class="we-credit">' + esc(media.credit) + '</span>' +
         '</div></article>';
     }).join('');
 
     const awardRows = achievements.map(item =>
-      '<div class="we-award-row"><span class="we-award-mark">★</span><div><strong>' + esc(item.title || 'دستاورد ملی') +
-      '</strong><small>' + yearFa(item.year) + ' · ' + esc(item.award || 'افتخار ملی') + '</small></div><b>+' + numberFa(item.reward) + '$</b></div>'
+      '<div class="we-award-row"><span class="we-award-mark">' + numberFa(item.rank || 1) + '</span><div><strong>' + esc(item.title || 'دستاورد ملی') +
+      '</strong><small>' + yearFa(item.year) + '، ' + esc(item.award || 'افتخار ملی') + (item.power ? '، +' + numberFa(item.power) + ' قدرت سیاسی' : '') + (item.prestige ? '، +' + numberFa(item.prestige) + ' اعتبار' : '') + '</small></div><b>+' + numberFa(item.reward) + '$</b></div>'
     ).join('');
 
     const historyRows = history.map(item => {
       const result = item.result || {};
-      return '<div class="we-history-row"><div><strong>' + esc(item.title) + '</strong><small>' + yearFa(item.year) + '</small></div>' +
-        '<span>' + (result.status === 'completed' ? 'برنده: ' + esc(result.winner_name || result.winner_code) : 'بدون شرکت‌کننده') + '</span></div>';
+      const mine = item.mine ? '، کشور شما: رتبه ' + numberFa(item.mine.rank) : '';
+      return '<div class="we-history-row"><div><strong>' + esc(item.title) + '</strong><small>' + yearFa(item.year) + mine + '</small></div>' +
+        '<span>' + (result.status === 'completed' ? 'برنده: ' + esc(cName(result.winner_code)) : 'بدون شرکت‌کننده') + '</span></div>';
     }).join('');
 
     return '<section class="we-page">' +
-      '<div class="we-hero"><div class="we-hero-copy"><span>تقویم بین‌المللی · ' + yearFa(currentYear) + '</span>' +
-      '<h3>رویدادهای جهانی و افتخارات ملی</h3><p>کشور خود را وارد رقابت‌های علمی، ورزشی و صنعتی کنید؛ نتیجه‌ها میان تمام کشورهای فعال مشترک است و افتخارات در پرونده ملی شما ثبت می‌شوند.</p>' +
+      '<div class="we-hero"><div class="we-hero-copy"><span>تقویم بین‌المللی – ' + yearFa(currentYear) + '</span>' +
+      '<h3>رویدادهای جهانی و افتخارات ملی</h3><p>کشور خود را وارد رقابت‌های علمی، ورزشی و صنعتی کنید. امتیاز هر کشور از وضعیت واقعی‌اش (نیروی انسانی، رضایت، ورزشگاه و تفریحات، فناوری و صنعت) و بودجهٔ هیئت می‌آید، با کمی شانس. هر امتیاز اعتبار ملی روزانه ۰٫۰۲ قدرت سیاسی اضافه می‌دهد (حداکثر ۲).</p>' +
       '<div class="we-hero-stats"><div><small>اعتبار ملی</small><strong>' + numberFa(data.prestige || 0) + '</strong></div>' +
-      '<div><small>رویدادهای پیش‌رو</small><strong>' + numberFa(events.filter(e => e.status !== 'completed').length) + '</strong></div>' +
+      '<div><small>قدرت سیاسی روزانه از اعتبار</small><strong>+' + numberFa(data.prestige_power_bonus || 0) + '</strong></div>' +
       '<div><small>افتخارات ثبت‌شده</small><strong>' + numberFa(achievements.length) + '</strong></div></div></div>' +
       '<img src="' + esc(SOURCES.worldcup.image) + '" alt="تصویر تاریخی جام جهانی فوتبال" onerror="this.onerror=null;this.src=\'/static/diplomacy/economy.svg\'"></div>' +
-      '<div class="we-section-head"><div><small>CALENDAR</small><h4>تقویم رویدادها</h4></div><span>ثبت‌نام حداکثر دو سال پیش از رویداد</span></div>' +
+      '<div class="we-section-head"><div><small>CALENDAR</small><h4>تقویم رویدادها</h4></div><span>ثبت‌نام از دو سال پیش از رویداد تا پایان سال رویداد</span></div>' +
       '<div class="we-grid">' + (cards || '<div class="we-empty">رویدادی برای نمایش وجود ندارد.</div>') + '</div>' +
       '<div class="we-section-head"><div><small>NATIONAL HONOURS</small><h4>آرشیو دستاوردهای کشور</h4></div><span>افتخارات فرمانروایی شما</span></div>' +
       '<div class="we-archive">' + (awardRows || '<div class="we-empty">هنوز افتخاری ثبت نشده است. با شرکت در رویدادها، نخستین دستاورد کشور خود را به دست آورید.</div>') + '</div>' +
       '<div class="we-section-head"><div><small>WORLD RECORD</small><h4>نتایج جهانی</h4></div><span>برندگان دوره‌های گذشته</span></div>' +
       '<div class="we-archive">' + (historyRows || '<div class="we-empty">هنوز رویدادی به پایان نرسیده است.</div>') + '</div>' +
-      '<p class="we-footnote">تصاویر آرشیوی واقعی هستند؛ منبع و وضعیت مجوز هر تصویر زیر کارت مربوط به آن درج شده است. جوایز در پایان سال بازی و پس از بسته‌شدن رویداد به برنده تعلق می‌گیرند.</p>' +
+      '<p class="we-footnote">تصاویر آرشیوی واقعی هستند. نتیجه‌ها پس از پایان سال رویداد اعلام، در کانال منتشر و جوایز به‌صورت خودکار پرداخت می‌شوند.</p>' +
       '</section>';
+  };
+
+  window.selectWorldEventTier = function (eventId, tier) {
+    window.weTier[eventId] = tier;
+    if (typeof showManagementView === 'function') showManagementView();
   };
 
   window.joinWorldEvent = function (eventId) {
     if (!/^[a-z0-9-]+$/.test(String(eventId || ''))) return;
     if (typeof gameAction !== 'function') return;
+    const tier = window.weTier[eventId] || 'basic';
     if (!confirm('هزینه ثبت‌نام از خزانه کشور کسر می‌شود. در این رویداد ثبت‌نام می‌کنید؟')) return;
-    gameAction('world_event_join', { event_id: eventId });
+    gameAction('world_event_join', { event_id: eventId, tier: tier });
   };
 })();
