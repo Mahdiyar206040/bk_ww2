@@ -1496,7 +1496,11 @@ def load_faction_system():
             group.setdefault("name", meta.get("fa", faction_id))
             group.setdefault("leader_code", FACTION_LEADERS_1934.get(faction_id, ""))
             group.setdefault("member_codes", [])
+            group.setdefault("left_codes", [])
             group.setdefault("requests", [])
+            if not isinstance(group["left_codes"], list):
+                group["left_codes"] = []
+                changed = True
             if not isinstance(group["member_codes"], list):
                 group["member_codes"] = []
                 changed = True
@@ -1572,6 +1576,11 @@ def faction_action(uid, player, action, body):
         if safe_float(player.get("power")) < FACTION_LEAVE_POWER_COST:
             return f"برای خروج از جناح به {FACTION_LEAVE_POWER_COST} قدرت سیاسی نیاز دارید."
         player["power"] = safe_float(player.get("power")) - FACTION_LEAVE_POWER_COST
+        # Persist an explicit opt-out so historical starting alignment does not
+        # silently add the country back on the next state refresh.
+        group.setdefault("left_codes", [])
+        if code not in group["left_codes"]:
+            group["left_codes"].append(code)
         if code == str(group.get("leader_code") or "").upper():
             group["leader_code"] = next((member for member in group["member_codes"] if find_player_by_country(member)[1]), "")
         save_faction_system(state)
@@ -1666,7 +1675,34 @@ def faction_state_for(uid, player, players=None):
     groups_out = []
     my_pending = None
     changed = False
+
+    # Restore the scenario's starting faction for every active country selected
+    # by a player. Leaders were already seeded as members, but ordinary historical
+    # faction countries (for example the United States in the Allies) must be
+    # treated identically. Explicit memberships in another faction take priority.
+    existing_assignments = {}
+    for existing_id, existing_group in state.get("factions", {}).items():
+        for existing_member in existing_group.get("member_codes", []):
+            existing_code = str(existing_member or "").strip().upper()
+            if existing_code in active_by_code:
+                existing_assignments[existing_code] = existing_id
+
     for faction_id, group in state.get("factions", {}).items():
+        group.setdefault("left_codes", [])
+        if not isinstance(group.get("left_codes"), list):
+            group["left_codes"] = []
+            changed = True
+        left_codes = {str(item or "").strip().upper() for item in group.get("left_codes", [])}
+        for active_code in active_by_code:
+            country_faction = str(COUNTRIES.get(active_code, {}).get("faction") or "neutral").lower()
+            assigned_faction = existing_assignments.get(active_code)
+            if (country_faction == faction_id and active_code not in left_codes
+                    and (assigned_faction is None or assigned_faction == faction_id)
+                    and active_code not in group.get("member_codes", [])):
+                group.setdefault("member_codes", []).append(active_code)
+                existing_assignments[active_code] = faction_id
+                changed = True
+
         clean_members = [str(member).upper() for member in group.get("member_codes", []) if str(member).upper() in active_by_code]
         leader_code = str(group.get("leader_code") or "").upper()
         if leader_code and leader_code in active_by_code and leader_code not in clean_members:
