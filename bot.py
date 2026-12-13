@@ -1653,11 +1653,15 @@ def faction_state_for(uid, player, players=None):
     for group in state.get("factions", {}).values():
         for member in group.get("member_codes", []):
             member_code = str(member or "").strip().upper()
-            if not member_code or member_code in active_by_code:
+            if not member_code:
                 continue
             member_uid, member_player = find_player_by_country(member_code)
             if member_player and member_player.get("alive", True) is not False:
                 active_by_code[member_code] = (member_uid, member_player)
+            else:
+                active_by_code.pop(member_code, None)
+    if current_code and player and player.get("alive", True) is not False:
+        active_by_code[current_code] = (uid, player)
     member_to_faction = {}
     groups_out = []
     my_pending = None
