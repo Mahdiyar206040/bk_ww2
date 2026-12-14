@@ -1915,116 +1915,55 @@ def intelligence_data(player):
 
 
 def party_popularity_for(code, player=None):
+    """Read the country's canonical party distribution without rewriting live values."""
+    code = str(code or "").upper()
     country = COUNTRIES.get(code, {})
+    existing = country.get("party_popularity")
+
+    # A populated database value is authoritative. Never run old balancing
+    # migrations against it: players may have spent hours changing these values.
+    if isinstance(existing, dict):
+        values = {key: max(0, min(100, safe_int(existing.get(key)))) for key in INTELLIGENCE_IDEOLOGIES}
+        if sum(values.values()) > 0:
+            return normalize_party_values(values)
+
+    # Only countries with no usable saved distribution receive an initial seed.
     current = str(country.get("ideology") or country.get("government_type") or "democracy").lower()
     if current not in INTELLIGENCE_IDEOLOGIES:
         current = "democracy"
-    # Stable country-specific seed keeps starting support varied without allowing
-    # an opposition ideology to outrank the incumbent at scenario start.
-    seed = sum((i + 1) * ord(ch) for i, ch in enumerate(str(code).upper()))
-    existing = country.get("party_popularity")
-    if isinstance(existing, dict):
-        values = {key: max(0, min(100, safe_int(existing.get(key)))) for key in INTELLIGENCE_IDEOLOGIES}
-        total = sum(values.values())
-        if total > 0:
-            values = {key: values[key] * 100 / total for key in INTELLIGENCE_IDEOLOGIES}
-        # One-time v2 migration: remove the monarchy share from Italy/Japan's
-        # political-support bar and strengthen communist incumbents across the
-        # communist countries, while preserving all unrelated player changes.
-        if not country.get("party_popularity_balanced_v3"):
-            others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
-            if str(code).upper() in {"IT", "JP"}:
-                values = {"fascism": 80, "democracy": 12, "communism": 8}
-            elif str(code).upper() == "GR":
-                values = {"democracy": 60, "fascism": 25, "communism": 15}
-            elif str(code).upper() == "VE":
-                values = {"fascism": 85, "democracy": 10, "communism": 5}
-            elif str(code).upper() == "BR":
-                values = {"democracy": 70, "fascism": 20, "communism": 10}
-            elif current == "communism":
-                ruling = 88 + seed % 7
-                opposition_total = sum(values.get(key, 0) for key in others)
-                if opposition_total:
-                    values["communism"] = ruling
-                    for key in others:
-                        values[key] = (100 - ruling) * values.get(key, 0) / opposition_total
-                else:
-                    values = {"communism": ruling, "democracy": (100-ruling)/2, "fascism": (100-ruling)/2}
-            elif not country.get("party_popularity_balanced_v1"):
-                if values.get(current, 0) <= max((values.get(key, 0) for key in others), default=0):
-                    ruling = 58 + seed % 13
-                    opposition_total = sum(values.get(key, 0) for key in others)
-                    if opposition_total:
-                        values[current] = ruling
-                        for key in others:
-                            values[key] = (100 - ruling) * values.get(key, 0) / opposition_total
-                    else:
-                        values = {current: ruling, others[0]: (100-ruling)/2, others[1]: (100-ruling)/2}
-            country["party_popularity_balanced_v2"] = True
-            country["party_popularity_balanced_v3"] = True
-            politics = load_country_politics().get(code, {})
-            politics["party_popularity"] = {key: round(values[key]) for key in INTELLIGENCE_IDEOLOGIES}
-            politics["party_popularity_balanced_v2"] = True
-            politics["party_popularity_balanced_v3"] = True
-            save_country_politics(code, politics)
-            country["party_popularity"] = politics["party_popularity"]
+    seed = sum((i + 1) * ord(ch) for i, ch in enumerate(code))
+
+    if code in {"IT", "JP"}:
+        values = {"fascism": 80, "democracy": 12, "communism": 8}
+    elif code == "GR":
+        values = {"democracy": 60, "fascism": 25, "communism": 15}
+    elif code == "VE":
+        values = {"fascism": 85, "democracy": 10, "communism": 5}
+    elif code == "BR":
+        values = {"democracy": 70, "fascism": 20, "communism": 10}
     else:
-        # Initial distributions are assigned by the server, once, and persisted.
-        if str(code).upper() in {"IT", "JP"}:
-            values = {"fascism": 80, "democracy": 12, "communism": 8}
-        elif str(code).upper() == "GR":
-            values = {"democracy": 60, "fascism": 25, "communism": 15}
-        elif str(code).upper() == "VE":
-            values = {"fascism": 85, "democracy": 10, "communism": 5}
-        elif str(code).upper() == "BR":
-            values = {"democracy": 70, "fascism": 20, "communism": 10}
-        else:
-            ruling = (88 + seed % 7) if current == "communism" else (58 + seed % 13)
-            remaining = 100 - ruling
-            split = 22 + (seed // 7) % 35
-            others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
-            values = {current: ruling, others[0]: split * remaining / 100, others[1]: (100 - split) * remaining / 100}
-        if str(code).upper() in {"IT", "JP", "GR", "VE", "BR"}:
-            politics = load_country_politics().get(code, {})
-            politics["party_popularity"] = {key: round(values[key]) for key in INTELLIGENCE_IDEOLOGIES}
-            politics["party_popularity_balanced_v3"] = True
-            save_country_politics(code, politics)
-            country["party_popularity"] = politics["party_popularity"]
-            country["party_popularity_balanced_v3"] = True
-    # Every viewer (owner, foreign agencies, revolution check) reads the same
-    # stored distribution; focus bonuses are folded in by absorb_party_bonus().
-    # Banned parties retain residual support: prohibition suppresses visibility,
-    # not the underlying beliefs of every supporter.
-    total = sum(values.values()) or 1
-    normalized = {key: round(values[key] * 100 / total) for key in INTELLIGENCE_IDEOLOGIES}
-    drift = 100 - sum(normalized.values())
-    if drift:
-        dominant = max(normalized, key=normalized.get)
-        normalized[dominant] = max(0, normalized[dominant] + drift)
+        ruling = (88 + seed % 7) if current == "communism" else (58 + seed % 13)
+        remaining = 100 - ruling
+        split = 22 + (seed // 7) % 35
+        others = [key for key in INTELLIGENCE_IDEOLOGIES if key != current]
+        values = {
+            current: ruling,
+            others[0]: split * remaining / 100,
+            others[1]: (100 - split) * remaining / 100,
+        }
+
+    normalized = normalize_party_values(values)
+    politics = load_country_politics().get(code, {})
+    politics["party_popularity"] = normalized
+    save_country_politics(code, politics)
+    if code in COUNTRIES:
+        COUNTRIES[code]["party_popularity"] = normalized
     return normalized
 
 
 def political_support_for(code, player=None):
-    """Return one consistent chart distribution, including the monarchy share."""
-    country = COUNTRIES.get(str(code).upper(), {})
-    parties = party_popularity_for(str(code).upper(), player)
-    government = str(country.get("government_type") or "").lower()
-    values = {key: float(parties.get(key, 0)) for key in INTELLIGENCE_IDEOLOGIES}
-    values["monarchy"] = 0.0
-    if government == "monarchy":
-        regime = str(country.get("regime_type") or "").lower()
-        monarchy_share = 85.0 if any(token in regime for token in ("absolute", "imperial", "theocratic")) else 70.0
-        party_total = sum(values.values()) or 1.0
-        for key in INTELLIGENCE_IDEOLOGIES:
-            values[key] = values[key] / party_total * (100.0 - monarchy_share)
-        values["monarchy"] = monarchy_share
-    total = sum(values.values()) or 1.0
-    normalized = {key: round(value * 100.0 / total) for key, value in values.items()}
-    drift = 100 - sum(normalized.values())
-    if drift:
-        dominant = max(normalized, key=normalized.get)
-        normalized[dominant] = max(0, normalized[dominant] + drift)
-    return normalized
+    """Compatibility alias: every political chart uses the exact saved party values."""
+    return party_popularity_for(code, player)
 
 
 def normalize_party_values(values):
