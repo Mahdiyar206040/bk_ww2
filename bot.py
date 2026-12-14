@@ -4041,6 +4041,44 @@ if dp:
             parse_mode="HTML",
         )
 
+    @dp.message(Command("unassign"))
+    async def cmd_unassign(msg: Message):
+        """Release a country's player while preserving the player's profile data."""
+        if not is_admin(msg.from_user.id):
+            return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
+        parts = (msg.text or "").split()[1:]
+        if len(parts) != 1:
+            return await msg.answer("استفاده: /unassign CODE\nمثال: /unassign IR")
+        code = parts[0].strip().upper()
+        if code not in COUNTRIES:
+            return await msg.answer("کد کشور معتبر نیست.")
+        async with ACTION_LOCK:
+            uid, player = find_player_by_country(code)
+            if not uid or not player:
+                return await msg.answer("این کشور در حال حاضر بازیکن فعالی ندارد و آزاد است.")
+            # Detach the player from the country without deleting their saved profile.
+            player["c"] = ""
+            player["alive"] = False
+            player["unassigned_at"] = int(time.time())
+            player["unassigned_by"] = int(msg.from_user.id)
+            pset(uid, player)
+        country_name = COUNTRIES.get(code, {}).get("name_fa", code)
+        if bot:
+            try:
+                await bot.send_message(
+                    uid,
+                    f"مدیر بازی شما را از کشور {country_name} ({code}) برکنار کرد. "
+                    "این کشور اکنون آزاد است و می‌تواند به بازیکن دیگری واگذار شود."
+                )
+            except Exception as exc:
+                print(f"[unassign-notify-error] {exc}")
+        print(f"[UNASSIGN] admin={msg.from_user.id} uid={uid} country={code}")
+        await msg.answer(
+            f"کشور <b>{html_escape(country_name)}</b> ({code}) از اختیار بازیکن خارج و آزاد شد.\n"
+            "داده‌های پروفایل بازیکن حذف نشد؛ فقط دسترسی او به این کشور قطع شد.",
+            parse_mode="HTML",
+        )
+
     @dp.message(Command("addpower"))
     async def cmd_addpower(msg: Message):
         if not is_admin(msg.from_user.id):
