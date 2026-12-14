@@ -4408,7 +4408,8 @@
       document.getElementById('section-waiting-room').style.display = 'block';
       const dossier = document.getElementById('player-command-dossier');
       if (S.p && S.p.c) {
-        const liveCountry = (S.active_countries || []).find(country => country.code === S.p.c) || {};\n        const c = { ...(COUNTRIES[S.p.c] || {}), ...liveCountry };
+        const liveCountry = (S.active_countries || []).find(country => country.code === S.p.c) || {};
+        const c = { ...(COUNTRIES[S.p.c] || {}), ...liveCountry };
         const fac = FACTIONS[c.faction] || {};
         const ideo = getIdeology(c);
         const regime = getRegimeCategory(c);
