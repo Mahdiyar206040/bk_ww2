@@ -155,7 +155,7 @@
       var source = s.source_name ? esc(s.source_name) + " (" + esc(captor) + ")" : esc(captor || "کشور ناشناس");
       var time = capturedAt ? new Date(capturedAt * 1000).toLocaleString("fa-IR") : "نامشخص";
       var deadline = s.detention_held ? '<small class="ix-mini">بازداشت تمدیدشده · بدون آزادی خودکار</small>' : '<small class="ix-mini">آزادی خودکار پس از ۴۸ ساعت، مگر با تمدید بازداشت</small>';
-      return '<article class="ix-detainee"><div class="ix-agent-img"><span class="ix-agent-no">' + String(i + 1).padStart(3, "0") + '</span></div><div class="ix-detainee-info"><strong>جاسوس خارجی · ' + esc(s.source_name || captor) + '</strong><span>کشور مبدأ: ' + source + '</span><span>زمان دستگیری: ' + time + '</span>' + deadline + '<div class="ix-detainee-actions"><button class="ix-btn ix-btn-gold" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'release\')">آزادسازی</button><button class="ix-btn" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'hold\')">ادامه بازداشت</button><button class="ix-btn ix-btn-red" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'execute\')">اعدام</button></div></div></article>';
+      return '<article class="ix-detainee"><div class="ix-agent-img"><span class="ix-agent-no">' + String(i + 1).padStart(3, "0") + '</span></div><div class="ix-detainee-info"><strong>جاسوس خارجی · ' + esc(s.source_name || captor) + '</strong><span>کشور مبدأ: ' + source + '</span><span>زمان دستگیری: ' + time + '</span>' + deadline + '<div class="ix-detainee-actions"><button class="ix-btn ix-btn-gold" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'release\', num(s.source_uid) + ')'">آزادسازی</button><button class="ix-btn" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'hold\', num(s.source_uid) + ')'">ادامه بازداشت</button><button class="ix-btn ix-btn-red" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'execute\', num(s.source_uid) + ')'">اعدام</button></div></div></article>';
     }).join("");
     return '<section class="ix-card">' + head("بازداشتگاه سازمان", num(detained.length) + " جاسوس خارجی بازداشت‌شده") + '<p class="ix-note">فهرست مأمورانی که سازمان اطلاعاتی کشور شما از کشورهای دیگر دستگیر کرده است.</p>' + (cards || empty("هیچ جاسوس خارجی در کشور شما بازداشت نیست.")) + "</section>";
   }
@@ -297,9 +297,9 @@
     try { eval(name + "=" + v); } catch (e) {}
     rerender();
   };
-  window.bkIntelDetainee = function (spyId, decision) {
+  window.bkIntelDetainee = function (spyId, decision, sourceUid) {
     var labels = { release: "آزادسازی", hold: "ادامه بازداشت", execute: "اعدام" };
-    var run = function () { window.gameAction("intelligence_detainee", { spy_id: spyId, decision: decision }); };
+    var run = function () { window.gameAction("intelligence_detainee", { spy_id: spyId, source_uid: Number(sourceUid) || 0, decision: decision }); };
     if (decision === "execute") {
       if (window.confirm("این تصمیم برگشت‌پذیر نیست. آیا تأیید می‌کنید؟")) run();
     } else {
