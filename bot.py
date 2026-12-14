@@ -1964,10 +1964,10 @@ def party_popularity_for(code, player=None):
 def political_support_for(code, player=None):
     """Build a four-way display distribution without mutating saved party values.
 
-    Only countries whose current government is a monarchy receive a monarchist
-    display share. Iran is deliberately excluded while its communist movement
-    is rising. Non-monarchies, including communist and fascist governments,
-    receive zero monarchist support. Saved three-party values are never rewritten.
+    Only monarchies receive monarchist support. Iran is the sole exception
+    among governments: its displayed order is communism > monarchy > democracy
+    while its communist movement is rising. Saved three-party values are never
+    rewritten by this display calculation.
     """
     code = str(code or "").upper()
     saved = party_popularity_for(code, player)
@@ -1976,10 +1976,24 @@ def political_support_for(code, player=None):
     communism = max(0, safe_int(saved.get("communism")))
     available = democracy + fascism
     government = str(COUNTRIES.get(code, {}).get("government_type") or "").lower()
-    if government == "monarchy" and code != "IR":
+
+    if code == "IR":
+        # Choose a monarchist share that sits strictly between the resulting
+        # democratic share and communist support whenever the saved values allow it.
+        candidates = []
+        for candidate in range(available + 1):
+            remaining_candidate = available - candidate
+            democracy_candidate = (
+                int(remaining_candidate * democracy / available) if available else 0
+            )
+            if democracy_candidate < candidate < communism:
+                candidates.append(candidate)
+        monarchy = min(candidates, key=lambda value: abs(value - round(available * 0.50))) if candidates else 0
+    elif government == "monarchy":
         monarchy = min(available, int(round(available * 0.60)))
     else:
         monarchy = 0
+
     remaining = available - monarchy
     if available:
         democracy_out = int(remaining * democracy / available)
@@ -1993,7 +2007,6 @@ def political_support_for(code, player=None):
         "communism": communism,
         "monarchy": monarchy,
     }
-
 
 def normalize_party_values(values):
     """Whole percentages that always add up to exactly 100 (largest-remainder rounding)."""
