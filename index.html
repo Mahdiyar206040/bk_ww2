@@ -4408,7 +4408,7 @@
       document.getElementById('section-waiting-room').style.display = 'block';
       const dossier = document.getElementById('player-command-dossier');
       if (S.p && S.p.c) {
-        const c = COUNTRIES[S.p.c] || {};
+        const liveCountry = (S.active_countries || []).find(country => country.code === S.p.c) || {};\n        const c = { ...(COUNTRIES[S.p.c] || {}), ...liveCountry };
         const fac = FACTIONS[c.faction] || {};
         const ideo = getIdeology(c);
         const regime = getRegimeCategory(c);
@@ -4927,7 +4927,7 @@
   <script src="/static/bk_focus.js?v=20261214focus3"></script>
   
   <script src="/static/bk_world_events.js?v=20261214we3"></script>
-  <script src="/static/bk_intel.js?v=20261214intel7"></script>
+  <script src="/static/bk_intel.js?v=20261214intel8"></script>
 </body>
 </html>
 
