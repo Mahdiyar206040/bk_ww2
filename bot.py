@@ -4041,6 +4041,61 @@ if dp:
             parse_mode="HTML",
         )
 
+    @dp.message(Command("addpower"))
+    async def cmd_addpower(msg: Message):
+        if not is_admin(msg.from_user.id):
+            return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
+        parts = (msg.text or "").split()[1:]
+        usage = (
+            "افزودن یا کم‌کردن قدرت سیاسی کشور:\n"
+            "/addpower CODE AMOUNT — مثال: /addpower IR 100\n"
+            "/addpower all AMOUNT — برای همهٔ کشورهای فعال\n"
+            "عدد منفی قدرت سیاسی کم می‌کند؛ موجودی بین صفر تا سقف مجاز کشور می‌ماند."
+        )
+        if len(parts) != 2:
+            return await msg.answer(usage)
+        target = parts[0].upper()
+        try:
+            amount = float(parts[1].replace(",", "").replace("_", ""))
+        except (TypeError, ValueError):
+            return await msg.answer("مقدار قدرت سیاسی باید عددی باشد.\n\n" + usage)
+        if not math.isfinite(amount) or amount == 0 or abs(amount) > 1_000_000:
+            return await msg.answer("مقدار باید عددیِ غیرصفر و حداکثر ۱٬۰۰۰٬۰۰۰ باشد.\n\n" + usage)
+        async with ACTION_LOCK:
+            if target == "ALL":
+                targets = [(uid, p) for uid, p in all_players() if p.get("alive", True) is not False]
+            else:
+                uid, p = find_player_by_country(target)
+                targets = [(uid, p)] if uid and p else []
+            if not targets:
+                return await msg.answer("کشور فعال با این کد پیدا نشد.")
+            updated = []
+            for uid, p in targets:
+                current = safe_float(p.get("power"))
+                p["power"] = round(max(0.0, min(float(POLITICAL_POWER_CAP), current + amount)), 2)
+                pset(uid, p)
+                updated.append((uid, p))
+        verb = "اضافه شد به" if amount > 0 else "کم شد از"
+        if target == "ALL":
+            return await msg.answer(
+                f"قدرت سیاسی {abs(amount):g} واحد {verb} موجودی {len(updated)} کشور فعال شد "
+                f"(با رعایت سقف {POLITICAL_POWER_CAP})."
+            )
+        uid, p = updated[0]
+        if bot:
+            try:
+                await bot.send_message(
+                    uid,
+                    f"مدیر بازی {abs(amount):g} واحد قدرت سیاسی {'به کشور شما اضافه کرد' if amount > 0 else 'از کشور شما کم کرد'}. "
+                    f"موجودی جدید: {safe_float(p.get('power')):g}/{POLITICAL_POWER_CAP}."
+                )
+            except Exception as exc:
+                print(f"[addpower-notify-error] {exc}")
+        await msg.answer(
+            f"{abs(amount):g} واحد قدرت سیاسی {verb} کشور {target}. "
+            f"موجودی جدید: {safe_float(p.get('power')):g}/{POLITICAL_POWER_CAP}."
+        )
+
     @dp.message(Command("addmoney"))
     async def cmd_addmoney(msg: Message):
         if not is_admin(msg.from_user.id):
