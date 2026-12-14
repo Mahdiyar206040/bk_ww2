@@ -2718,10 +2718,30 @@ def get_api_state(uid, player, season, membership_info=None):
         if str(source_player.get("c") or "").upper() == current_code:
             continue
         source_intel = intelligence_data(source_player)
-        source_spy = next((item for item in source_intel.get("spy_roster", [])
-                           if isinstance(item, dict) and str(item.get("id") or "") == spy_id
-                           and item.get("status") == "detained"), None)
-        if not source_spy:
+        source_roster = source_intel.setdefault("spy_roster", [])
+        source_spy = next((item for item in source_roster
+                           if isinstance(item, dict) and str(item.get("id") or "") == spy_id), None)
+        # A previous build could leave the captor's detention mirror intact
+        # while losing the corresponding spy entry from the source roster.
+        # Restore that exact captured spy (same ID/source UID), rather than
+        # inventing a replacement or requiring Japan to still have other spies.
+        if source_spy is None:
+            source_spy = {
+                "id": spy_id,
+                "status": "detained",
+                "captured_by": current_code,
+                "captured_at": safe_int(legacy_record.get("captured_at")) or int(time.time()),
+                "portrait": safe_int(legacy_record.get("portrait")),
+                "detention_held": bool(legacy_record.get("detention_held")),
+            }
+            source_roster.append(source_spy)
+            pset(source_uid, source_player)
+            players_by_uid[source_uid] = source_player
+            legacy_repairs += 1
+            continue
+        # Only repair a missing captor link on a spy already marked detained.
+        # Do not re-detain a spy whose source record says it was released.
+        if source_spy.get("status") != "detained":
             continue
         captured_by = str(source_spy.get("captured_by") or "").strip().upper()
         if not captured_by:
