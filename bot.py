@@ -30,7 +30,7 @@ load_dotenv()
 TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 URL = os.environ.get("WEBAPP_URL", "").strip().rstrip("/")
 # Bump this value when publishing UI changes to avoid Telegram WebView caching the old Mini App.
-WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261213-faction-ve-2" if URL else ""
+WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261214-political-sync-1" if URL else ""
 def parse_admin_ids():
     raw = (
         os.environ.get("ADMINS")
@@ -2702,11 +2702,43 @@ def get_api_state(uid, player, season, membership_info=None):
     detained_spies = []
     current_code = str((player or {}).get("c") or "").strip().upper()
     current_intel = intelligence_data(player or {})
-    # The source country's spy roster is canonical. Rebuild the captor's list
-    # from every live roster so old mirrored records, stale entries and ID
-    # collisions cannot hide a valid detainee or leave a released spy behind.
+    # Older captures may have a valid legacy detention mirror on the captor
+    # but lack captured_by on the source roster. Use that mirror only to repair
+    # the missing link; the source roster remains the canonical spy record.
+    players_by_uid = {int(source_uid): source_player for source_uid, source_player in players}
+    legacy_repairs = 0
+    for legacy_record in current_intel.get("detained_spies", []):
+        if not isinstance(legacy_record, dict):
+            continue
+        source_uid = safe_int(legacy_record.get("source_uid"))
+        spy_id = str(legacy_record.get("id") or "")
+        source_player = players_by_uid.get(source_uid)
+        if not source_uid or not spy_id or not isinstance(source_player, dict):
+            continue
+        if str(source_player.get("c") or "").upper() == current_code:
+            continue
+        source_intel = intelligence_data(source_player)
+        source_spy = next((item for item in source_intel.get("spy_roster", [])
+                           if isinstance(item, dict) and str(item.get("id") or "") == spy_id
+                           and item.get("status") == "detained"), None)
+        if not source_spy:
+            continue
+        captured_by = str(source_spy.get("captured_by") or "").strip().upper()
+        if not captured_by:
+            source_spy["captured_by"] = current_code
+            if not safe_int(source_spy.get("captured_at")) and safe_int(legacy_record.get("captured_at")):
+                source_spy["captured_at"] = safe_int(legacy_record.get("captured_at"))
+            if legacy_record.get("detention_held"):
+                source_spy["detention_held"] = True
+            pset(source_uid, source_player)
+            players_by_uid[source_uid] = source_player
+            legacy_repairs += 1
+    if legacy_repairs:
+        print(f"[intelligence-detention-migration] country={current_code} repaired={legacy_repairs}")
+    # Rebuild from source rosters after repairing legacy mirror links. This
+    # also keeps release/hold/execute actions attached to the original spy.
     known = set()
-    for source_uid, source_player in players:
+    for source_uid, source_player in players_by_uid.items():
         if not isinstance(source_player, dict) or str(source_player.get("c") or "").upper() == current_code:
             continue
         source_intel = intelligence_data(source_player)
