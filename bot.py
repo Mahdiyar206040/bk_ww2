@@ -2492,7 +2492,7 @@ def intelligence_action(uid, player, action, body, test_players=None):
             source_intel["spies"] = len(source_intel["spy_roster"])
         else:
             return "تصمیم انتخاب‌شده معتبر نیست."
-        host_intel["detained_spies"] = [x for x in records if not (isinstance(x, dict) and str(x.get("id")) == spy_id)]
+        host_intel["detained_spies"] = [x for x in records if not (isinstance(x, dict) and str(x.get("id")) == spy_id and (not source_uid or safe_int(x.get("source_uid")) == source_uid))]
         if isinstance(test_players, dict):
             test_players[source_uid] = source_player
             test_players[uid] = player
@@ -2600,6 +2600,9 @@ def get_api_state(uid, player, season, membership_info=None):
     for owner_uid, owner_player in players:
         if owner_player and refresh_intelligence(owner_uid, owner_player):
             pset(owner_uid, owner_player)
+    # Capture processing can also update the captor's record; reload to avoid
+    # using the pre-capture player snapshot in the API response.
+    players = all_players()
     if season == "live":
         start_game_clock(kget, kset)
     player = pget(uid) or player
