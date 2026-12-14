@@ -74,7 +74,7 @@
       S: S, p: p, intel: intel, level: level, roster: roster,
       established: !!p.intelligence_agency_established,
       available: roster.filter(function (x) { return x.status === "available"; }).length,
-      detained: roster.filter(function (x) { return x.status === "detained"; }).length,
+      detained: (S.detained_spies || []).filter(function (x) { return x && x.id; }).length,
       training: (intel.recruiting || []).filter(function (x) { return x.status === "training"; }),
       missions: (intel.missions || []).filter(function (x) { return x.status === "active"; }),
       done: (intel.missions || []).filter(function (x) { return x.status === "completed" && x.kind !== "influence"; }).slice(-6).reverse(),
