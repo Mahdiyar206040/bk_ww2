@@ -514,7 +514,7 @@ def revolution_status(player):
         "current": current,
         "used": bool(country.get("revolution_used")),
         "allowed": list(REVOLUTION_TRANSITIONS.get(current, ())),
-        "popularity": party_popularity_for(code, player),
+        "popularity": political_support_for(code, player),
         "banned_parties": sorted(ban_until),
         "banned_parties_until": ban_until,
         "ban_duration_seconds": PARTY_BAN_DURATION,
@@ -1962,8 +1962,32 @@ def party_popularity_for(code, player=None):
 
 
 def political_support_for(code, player=None):
-    """Compatibility alias: every political chart uses the exact saved party values."""
-    return party_popularity_for(code, player)
+    """Return a four-way display distribution while keeping communist support untouched.
+
+    Monarchy receives up to 15 points, taken proportionally from democracy and
+    fascism. Countries with less than 15 combined democratic/fascist support
+    receive only the available amount. This is display data; the stored
+    three-party values and current government are never rewritten here.
+    """
+    saved = party_popularity_for(code, player)
+    democracy = max(0, safe_int(saved.get("democracy")))
+    fascism = max(0, safe_int(saved.get("fascism")))
+    communism = max(0, safe_int(saved.get("communism")))
+    available = democracy + fascism
+    monarchy = min(15, available)
+    remaining = available - monarchy
+    if available:
+        democracy_out = int(remaining * democracy / available)
+        fascism_out = remaining - democracy_out
+    else:
+        democracy_out = 0
+        fascism_out = 0
+    return {
+        "democracy": democracy_out,
+        "fascism": fascism_out,
+        "communism": communism,
+        "monarchy": monarchy,
+    }
 
 
 def normalize_party_values(values):
