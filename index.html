@@ -4380,10 +4380,13 @@
       MZ:[['انجمن کنکوردیا (Concordia Association)','همکاری‌گرایی / اقتدارگرایی','۱۹۳۲–۱۹۴۵','سازمان سیاسی منچوکوئو؛ ساختار آن حزب رقابتی مستقل نبود.']]
     };
     function getPoliticalSupport(country){
-      const liveSupport=country?.political_support;
+      // The database-backed party_popularity object is the single source for
+      // home, revolution, and intelligence charts. Monarchy is a government
+      // form, not a fourth percentage added on top of the three-party 100%.
+      const liveSupport=country?.party_popularity||country?.political_support;
       if(!liveSupport||typeof liveSupport!=='object')return [];
-      const labels={democracy:'دموکراسی',communism:'کمونیسم',fascism:'فاشیسم',monarchy:'پادشاهی'};
-      const palette={democracy:{color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{color:'#a855f7',emblem:'https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg'},monarchy:{color:'#eab308',emblem:'static/badges/monarchy.svg'}};
+      const labels={democracy:'دموکراسی',communism:'کمونیسم',fascism:'فاشیسم'};
+      const palette={democracy:{color:'#3b82f6',emblem:'static/badges/democracy.svg'},communism:{color:'#ef4444',emblem:'static/badges/communism.svg'},fascism:{color:'#a855f7',emblem:'https://commons.wikimedia.org/wiki/Special:FilePath/Reichsadler_of_Nazi_Germany_%28eagle_only%29.svg'}};
       return Object.keys(labels).map(key=>({key,value:Math.max(0,Number(liveSupport[key])||0),label:labels[key],...palette[key]})).filter(item=>item.value>0);
     }
     function renderPoliticalSupport(country){
