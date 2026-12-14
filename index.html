@@ -3931,12 +3931,12 @@
         const leader={communism:'رئیس شورای اجرایی',fascism:'رئیس دولت جدید',democracy:'رئیس دولت منتخب'};
         const targets=paths[current]||paths.democracy;
         const rev=S.revolution||{}, pop=rev.popularity||country.party_popularity||{democracy:40,fascism:30,communism:30}, rq=rev.requirements||{popularity:51,power:100,satisfaction:35};
-        const banned=new Set(rev.banned_parties||country.banned_parties||[]), rulingRaw=String(country.government_type||country.ideology||'').toLowerCase(), ruling=['democracy','fascism','communism'].includes(rulingRaw)?rulingRaw:'';
+        const banned=new Set(rev.banned_parties||country.banned_parties||[]), rulingRaw=String(country.government_type||country.ideology||'').toLowerCase(), ruling=['democracy','fascism','communism','monarchy'].includes(rulingRaw)?rulingRaw:'';
         const camp=rev.campaign||{power:30,money:8000,gain:6,cap:75,ready_at:0,now:0}, banCost=rev.ban||{power:20,money:10000};
         const campLeft=Math.max(0,Number(camp.ready_at||0)-Math.floor(Date.now()/1000));
         const moneyCost=Number(rev.money_cost||40000), powerCost=Number(rev.power_cost||100);
-        const partyColors={democracy:'#4f8fd8',fascism:'#8a6a3a',communism:'#c0392b'};
-        const partyNames={democracy:'دموکراسی',fascism:'فاشیسم',communism:'کمونیسم'};
+        const partyColors={democracy:'#4f8fd8',fascism:'#8a6a3a',communism:'#c0392b',monarchy:'#eab308'};
+        const partyNames={democracy:'دموکراسی',fascism:'فاشیسم',communism:'کمونیسم',monarchy:'پادشاهی'};
         const order=['democracy','fascism','communism'];
         const pie=(()=>{let acc=0;return 'conic-gradient('+order.map(k=>{const from=acc;acc+=Number(pop[k]||0);return partyColors[k]+' '+from+'% '+acc+'%';}).join(',')+')';})();
         const reqRows=target=>[['محبوبیت حزب '+partyNames[target],Number(pop[target]||0),rq.popularity,'٪'],['قدرت سیاسی',Math.floor(Number(r.power)||0),rq.power,'از ۲۵۰'],['رضایت عمومی',Math.floor(Number(r.satisfaction)||0),rq.satisfaction,'٪'],['خزانه',Number(r.money)||0,moneyCost,'دلار']];
