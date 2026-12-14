@@ -2407,31 +2407,47 @@ def intelligence_action(uid, player, action, body, test_players=None):
     if action == "intelligence_detainee":
         spy_id = str(body.get("spy_id") or "").strip()
         decision = str(body.get("decision") or "").strip().lower()
-        roster = intel.setdefault("spy_roster", [])
-        spy = next((item for item in roster if isinstance(item, dict) and str(item.get("id")) == spy_id and item.get("status") == "detained"), None)
+        host_code = str(player.get("c") or "").upper()
+        player_rows = list(test_players.items()) if isinstance(test_players, dict) else all_players()
+        source_uid = source_player = source_intel = spy = None
+        for candidate_uid, candidate_player in player_rows:
+            if not isinstance(candidate_player, dict):
+                continue
+            candidate_intel = intelligence_data(candidate_player)
+            candidate_spy = next((item for item in candidate_intel.get("spy_roster", [])
+                                  if isinstance(item, dict) and str(item.get("id")) == spy_id
+                                  and item.get("status") == "detained"
+                                  and str(item.get("captured_by") or "").upper() == host_code), None)
+            if candidate_spy:
+                source_uid, source_player, source_intel, spy = candidate_uid, candidate_player, candidate_intel, candidate_spy
+                break
         if not spy:
-            return "پرونده جاسوس بازداشت‌شده پیدا نشد."
+            return "پرونده جاسوس بازداشت‌شده در حوزه صلاحیت کشور شما پیدا نشد."
         if decision == "release":
             spy["status"] = "available"
             for key in ("captured_by", "captured_at", "detention_held", "mission_id", "infiltration_id"):
                 spy.pop(key, None)
-            intel["last_release_at"] = now
-            return None
-        if decision == "hold":
+            source_intel["last_release_at"] = now
+        elif decision == "hold":
             spy["detention_held"] = True
             spy["detention_reviewed_at"] = now
-            return None
-        if decision == "execute":
-            intel.setdefault("detention_history", []).append({
-                "spy_id": spy_id, "captured_by": spy.get("captured_by"),
+        elif decision == "execute":
+            source_intel.setdefault("detention_history", []).append({
+                "spy_id": spy_id, "captured_by": host_code,
                 "captured_at": safe_int(spy.get("captured_at"), now),
-                "resolved_at": now, "decision": "executed"
+                "resolved_at": now, "decision": "executed",
+                "source_country": str(source_player.get("c") or "").upper()
             })
-            intel["detention_history"] = intel["detention_history"][-30:]
-            roster.remove(spy)
-            intel["spies"] = len(roster)
-            return None
-        return "تصمیم انتخاب‌شده معتبر نیست."
+            source_intel["detention_history"] = source_intel["detention_history"][-30:]
+            source_intel["spy_roster"].remove(spy)
+            source_intel["spies"] = len(source_intel["spy_roster"])
+        else:
+            return "تصمیم انتخاب‌شده معتبر نیست."
+        if isinstance(test_players, dict):
+            test_players[source_uid] = source_player
+        else:
+            pset(source_uid, source_player)
+        return None
 
     if action == "intelligence_cancel_influence":
         infiltration_id = str(body.get("infiltration_id") or "")
@@ -2611,10 +2627,28 @@ def get_api_state(uid, player, season, membership_info=None):
             "oil_bonus": oil_bonus_percent(player.get("buildings")),
             "server_now": int(time.time()),
         }
+    detained_spies = []
+    current_code = str((player or {}).get("c") or "").strip().upper()
+    for source_uid, source_player in players:
+        if not isinstance(source_player, dict) or str(source_player.get("c") or "").upper() == current_code:
+            continue
+        source_intel = intelligence_data(source_player)
+        for spy in source_intel.get("spy_roster", []):
+            if isinstance(spy, dict) and spy.get("status") == "detained" and str(spy.get("captured_by") or "").upper() == current_code:
+                source_code = str(source_player.get("c") or "").upper()
+                detained_spies.append({
+                    "id": str(spy.get("id") or ""),
+                    "source_code": source_code,
+                    "source_name": COUNTRIES.get(source_code, {}).get("name_fa") or source_code,
+                    "portrait": safe_int(spy.get("portrait")),
+                    "captured_at": safe_int(spy.get("captured_at")),
+                    "detention_held": bool(spy.get("detention_held")),
+                })
     return {
         "season": season,
         "uid": uid,
         "influence_rules": {"rate_per_spy": INFLUENCE_RATE_PER_SPY, "cap": INFLUENCE_CAP},
+        "detained_spies": detained_spies,
         "p": player,
         "economy_info": economy_info,
         "army_templates": {k: {**{kk: vv for kk, vv in v.items() if kk != "classes"}, "classes": list(v["classes"])} for k, v in ARMY_TEMPLATES.items()},
