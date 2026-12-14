@@ -16,7 +16,7 @@
     "https://upload.wikimedia.org/wikipedia/commons/9/9e/Toifl_1934.jpg"
   ];
   var STATUS = { available: ["آماده", "ok"], mission: ["در مأموریت", "busy"], infiltrating: ["مستقر در شبکه", "busy"], detained: ["بازداشت", "bad"] };
-  var PAGES = [["overview", "ستاد"], ["spies", "مأموران"], ["internal", "ضد اطلاعات"], ["influence", "نفوذ سیاسی"], ["network", "گردآوری اطلاعات"], ["reports", "بایگانی"]];
+  var PAGES = [["overview", "ستاد"], ["spies", "مأموران"], ["detention", "بازداشتگاه"], ["internal", "ضد اطلاعات"], ["influence", "نفوذ سیاسی"], ["network", "گردآوری اطلاعات"], ["reports", "بایگانی"]];
   var search = { influence: "", sources: "" };
   var timer = null, refreshAsked = false, lastPage = null;
 
@@ -33,6 +33,7 @@
     var p = {
       overview: '<path d="M3 21h18M5 21V8l7-5 7 5v13M9 11h2m2 0h2m-6 4h2m2 0h2"/>',
       spies: '<circle cx="12" cy="7" r="3.2"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+      detention: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16m6-16v16M4 9h16m-16 6h16"/>',
       internal: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
       influence: '<path d="M3 11l18-7-7 18-2.5-8.5z"/>',
       network: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6c3.5 3.5 9.3 3.5 12.8 0M5.6 18.4c3.5-3.5 9.3-3.5 12.8 0"/>',
@@ -147,6 +148,18 @@
       '<section class="ix-card">' + head("پرونده مأموران", num(m.roster.length) + " نفر") + (cards ? '<div class="ix-agents">' + cards + "</div>" : empty("هنوز مأموری استخدام نکرده‌اید.")) + "</section>";
   }
 
+  function detention(m) {
+    var detained = m.roster.map(function (s, i) { return { spy: s, index: i }; }).filter(function (x) { return x.spy.status === "detained"; });
+    var cards = detained.map(function (x) {
+      var s = x.spy, i = x.index, captor = s.captured_by || "", capturedAt = Number(s.captured_at) || 0;
+      var source = captor ? nameOf(captor) + " (" + esc(captor) + ")" : "مرجع دستگیری ثبت نشده";
+      var time = capturedAt ? new Date(capturedAt * 1000).toLocaleString("fa-IR") : "نامشخص";
+      var deadline = capturedAt && !s.detention_held ? '<small class="ix-mini">آزادی خودکار: ' + new Date((capturedAt + 172800) * 1000).toLocaleString("fa-IR") + "</small>" : (s.detention_held ? '<small class="ix-mini">بازداشت تمدیدشده · بدون آزادی خودکار</small>' : "");
+      return '<article class="ix-detainee"><div class="ix-agent-img"><img src="' + PORTRAITS[Math.abs(Number(s.portrait) || i) % PORTRAITS.length] + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span class="ix-agent-no">' + String(i + 1).padStart(3, "0") + '</span></div><div class="ix-detainee-info"><strong>مأمور «' + CODENAMES[i % CODENAMES.length] + '»</strong><span>مرجع دستگیری: ' + source + '</span><span>زمان دستگیری: ' + time + '</span>' + deadline + '<div class="ix-detainee-actions"><button class="ix-btn ix-btn-gold" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'release\')">آزادسازی</button><button class="ix-btn" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'hold\')">ادامه بازداشت</button><button class="ix-btn ix-btn-red" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'execute\')">اعدام</button></div></div></article>';
+    }).join("");
+    return '<section class="ix-card">' + head("بازداشتگاه سازمان", num(detained.length) + " پرونده فعال") + '<p class="ix-note">در این بخش می‌توانید وضعیت مأموران دستگیرشده را تعیین کنید. مرجع دستگیری از گزارش کشور بازداشت‌کننده ثبت می‌شود.</p>' + (cards || empty("هیچ جاسوس بازداشت‌شده‌ای ندارید.")) + "</section>";
+  }
+
   function internal(m) {
     var noSpy = m.available < 1;
     function op(kind, title, desc, time) {
@@ -243,7 +256,7 @@
     var m = model();
     var page = g("intelligencePage", "overview");
     if (!m.established) page = "overview";
-    var views = { overview: overview, spies: spies, internal: internal, influence: influence, network: network, reports: reports };
+    var views = { overview: overview, spies: spies, detention: detention, internal: internal, influence: influence, network: network, reports: reports };
     if (!views[page]) page = "overview";
     var body = m.established ? tabs(page) + '<div class="ix-page">' + views[page](m) + "</div>" : establishView(m);
     dossier.innerHTML = '<div class="management-dashboard ix-root"><button class="management-back" onclick="setManagementSection(\'overview\')">بازگشت به مدیریت کشور</button>' + hero(m) + body + "</div>";
@@ -284,6 +297,17 @@
     try { eval(name + "=" + v); } catch (e) {}
     rerender();
   };
+  window.bkIntelDetainee = function (spyId, decision) {
+    var labels = { release: "آزادسازی", hold: "ادامه بازداشت", execute: "اعدام" };
+    var run = function () { window.gameAction("intelligence_detainee", { spy_id: spyId, decision: decision }); };
+    if (decision === "execute" && typeof window.showConfirm === "function") {
+      window.showConfirm("این تصمیم برگشت‌پذیر نیست. آیا تأیید می‌کنید؟", run);
+    } else if (decision === "execute") {
+      if (window.confirm("این تصمیم برگشت‌پذیر نیست. آیا تأیید می‌کنید؟")) run();
+    } else {
+      run();
+    }
+  };
   window.bkIntelInfluence = function () {
     var sel = g("intelTargetSelections", {}) || {};
     if (!sel.influence) { if (window.showToast) showToast("کشور هدف را انتخاب کنید."); return; }
@@ -299,6 +323,7 @@
   css.textContent = [
     ".ix-root{--ix-gold:#e3bd6a;--ix-line:rgba(227,189,106,.22);--ix-panel:linear-gradient(160deg,#111c30,#0a1220);display:flex;flex-direction:column;gap:12px}",
     ".ix-ico{width:20px;height:20px;flex:0 0 20px}",
+    ".ix-detainee{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid rgba(148,163,184,.13)}.ix-detainee .ix-agent-img{width:76px;flex:0 0 76px;height:94px}.ix-detainee-info{display:flex;min-width:0;flex:1;flex-direction:column;gap:6px}.ix-detainee-info>strong{color:#f8fafc;font-size:12px}.ix-detainee-info>span,.ix-detainee-info .ix-mini{color:#aebdd0;font-size:10px;line-height:1.7}.ix-detainee-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.ix-detainee-actions .ix-btn{min-height:34px;padding:7px 9px;font:inherit;font-size:10px}.ix-detainee-actions .ix-btn-red{background:#7f1d1d;border-color:#b45353;color:#fff}@media(max-width:420px){.ix-detainee{gap:8px}.ix-detainee .ix-agent-img{width:60px;flex-basis:60px;height:82px}.ix-detainee-actions{display:grid;grid-template-columns:1fr 1fr}.ix-detainee-actions button:last-child{grid-column:1/-1}}",
     ".ix-hero{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--ix-line);background:#0a1220;box-shadow:0 18px 40px rgba(0,0,0,.45)}",
     ".ix-hero-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.28;filter:grayscale(.6) contrast(1.1)}",
     ".ix-hero:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,11,20,.35),rgba(6,11,20,.95));pointer-events:none}",
