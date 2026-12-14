@@ -2682,6 +2682,7 @@ def get_api_state(uid, player, season, membership_info=None):
                 "revolution_path": COUNTRIES[c].get("revolution_path", ""),
                 "ruling_party_fa": COUNTRIES[c].get("ruling_party_fa", ""),
                 "party_popularity": political_support_for(c, p),
+                "party_popularity_raw": party_popularity_for(c, p),
                 "ruling_party": (COUNTRIES[c].get("government_type") if COUNTRIES[c].get("government_type") in (INTELLIGENCE_IDEOLOGIES | {"monarchy"}) else COUNTRIES[c].get("ideology", "")),
                 "political_support": political_support_for(c, p),
                 "banned_parties": sorted(active_party_bans(c)),
