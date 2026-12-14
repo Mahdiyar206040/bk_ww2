@@ -300,9 +300,7 @@
   window.bkIntelDetainee = function (spyId, decision) {
     var labels = { release: "آزادسازی", hold: "ادامه بازداشت", execute: "اعدام" };
     var run = function () { window.gameAction("intelligence_detainee", { spy_id: spyId, decision: decision }); };
-    if (decision === "execute" && typeof window.showConfirm === "function") {
-      window.showConfirm("این تصمیم برگشت‌پذیر نیست. آیا تأیید می‌کنید؟", run);
-    } else if (decision === "execute") {
+    if (decision === "execute") {
       if (window.confirm("این تصمیم برگشت‌پذیر نیست. آیا تأیید می‌کنید؟")) run();
     } else {
       run();
