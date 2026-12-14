@@ -8,6 +8,12 @@ globally and paid to the placed countries:
 * Olympic Games (every 4 years from 1936): a medal table over many sports.
 * FIFA World Cup (every 4 years from 1938): a knockout bracket, match by match.
 * World Expo (every 5 years from 1937): podium of industrial nations.
+* Winter Olympics (every 4 years from 1936): a winter medal table.
+* International Grand Prix (every year): motor racing podium.
+* International Air Race (every 2 years from 1934): aviation podium.
+* Chess Olympiad (every 2 years from 1935): national teams ranked.
+* Venice Film Festival (every year): culture podium.
+* World Science Congress (every 3 years from 1935): research podium.
 
 Scores come from the country's real state (manpower, satisfaction, sports and
 leisure buildings, research, industry, prestige) plus the delegation budget the
@@ -43,6 +49,27 @@ OLYMPIC_SPORTS = [
     "دوچرخه‌سواری", "شمشیربازی", "تیراندازی", "قایقرانی", "سوارکاری", "فوتبال",
 ]
 
+WINTER_SPORTS = [
+    "اسکی آلپاین", "اسکی صحرانوردی", "پرش با اسکی", "اسکیت سرعت",
+    "اسکیت نمایشی", "هاکی روی یخ", "بابسلد", "ترکیبی نوردیک",
+]
+
+# Extra recurring events: (type, first year, cycle, title, category, description, fee, family).
+EXTRA_EVENTS = [
+    ("winter", 1936, 4, "بازی‌های المپیک زمستانی", f"{len(WINTER_SPORTS)} رشته · جدول مدال",
+     "رقابت در رشته‌های برفی و یخی. نیروی انسانی، ورزشگاه، تفریحات و رضایت عمومی شانس مدال را تعیین می‌کنند.", 35000, "sports"),
+    ("grandprix", 1934, 1, "گرندپری بین‌المللی اتومبیلرانی", "صنعت خودرو · سکوی قهرمانی",
+     "تیم ملی با خودروی ساخت داخل رقابت می‌کند. کارخانه‌ها، فناوری‌ها و درآمد صنعتی سرعت خودرو را تعیین می‌کنند.", 30000, "industry"),
+    ("airrace", 1934, 2, "مسابقهٔ هوایی بین‌المللی", "هوانوردی · سکوی قهرمانی",
+     "پرواز رکوردشکن میان قاره‌ها. فناوری، کارخانه‌های نظامی و معادن کشور برتری هوانوردی را می‌سازند.", 45000, "industry"),
+    ("chess", 1935, 2, "المپیاد شطرنج", "ذهن و علم · رده‌بندی تیمی",
+     "تیم ملی شطرنج در برابر استادان جهان. فناوری‌ها، رضایت عمومی و اعتبار ملی قدرت تیم را تعیین می‌کنند.", 15000, "science"),
+    ("cinema", 1934, 1, "جشنوارهٔ فیلم ونیز", "فرهنگ و هنر · شیر طلایی",
+     "سینمای ملی برای شیر طلایی رقابت می‌کند. تفریحات، رضایت عمومی و اعتبار کشور، فیلم‌های بهتری می‌سازند.", 20000, "culture"),
+    ("congress", 1935, 3, "کنگرهٔ جهانی علوم", "علم و فناوری · رده‌بندی",
+     "دانشمندان کشور دستاوردهای خود را عرضه می‌کنند. تعداد فناوری‌های تکمیل‌شده عامل اصلی موفقیت است.", 30000, "science"),
+]
+
 # Rewards per placement: money, satisfaction, political power, prestige.
 REWARDS = {
     "nobel": [{"money": 150000, "satisfaction": 3, "power": 30, "prestige": 10}],
@@ -58,6 +85,33 @@ REWARDS = {
         {"money": 100000, "satisfaction": 2, "power": 10, "prestige": 4},
     ],
 }
+REWARDS.update({
+    "grandprix": [
+        {"money": 120000, "satisfaction": 2, "power": 15, "prestige": 6},
+        {"money": 60000, "satisfaction": 1, "power": 8, "prestige": 3},
+        {"money": 30000, "satisfaction": 1, "power": 4, "prestige": 2},
+    ],
+    "airrace": [
+        {"money": 200000, "satisfaction": 3, "power": 25, "prestige": 9},
+        {"money": 100000, "satisfaction": 2, "power": 12, "prestige": 5},
+        {"money": 50000, "satisfaction": 1, "power": 6, "prestige": 2},
+    ],
+    "chess": [
+        {"money": 70000, "satisfaction": 2, "power": 12, "prestige": 6},
+        {"money": 35000, "satisfaction": 1, "power": 6, "prestige": 3},
+        {"money": 15000, "satisfaction": 0, "power": 3, "prestige": 1},
+    ],
+    "cinema": [
+        {"money": 90000, "satisfaction": 4, "power": 12, "prestige": 6},
+        {"money": 45000, "satisfaction": 2, "power": 6, "prestige": 3},
+        {"money": 20000, "satisfaction": 1, "power": 3, "prestige": 1},
+    ],
+    "congress": [
+        {"money": 180000, "satisfaction": 2, "power": 25, "prestige": 9},
+        {"money": 90000, "satisfaction": 1, "power": 12, "prestige": 5},
+        {"money": 45000, "satisfaction": 1, "power": 6, "prestige": 2},
+    ],
+})
 # Olympic rewards are paid per medal; the top of the medal table gets a bonus.
 OLYMPIC_MEDAL_REWARD = {
     "gold": {"money": 60000, "power": 4, "prestige": 2},
@@ -69,6 +123,20 @@ OLYMPIC_TABLE_BONUS = [
     {"money": 100000, "satisfaction": 3, "power": 10, "prestige": 4},
     {"money": 50000, "satisfaction": 2, "power": 5, "prestige": 2},
 ]
+WINTER_MEDAL_REWARD = {
+    "gold": {"money": 45000, "power": 3, "prestige": 2},
+    "silver": {"money": 22000, "power": 2, "prestige": 1},
+    "bronze": {"money": 11000, "power": 1, "prestige": 0},
+}
+WINTER_TABLE_BONUS = [
+    {"money": 150000, "satisfaction": 5, "power": 15, "prestige": 6},
+    {"money": 75000, "satisfaction": 3, "power": 8, "prestige": 3},
+    {"money": 35000, "satisfaction": 1, "power": 4, "prestige": 1},
+]
+MEDAL_EVENTS = {
+    "olympics": (OLYMPIC_SPORTS, OLYMPIC_MEDAL_REWARD, OLYMPIC_TABLE_BONUS),
+    "winter": (WINTER_SPORTS, WINTER_MEDAL_REWARD, WINTER_TABLE_BONUS),
+}
 PLACE_FA = {1: "رتبه نخست", 2: "رتبه دوم", 3: "رتبه سوم", 4: "نیمه‌نهایی"}
 STAGE_FA = {2: "فینال", 4: "نیمه‌نهایی", 8: "یک‌چهارم نهایی", 16: "یک‌هشتم نهایی", 32: "دور نخست", 64: "دور مقدماتی"}
 
@@ -110,8 +178,9 @@ def _next_cycle(base, step, year):
 
 
 def reward_table(kind):
-    if kind == "olympics":
-        return {"per_medal": OLYMPIC_MEDAL_REWARD, "table": OLYMPIC_TABLE_BONUS}
+    if kind in MEDAL_EVENTS:
+        _, per_medal, table = MEDAL_EVENTS[kind]
+        return {"per_medal": per_medal, "table": table}
     return REWARDS.get(kind, [])
 
 
@@ -148,13 +217,20 @@ def event_definitions(year):
             "year": expo_year, "fee": 40000, "family": "industry",
         },
     ])
+    for kind, base, step, title, category, description, fee, family in EXTRA_EVENTS:
+        event_year = _next_cycle(base, step, year)
+        events.append({
+            "id": f"{kind}-{event_year}", "type": kind, "title": title, "category_fa": category,
+            "description": description, "year": event_year, "fee": fee, "family": family,
+        })
     for event in events:
+        event["medal_table"] = event["type"] in MEDAL_EVENTS
         event["rewards"] = reward_table(event["type"])
         event["tiers"] = [
             {"key": key, "fa": tier["fa"], "fee": int(event["fee"] * tier["fee_mult"]), "bonus_percent": int(tier["bonus"] * 100)}
             for key, tier in TIERS.items()
         ]
-        first = event["rewards"][0] if isinstance(event["rewards"], list) and event["rewards"] else OLYMPIC_TABLE_BONUS[0]
+        first = event["rewards"][0] if isinstance(event["rewards"], list) and event["rewards"] else event["rewards"]["table"][0]
         event["reward"] = first["money"]
     return events
 
@@ -193,6 +269,14 @@ def _eligibility(event, player):
         return False, "برای اعزام کاروان، رضایت عمومی باید دست‌کم ۴۵ باشد."
     elif kind == "worldcup" and m["satisfaction"] < 40:
         return False, "برای ثبت‌نام تیم ملی، رضایت عمومی باید دست‌کم ۴۰ باشد."
+    elif kind == "winter" and m["satisfaction"] < 45:
+        return False, "برای اعزام کاروان زمستانی، رضایت عمومی باید دست‌کم ۴۵ باشد."
+    elif kind in {"grandprix", "airrace"} and m["factories"] < 1 and m["research"] < 1:
+        return False, "برای ساخت خودرو یا هواپیمای مسابقه، دست‌کم یک کارخانه نظامی یا فناوری لازم است."
+    elif kind == "congress" and m["research"] < 2:
+        return False, "برای حضور در کنگره، دست‌کم دو فناوری را تکمیل کنید."
+    elif kind == "cinema" and m["satisfaction"] < 40:
+        return False, "برای تولید فیلم جشنواره‌ای، رضایت عمومی باید دست‌کم ۴۰ باشد."
     elif kind == "expo" and m["mines"] < 1 and m["factories"] < 1 and m["research"] < 1:
         return False, "برای حضور در نمایشگاه، دست‌کم یک معدن، کارخانه یا فناوری لازم است."
     return True, "شرایط اولیه ثبت‌نام فراهم است."
@@ -213,6 +297,18 @@ def strength(event, player, tier="basic"):
         base = 20 + m["satisfaction"] * 0.5 + people * 2.2 + m["stadium"] * 8 + m["leisure"] * 3 + m["prestige"] * 0.3
     elif kind == "worldcup":
         base = 20 + m["satisfaction"] * 0.55 + people * 1.6 + m["stadium"] * 10 + m["leisure"] * 1.5 + m["prestige"] * 0.25
+    elif kind == "winter":
+        base = 18 + m["satisfaction"] * 0.45 + people * 1.8 + m["stadium"] * 7 + m["leisure"] * 4 + m["prestige"] * 0.3
+    elif kind == "grandprix":
+        base = 15 + m["factories"] * 7 + m["research"] * 5 + math.sqrt(m["income"] / 1000.0) * 2.5 + m["prestige"] * 0.2
+    elif kind == "airrace":
+        base = 15 + m["research"] * 8 + m["factories"] * 6 + m["mines"] * 2 + m["prestige"] * 0.25
+    elif kind == "chess":
+        base = 12 + m["research"] * 5 + m["satisfaction"] * 0.35 + m["prestige"] * 0.5 + people * 0.4
+    elif kind == "cinema":
+        base = 12 + m["leisure"] * 6 + m["satisfaction"] * 0.55 + m["prestige"] * 0.45 + math.sqrt(m["income"] / 1000.0)
+    elif kind == "congress":
+        base = 10 + m["research"] * 11 + m["satisfaction"] * 0.1 + m["prestige"] * 0.3
     else:
         base = 15 + m["mines"] * 4 + m["factories"] * 5 + m["research"] * 6 + math.sqrt(m["income"] / 1000.0) * 2 + m["prestige"] * 0.25
     return base * (1 + TIERS.get(tier, TIERS["basic"])["bonus"])
@@ -241,9 +337,10 @@ def _add(total, reward):
 
 
 def _resolve_olympics(record, entrants, rng):
+    sports_list, medal_reward, table_bonus = MEDAL_EVENTS.get(record.get("type"), MEDAL_EVENTS["olympics"])
     table = {code: {"gold": 0, "silver": 0, "bronze": 0} for code, *_ in entrants}
     sports = []
-    for sport in OLYMPIC_SPORTS:
+    for sport in sports_list:
         rolls = sorted(((s * rng.uniform(0.75, 1.25), code) for code, s, *_ in entrants), reverse=True)
         podium = [code for _, code in rolls[:3]]
         for medal, code in zip(("gold", "silver", "bronze"), podium):
@@ -255,9 +352,9 @@ def _resolve_olympics(record, entrants, rng):
         total = {}
         for medal in ("gold", "silver", "bronze"):
             for _ in range(table[code][medal]):
-                _add(total, OLYMPIC_MEDAL_REWARD[medal])
-        if rank <= len(OLYMPIC_TABLE_BONUS):
-            _add(total, OLYMPIC_TABLE_BONUS[rank - 1])
+                _add(total, medal_reward[medal])
+        if rank <= len(table_bonus):
+            _add(total, table_bonus[rank - 1])
         medals = table[code]
         label = f"مدال‌ها: {medals['gold']} طلا، {medals['silver']} نقره، {medals['bronze']} برنز"
         payouts[code] = (rank, total, label)
@@ -358,7 +455,7 @@ def world_events_process(year, kget, kset, pget, pset, on_resolved=None):
             continue
         rng = _rng(event_id, season)
         kind = record.get("type")
-        if kind == "olympics":
+        if kind in MEDAL_EVENTS:
             order, standings, details, payouts = _resolve_olympics(record, entrants, rng)
         elif kind == "worldcup":
             order, standings, details, payouts = _resolve_worldcup(record, entrants, rng)
@@ -432,7 +529,31 @@ def world_event_join(uid, player, body, year, kget, kset):
     return None
 
 
-def world_events_snapshot(uid, player, year, kget):
+_FIELD_CACHE = {}
+_FIELD_TTL = 90
+
+
+def _field_strengths(event, participants, pget):
+    """Registered countries' current strengths, cached briefly so polling stays cheap."""
+    key = (event["id"], len(participants))
+    now = time.time()
+    cached = _FIELD_CACHE.get(key)
+    if cached and now - cached[0] < _FIELD_TTL:
+        return cached[1]
+    values = {}
+    for code, entry in participants.items():
+        if not isinstance(entry, dict):
+            continue
+        rival = pget(_int(entry.get("uid")))
+        if isinstance(rival, dict) and str(rival.get("c") or "").upper() == str(code).upper():
+            values[str(code).upper()] = strength(event, rival, entry.get("tier", "basic"))
+    if len(_FIELD_CACHE) > 200:
+        _FIELD_CACHE.clear()
+    _FIELD_CACHE[key] = (now, values)
+    return values
+
+
+def world_events_snapshot(uid, player, year, kget, pget=None):
     state = _load(kget)
     current_code = str((player or {}).get("c") or "").strip().upper()
     events_out = []
@@ -445,12 +566,21 @@ def world_events_snapshot(uid, player, year, kget):
         open_now = event["year"] - 2 <= _int(year) <= event["year"]
         status = "completed" if result else ("registration" if open_now else "upcoming")
         my_tier = (participants.get(current_code) or {}).get("tier") if registered else None
+        my_strength = round(strength(event, player, my_tier or "basic"), 1) if player else 0
+        rivals = []
+        if not result and pget is not None and participants:
+            field_strengths = _field_strengths(event, participants, pget)
+            rivals = [value for code, value in field_strengths.items() if code != current_code]
+        field = len(rivals) + 1
+        projected_rank = 1 + sum(1 for value in rivals if value > my_strength)
         events_out.append({
             **event,
             "participants": len(participants),
             "participant_codes": sorted(participants)[:40],
             "registered": registered, "my_tier": my_tier,
-            "my_strength": round(strength(event, player, my_tier or "basic"), 1) if player else 0,
+            "my_strength": my_strength,
+            "projected_rank": projected_rank if not result else None,
+            "field_size": field,
             "eligible": eligible, "eligibility_note": reason,
             "can_register": bool(open_now and eligible and not registered and not result),
             "status": status, "result": result,

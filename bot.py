@@ -5,6 +5,7 @@ import hashlib
 import hmac
 from html import escape as html_escape
 import json
+import math
 import os
 import re
 import random
@@ -2004,26 +2005,18 @@ def party_popularity_for(code, player=None):
 
 
 def political_support_for(code, player=None):
-    """Single server-owned distribution used by every political-support chart."""
-    country = COUNTRIES.get(str(code).upper(), {})
+    """Single server-owned distribution used by every political-support chart.
+
+    The home page, foreign intelligence agencies and the revolution panel must show
+    the very same numbers, and the revolution panel's party popularity is the source
+    of truth. Earlier builds rescaled the parties here to make room for a monarchy
+    share, so a monarchy (e.g. Iran) saw 24% communism in the revolution panel but a
+    much smaller figure on its home page and in foreign intelligence reports.
+    """
     parties = party_popularity_for(str(code).upper(), player)
-    government = str(country.get("government_type") or "").lower()
-    values = {key: float(parties.get(key, 0)) for key in INTELLIGENCE_IDEOLOGIES}
-    values["monarchy"] = 0.0
-    if government == "monarchy":
-        regime = str(country.get("regime_type") or "").lower()
-        monarchy_share = 85.0 if any(token in regime for token in ("absolute", "imperial", "theocratic")) else 70.0
-        total = sum(values.values()) or 1.0
-        for key in INTELLIGENCE_IDEOLOGIES:
-            values[key] = values[key] / total * (100.0 - monarchy_share)
-        values["monarchy"] = monarchy_share
-    total = sum(values.values()) or 1.0
-    normalized = {key: round(value * 100.0 / total) for key, value in values.items()}
-    drift = 100 - sum(normalized.values())
-    if drift:
-        dominant = max(normalized, key=normalized.get)
-        normalized[dominant] += drift
-    return normalized
+    values = {key: safe_int(parties.get(key)) for key in INTELLIGENCE_IDEOLOGIES}
+    values["monarchy"] = 0
+    return values
 
 
 def normalize_party_values(values):
@@ -2604,7 +2597,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "active_countries": active_countries,
         "diplomacy": diplomacy_state_for(uid),
         "factions": factions_state,
-        "world_events": world_events_snapshot(uid, player, year_info(kget)["year"], kget),
+        "world_events": world_events_snapshot(uid, player, year_info(kget)["year"], kget, pget),
         "economy_buildings": ECONOMY_BUILDINGS,
         "military_catalog": catalog,
         "resource_types": RESOURCE_TYPES,
@@ -2713,6 +2706,41 @@ async def revolution_leader_handler(request):
         '</svg>'
     )
     return web.Response(text=svg, content_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
+
+
+def _intel_seal_svg(code):
+    """Generated seal for intelligence agencies that have no verified public logo."""
+    import html as _html
+    country = COUNTRIES.get(code, {})
+    name = str(country.get("name_en") or code).upper()
+    name = "".join(ch for ch in name if ch.isalnum() or ch in " -.'")[:28]
+    faction = str(country.get("faction") or "neutral").lower()
+    accent = {"axis": "#9f1d1d", "allies": "#1d4ed8", "comintern": "#b91c1c", "coprosperity": "#b45309"}.get(faction, "#0f766e")
+    ring_text = _html.escape(f"NATIONAL INTELLIGENCE SERVICE \u2022 {name} \u2022")
+    stars = "".join(
+        f'<circle cx="{120 + 70 * math.cos(math.radians(a)):.1f}" cy="{120 + 70 * math.sin(math.radians(a)):.1f}" r="2.4" fill="#e3bd6a"/>'
+        for a in range(0, 360, 20)
+    )
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">'
+        '<defs><radialGradient id="g" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#1e2f4d"/><stop offset="1" stop-color="#08101e"/></radialGradient>'
+        '<path id="r" d="M120 120 m-92 0 a92 92 0 1 1 184 0 a92 92 0 1 1 -184 0"/></defs>'
+        '<circle cx="120" cy="120" r="116" fill="#e3bd6a"/><circle cx="120" cy="120" r="110" fill="url(#g)"/>'
+        '<circle cx="120" cy="120" r="78" fill="none" stroke="#e3bd6a" stroke-width="2"/>'
+        '<text font-family="Georgia,serif" font-size="14" font-weight="700" letter-spacing="2.2" fill="#e3bd6a"><textPath href="#r" startOffset="0">' + ring_text + '</textPath></text>'
+        + stars +
+        '<circle cx="120" cy="120" r="58" fill="' + accent + '" stroke="#e3bd6a" stroke-width="3"/>'
+        '<path d="M120 70l8.5 26h27.5l-22.2 16 8.5 26L120 122l-22.3 16 8.5-26L84 96h27.5z" fill="#f8e7b9" opacity=".95"/>'
+        '<text x="120" y="172" text-anchor="middle" font-family="Georgia,serif" font-size="22" font-weight="700" fill="#f8fafc" letter-spacing="3">' + _html.escape(code) + '</text>'
+        '</svg>'
+    )
+
+
+async def intel_seal_handler(request):
+    code = str(request.match_info.get("code") or "").upper()[:4]
+    if code not in COUNTRIES:
+        return web.Response(status=404, text="Seal not found")
+    return web.Response(text=_intel_seal_svg(code), content_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 
 async def api_handler(request):
@@ -3221,7 +3249,7 @@ def world_event_result_text(record, uid_by_code=None):
         country = COUNTRIES.get(code) or {}
         return html_escape(str(country.get("name_fa") or code))
     standings = result.get("standings") or []
-    if record.get("type") == "olympics":
+    if record.get("type") in {"olympics", "winter"}:
         lines.append("جدول مدال:")
         for row in standings[:8]:
             lines.append(f"{row['rank']}. {cname(row['code'])} · {row.get('gold', 0)} طلا · {row.get('silver', 0)} نقره · {row.get('bronze', 0)} برنز")
@@ -3954,6 +3982,7 @@ async def main():
     app.router.add_get("/api/catalog", catalog_handler)
     app.router.add_get("/flag/{code}/{government}.svg", revolution_flag_handler)
     app.router.add_get("/revolution-leader/{government}.svg", revolution_leader_handler)
+    app.router.add_get("/intel-seal/{code}.svg", intel_seal_handler)
     app.router.add_get("/", index_handler)
     static_dir = os.path.join(BASE_DIR, "static")
     if os.path.isdir(static_dir):

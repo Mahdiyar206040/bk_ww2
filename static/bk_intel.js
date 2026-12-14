@@ -81,7 +81,7 @@
       security: Math.max(0, Math.min(100, Number(intel.security_index) || 0)),
       targets: (S.active_countries || []).filter(function (x) { return x.code !== p.c; }),
       rules: S.influence_rules || { rate_per_spy: 2, cap: 75 },
-      agency: (g("INTELLIGENCE_AGENCIES", {}) || {})[p.c] || ["سازمان اطلاعات ملی", "", "گردآوری و تحلیل اطلاعات مرتبط با امنیت ملی."]
+      agency: (g("INTELLIGENCE_AGENCIES", {}) || {})[p.c] || ["سازمان اطلاعات ملی", "/intel-seal/" + p.c + ".svg", "گردآوری و تحلیل اطلاعات مرتبط با امنیت ملی."]
     };
     m.capacity = level;
     m.used = roster.length + m.training.length;
@@ -89,7 +89,8 @@
   }
 
   function hero(m) {
-    var seal = m.agency[1] ? '<img src="' + esc(m.agency[1]) + '" alt="" onerror="this.style.display=\'none\'">' : "";
+    var sealSrc = m.agency[1] || ("/intel-seal/" + m.p.c + ".svg");
+    var seal = '<img src="' + esc(sealSrc) + '" alt="" onerror="this.onerror=null;this.src=\'/intel-seal/' + esc(m.p.c) + '.svg\'">';
     return '<section class="ix-hero"><div class="ix-hero-bg" style="background-image:url(\'' + esc(g("INTELLIGENCE_BUILDING_IMAGE", "")) + '\')"></div>' +
       '<div class="ix-hero-top"><div class="ix-seal">' + seal + '</div><div class="ix-hero-txt"><small>سرویس اطلاعاتی · ' + esc(nameOf(m.p.c)) + "</small><strong>" + esc(m.agency[0]) + "</strong><span>" + esc(m.agency[2] || "") + "</span></div></div>" +
       (m.established ? '<div class="ix-hero-stats">' +

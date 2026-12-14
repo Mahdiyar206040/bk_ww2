@@ -25,6 +25,36 @@
       alt: 'عکس رنگی واقعی از نمایشگاه جهانی پاریس در سال ۱۹۳۷',
       credit: 'Wilhelm Bofinger · CC0 1.0',
       source: 'https://commons.wikimedia.org/wiki/File:Paris_World_Expo_1937.jpg'
+    },
+    winter: {
+      image: 'https://commons.wikimedia.org/wiki/Special:FilePath/1936_Winter_Olympics_opening_ceremony.jpg?width=900',
+      alt: 'مراسم افتتاحیه المپیک زمستانی ۱۹۳۶ گارمیش-پارتنکیرشن',
+      credit: 'Wikimedia Commons · Public Domain'
+    },
+    grandprix: {
+      image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Manfred_von_Brauchitsch_Mercedes-Benz_W25_1934.jpg?width=900',
+      alt: 'خودروی مسابقه مرسدس W25 در گرندپری ۱۹۳۴',
+      credit: 'Wikimedia Commons · Public Domain'
+    },
+    airrace: {
+      image: 'https://commons.wikimedia.org/wiki/Special:FilePath/KLM_Douglas_DC-2_%22Uiver%22_at_Darwin_during_MacRobertson_Air_Race%2C_1934.jpg?width=900',
+      alt: 'هواپیمای DC-2 در مسابقهٔ هوایی مک‌رابرتسون ۱۹۳۴',
+      credit: 'Wikimedia Commons · Public Domain'
+    },
+    chess: {
+      image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Alehin_i_Chess.jpg?width=900',
+      alt: 'الکساندر آلخین، قهرمان شطرنج جهان',
+      credit: 'Wikimedia Commons · Public Domain'
+    },
+    cinema: {
+      image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Palazzo_del_Cinema_%28Lido_di_Venezia%29_01.jpg?width=900',
+      alt: 'کاخ سینما در لیدوی ونیز، محل جشنوارهٔ فیلم ونیز',
+      credit: 'Wikimedia Commons'
+    },
+    congress: {
+      image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Solvay_conference_1927.jpg?width=900',
+      alt: 'کنفرانس علمی سولوی، گردهمایی دانشمندان جهان',
+      credit: 'Benjamin Couprie · Wikimedia Commons · Public Domain'
     }
   };
 
@@ -53,15 +83,18 @@
     return parts.join('، ');
   };
   window.weTier = window.weTier || {};
+  window.weFamily = window.weFamily || 'all';
+  const FAMILIES = [['all', 'همه'], ['sports', 'ورزشی'], ['science', 'علمی'], ['culture', 'فرهنگی'], ['industry', 'صنعتی'], ['peace', 'صلح']];
+  const isMedal = e => e.medal_table || e.type === 'olympics' || e.type === 'winter';
 
   function rewardsBlock(event) {
     const rw = event.rewards;
     let rows = '';
-    if (event.type === 'olympics' && rw && rw.per_medal) {
+    if (isMedal(event) && rw && rw.per_medal) {
       rows += '<div><span>هر مدال طلا / نقره / برنز</span><b>' + numberFa(rw.per_medal.gold.money) + ' / ' + numberFa(rw.per_medal.silver.money) + ' / ' + numberFa(rw.per_medal.bronze.money) + '$</b></div>';
       (rw.table || []).forEach((r, i) => { rows += '<div><span>رتبه ' + numberFa(i + 1) + ' جدول مدال</span><b>' + rewardText(r) + '</b></div>'; });
     } else if (Array.isArray(rw)) {
-      const labels = event.type === 'worldcup' ? ['قهرمان', 'نایب‌قهرمان', 'نیمه‌نهایی'] : event.type === 'nobel' ? ['برندهٔ جایزه'] : ['رتبه نخست', 'رتبه دوم', 'رتبه سوم'];
+      const labels = event.type === 'worldcup' ? ['قهرمان', 'نایب‌قهرمان', 'نیمه‌نهایی'] : event.type === 'nobel' ? ['برندهٔ جایزه'] : event.type === 'cinema' ? ['شیر طلایی', 'شیر نقره‌ای', 'تقدیرنامه'] : ['رتبه نخست', 'رتبه دوم', 'رتبه سوم'];
       rw.slice(0, labels.length).forEach((r, i) => { rows += '<div><span>' + labels[i] + '</span><b>' + rewardText(r) + '</b></div>'; });
     }
     return rows ? '<div class="we-rewards"><small>جوایز</small>' + rows + '</div>' : '';
@@ -75,7 +108,7 @@
     const st = Array.isArray(res.standings) ? res.standings : [];
     const mine = st.find(r => r.code === myCode);
     let html = '';
-    if (event.type === 'olympics') {
+    if (isMedal(event)) {
       html = '<div class="we-table"><div class="we-table-head"><span>کشور</span><b>طلا</b><b>نقره</b><b>برنز</b></div>' +
         st.slice(0, 8).map(r => '<div class="' + (r.code === myCode ? 'is-mine' : '') + '"><span>' + numberFa(r.rank) + '. ' + flagImg(r.code) + esc(cName(r.code)) + '</span><b class="g">' + numberFa(r.gold) + '</b><b class="s">' + numberFa(r.silver) + '</b><b class="b">' + numberFa(r.bronze) + '</b></div>').join('') + '</div>';
     } else if (event.type === 'worldcup') {
@@ -86,7 +119,7 @@
     } else {
       html = '<div class="we-podium">' + st.slice(0, event.type === 'nobel' ? 3 : 5).map(r => '<div class="' + (r.code === myCode ? 'is-mine' : '') + '"><span>' + numberFa(r.rank) + '. ' + flagImg(r.code) + esc(cName(r.code)) + '</span><b>' + esc(r.label || '') + '</b></div>').join('') + '</div>';
     }
-    const top = '<div class="we-result"><small>' + (event.type === 'worldcup' ? 'قهرمان' : event.type === 'olympics' ? 'صدر جدول مدال' : 'برنده') + '</small><strong>' + flagImg(res.winner_code) + esc(cName(res.winner_code)) + '</strong><span>' + numberFa(res.participants || st.length) + ' کشور</span></div>';
+    const top = '<div class="we-result"><small>' + (event.type === 'worldcup' ? 'قهرمان' : isMedal(event) ? 'صدر جدول مدال' : 'برنده') + '</small><strong>' + flagImg(res.winner_code) + esc(cName(res.winner_code)) + '</strong><span>' + numberFa(res.participants || st.length) + ' کشور</span></div>';
     const me = mine ? '<div class="we-mine"><strong>نتیجهٔ کشور شما: رتبه ' + numberFa(mine.rank) + '، ' + esc(mine.label || '') + '</strong>' + (rewardText(mine.reward) ? '<small>پاداش: ' + rewardText(mine.reward) + '</small>' : '') + '</div>' : '';
     return top + me + html;
   }
@@ -98,7 +131,15 @@
     const history = Array.isArray(data.history) ? data.history : [];
     const currentYear = Number(data.year || S?.game_year?.year || 1934);
 
-    const cards = events.map(event => {
+    const fam = window.weFamily || 'all';
+    const counts = {};
+    events.forEach(e => { counts[e.family] = (counts[e.family] || 0) + 1; });
+    const famTabs = '<div class="we-tabs">' + FAMILIES.filter(([k]) => k === 'all' || counts[k]).map(([k, label]) =>
+      '<button type="button" class="' + (fam === k ? 'is-on' : '') + '" onclick="selectWorldEventFamily(\'' + k + '\')">' + label + '<small>' + numberFa(k === 'all' ? events.length : counts[k]) + '</small></button>').join('') + '</div>';
+    const statusOrder = e => e.registered && e.status !== 'completed' ? 0 : e.can_register ? 1 : e.status === 'upcoming' ? 2 : 3;
+    const shown = events.filter(e => fam === 'all' || e.family === fam).slice().sort((a, b) => statusOrder(a) - statusOrder(b) || a.year - b.year);
+    const openCount = events.filter(e => e.can_register).length;
+    const cards = shown.map(event => {
       const media = SOURCES[event.type] || SOURCES.nobel;
       const status = event.status === 'completed'
         ? '<span class="we-status is-done">نتایج نهایی</span>'
@@ -126,6 +167,7 @@
         '<div class="we-facts"><div><small>شرکت‌کنندگان</small><strong>' + numberFa(event.participants) + ' کشور</strong></div>' +
         '<div><small>هزینه پایه</small><strong>' + numberFa(event.fee) + ' دلار</strong></div>' +
         '<div><small>امتیاز کشور شما</small><strong>' + numberFa(event.my_strength || 0) + '</strong></div></div>' +
+        (event.status !== 'completed' && event.participants ? '<div class="we-forecast"><span>پیش‌بینی جایگاه شما در میان ثبت‌نام‌شده‌ها</span><b>' + numberFa(event.projected_rank || 1) + ' از ' + numberFa(event.field_size || 1) + '</b></div>' : '') +
         entrants + (event.status !== 'completed' ? rewardsBlock(event) : '') + resultBlock(event) + action +
         '<span class="we-credit">' + esc(media.credit) + '</span>' +
         '</div></article>';
@@ -148,16 +190,22 @@
       '<h3>رویدادهای جهانی و افتخارات ملی</h3><p>کشور خود را وارد رقابت‌های علمی، ورزشی و صنعتی کنید. امتیاز هر کشور از وضعیت واقعی‌اش (نیروی انسانی، رضایت، ورزشگاه و تفریحات، فناوری و صنعت) و بودجهٔ هیئت می‌آید، با کمی شانس. هر امتیاز اعتبار ملی روزانه ۰٫۰۲ قدرت سیاسی اضافه می‌دهد (حداکثر ۲).</p>' +
       '<div class="we-hero-stats"><div><small>اعتبار ملی</small><strong>' + numberFa(data.prestige || 0) + '</strong></div>' +
       '<div><small>قدرت سیاسی روزانه از اعتبار</small><strong>+' + numberFa(data.prestige_power_bonus || 0) + '</strong></div>' +
-      '<div><small>افتخارات ثبت‌شده</small><strong>' + numberFa(achievements.length) + '</strong></div></div></div>' +
+      '<div><small>افتخارات ثبت‌شده</small><strong>' + numberFa(achievements.length) + '</strong></div>' +
+      '<div><small>ثبت‌نام باز</small><strong>' + numberFa(openCount) + ' رویداد</strong></div></div></div>' +
       '<img src="' + esc(SOURCES.worldcup.image) + '" alt="تصویر تاریخی جام جهانی فوتبال" onerror="this.onerror=null;this.src=\'/static/diplomacy/economy.svg\'"></div>' +
       '<div class="we-section-head"><div><small>CALENDAR</small><h4>تقویم رویدادها</h4></div><span>ثبت‌نام از دو سال پیش از رویداد تا پایان سال رویداد</span></div>' +
-      '<div class="we-grid">' + (cards || '<div class="we-empty">رویدادی برای نمایش وجود ندارد.</div>') + '</div>' +
+      famTabs + '<div class="we-grid">' + (cards || '<div class="we-empty">رویدادی برای نمایش وجود ندارد.</div>') + '</div>' +
       '<div class="we-section-head"><div><small>NATIONAL HONOURS</small><h4>آرشیو دستاوردهای کشور</h4></div><span>افتخارات فرمانروایی شما</span></div>' +
       '<div class="we-archive">' + (awardRows || '<div class="we-empty">هنوز افتخاری ثبت نشده است. با شرکت در رویدادها، نخستین دستاورد کشور خود را به دست آورید.</div>') + '</div>' +
       '<div class="we-section-head"><div><small>WORLD RECORD</small><h4>نتایج جهانی</h4></div><span>برندگان دوره‌های گذشته</span></div>' +
       '<div class="we-archive">' + (historyRows || '<div class="we-empty">هنوز رویدادی به پایان نرسیده است.</div>') + '</div>' +
-      '<p class="we-footnote">تصاویر آرشیوی واقعی هستند. نتیجه‌ها پس از پایان سال رویداد اعلام، در کانال منتشر و جوایز به‌صورت خودکار پرداخت می‌شوند.</p>' +
+      '<p class="we-footnote">تصاویر آرشیوی واقعی هستند.  نتیجه‌ها پس از پایان سال رویداد اعلام، در کانال منتشر و جوایز به‌صورت خودکار پرداخت می‌شوند.</p>' +
       '</section>';
+  };
+
+  window.selectWorldEventFamily = function (family) {
+    window.weFamily = family;
+    if (typeof showManagementView === 'function') showManagementView();
   };
 
   window.selectWorldEventTier = function (eventId, tier) {

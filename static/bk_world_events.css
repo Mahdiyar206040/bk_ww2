@@ -83,3 +83,11 @@
 .we-match em{font-style:normal;color:#e5c987;font-size:10px;font-weight:800;text-align:center}
 @media(max-width:620px){.we-hero{grid-template-columns:1fr;padding:14px}.we-hero>img{grid-row:1;height:145px;min-height:145px}.we-grid{grid-template-columns:1fr}.we-image{height:170px}.we-card p{min-height:0}.we-section-head{align-items:flex-start;flex-direction:column;gap:4px}.we-facts strong{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.we-image img{transition:none}}
+.we-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin-bottom:4px;scrollbar-width:none}
+.we-tabs::-webkit-scrollbar{display:none}
+.we-tabs button{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid rgba(229,201,135,.22);background:rgba(15,23,38,.8);color:#cbd5e1;font:inherit;font-size:11px;cursor:pointer}
+.we-tabs button small{font-size:9.5px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.07);color:#8fa1b8}
+.we-tabs button.is-on{background:linear-gradient(180deg,#e5c987,#b89650);color:#1a1408;border-color:transparent;font-weight:700}
+.we-tabs button.is-on small{background:rgba(0,0,0,.15);color:#1a1408}
+.we-forecast{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-4px 0 10px;padding:8px 10px;border-radius:10px;background:rgba(229,201,135,.07);border:1px dashed rgba(229,201,135,.25);font-size:10.5px;color:#cbd5e1}
+.we-forecast b{color:#e5c987;font-size:12px;white-space:nowrap}
