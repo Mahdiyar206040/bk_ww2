@@ -1962,19 +1962,26 @@ def party_popularity_for(code, player=None):
 
 
 def political_support_for(code, player=None):
-    """Return a four-way display distribution while keeping communist support untouched.
+    """Build a four-way display distribution without mutating saved party values.
 
-    Monarchy receives up to 15 points, taken proportionally from democracy and
-    fascism. Countries with less than 15 combined democratic/fascist support
-    receive only the available amount. This is display data; the stored
-    three-party values and current government are never rewritten here.
+    Countries currently governed as monarchies receive 60% of the available
+    non-communist share as monarchist support, making it clearly larger than
+    their democratic share. Iran is deliberately excluded while its communist
+    movement is rising: it keeps a 15-point monarchy display share. Other
+    governments receive the standard 15-point monarchy share. Communist
+    support and the database's three-party values are never rewritten here.
     """
+    code = str(code or "").upper()
     saved = party_popularity_for(code, player)
     democracy = max(0, safe_int(saved.get("democracy")))
     fascism = max(0, safe_int(saved.get("fascism")))
     communism = max(0, safe_int(saved.get("communism")))
     available = democracy + fascism
-    monarchy = min(15, available)
+    government = str(COUNTRIES.get(code, {}).get("government_type") or "").lower()
+    if government == "monarchy" and code != "IR":
+        monarchy = min(available, int(round(available * 0.60)))
+    else:
+        monarchy = min(15, available)
     remaining = available - monarchy
     if available:
         democracy_out = int(remaining * democracy / available)
