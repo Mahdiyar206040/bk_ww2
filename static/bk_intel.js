@@ -45,17 +45,26 @@
     return '<svg class="ix-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (p[kind] || "") + "</svg>";
   }
   function supportOf(country) {
-    // political_support is the complete, normalized chart distribution.
-    // It already includes the monarchy share when the country is a monarchy;
-    // mixing it with party_popularity would count the party percentages twice.
-    var source = country && country.political_support;
-    if (!source || typeof source !== "object") source = (country && country.party_popularity) || {};
-    var out = [];
-    ["democracy", "fascism", "communism", "monarchy"].forEach(function (k) {
-      var v = Math.max(0, Number(source[k]) || 0);
-      if (v > 0 || k !== "monarchy") out.push({ key: k, value: v, label: k === "monarchy" ? "پادشاهی" : IDEO[k], color: IDEO_COLOR[k] });
-    });
-    return out;
+    // Revolution page's live party_popularity is the source of truth.
+    // Normalize only these display values; never write them back to game state.
+    var source = country && country.party_popularity;
+    if (!source || typeof source !== "object") source = (country && country.political_support) || {};
+    var keys = ["democracy", "fascism", "communism", "monarchy"];
+    var raw = keys.map(function (k) { return Math.max(0, Number(source[k]) || 0); });
+    var total = raw.reduce(function (sum, value) { return sum + value; }, 0);
+    if (total > 0) {
+      var exact = raw.map(function (value) { return value * 100 / total; });
+      var whole = exact.map(function (value) { return Math.floor(value); });
+      var remaining = 100 - whole.reduce(function (sum, value) { return sum + value; }, 0);
+      exact.map(function (value, index) { return { index: index, fraction: value - whole[index] }; })
+        .sort(function (a, b) { return b.fraction - a.fraction; })
+        .slice(0, remaining)
+        .forEach(function (part) { whole[part.index] += 1; });
+      raw = whole;
+    }
+    return keys.map(function (k, i) {
+      return { key: k, value: raw[i], label: k === "monarchy" ? "پادشاهی" : IDEO[k], color: IDEO_COLOR[k] };
+    }).filter(function (part) { return part.value > 0 || part.key !== "monarchy"; });
   }
   function stack(country, tall) {
     return '<div class="ix-stack' + (tall ? " is-tall" : "") + '">' + supportOf(country).map(function (p) { return p.value ? '<i style="width:' + p.value + "%;background:" + p.color + '" title="' + p.label + " " + p.value + '٪"></i>' : ""; }).join("") + "</div>";
