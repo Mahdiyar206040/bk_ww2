@@ -2116,7 +2116,7 @@ def refresh_intelligence(uid, player, test_players=None):
         changed = True
 
     for spy in intel.get("spy_roster", []):
-        if isinstance(spy, dict) and spy.get("status") == "detained" and now - safe_int(spy.get("captured_at"), now) >= INTELLIGENCE_DETENTION_SECONDS:
+        if isinstance(spy, dict) and spy.get("status") == "detained" and not spy.get("detention_held") and now - safe_int(spy.get("captured_at"), now) >= INTELLIGENCE_DETENTION_SECONDS:
             spy["status"] = "available"
             spy.pop("captured_by", None)
             spy.pop("captured_at", None)
@@ -2403,6 +2403,35 @@ def intelligence_action(uid, player, action, body, test_players=None):
         player["money"] = safe_int(player.get("money")) - 3_000
         intel.setdefault("recruiting", []).append({"status": "training", "started_at": now, "finish_at": now + 3600})
         return None
+
+    if action == "intelligence_detainee":
+        spy_id = str(body.get("spy_id") or "").strip()
+        decision = str(body.get("decision") or "").strip().lower()
+        roster = intel.setdefault("spy_roster", [])
+        spy = next((item for item in roster if isinstance(item, dict) and str(item.get("id")) == spy_id and item.get("status") == "detained"), None)
+        if not spy:
+            return "پرونده جاسوس بازداشت‌شده پیدا نشد."
+        if decision == "release":
+            spy["status"] = "available"
+            for key in ("captured_by", "captured_at", "detention_held", "mission_id", "infiltration_id"):
+                spy.pop(key, None)
+            intel["last_release_at"] = now
+            return None
+        if decision == "hold":
+            spy["detention_held"] = True
+            spy["detention_reviewed_at"] = now
+            return None
+        if decision == "execute":
+            intel.setdefault("detention_history", []).append({
+                "spy_id": spy_id, "captured_by": spy.get("captured_by"),
+                "captured_at": safe_int(spy.get("captured_at"), now),
+                "resolved_at": now, "decision": "executed"
+            })
+            intel["detention_history"] = intel["detention_history"][-30:]
+            roster.remove(spy)
+            intel["spies"] = len(roster)
+            return None
+        return "تصمیم انتخاب‌شده معتبر نیست."
 
     if action == "intelligence_cancel_influence":
         infiltration_id = str(body.get("infiltration_id") or "")
