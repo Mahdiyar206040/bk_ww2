@@ -4070,7 +4070,7 @@
       const box=document.getElementById('intel-party-preview');if(!box)return;
       const country=(S.active_countries||[]).find(x=>x.code===code);
       if(!country){box.textContent='برای مشاهدهٔ ترکیب محبوبیت سیاسی، کشور را انتخاب کنید.';return;}
-      const labels={democracy:'دموکراتیک',fascism:'فاشیستی',communism:'کمونیستی'};
+      const labels={democracy:'دموکراتیک',fascism:'فاشیستی',communism:'کمونیستی',monarchy:'پادشاهی'};
       const values=country.party_popularity||{};
       box.innerHTML='<strong>ترکیب محبوبیت سیاسی · '+escapeHtml(country.name_fa||code)+'</strong>'+Object.entries(labels).map(([key,label])=>'<div><span>جریان '+label+'</span><b>'+Number(values[key]||0)+'٪</b><i><b style="width:'+Math.max(0,Math.min(100,Number(values[key])||0))+'%"></b></i></div>').join('')+'<small>اطلاعات ضدجاسوسی کشور هدف محرمانه است.</small>';
     }
