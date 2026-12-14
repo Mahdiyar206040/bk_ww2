@@ -2005,18 +2005,26 @@ def party_popularity_for(code, player=None):
 
 
 def political_support_for(code, player=None):
-    """Single server-owned distribution used by every political-support chart.
-
-    The home page, foreign intelligence agencies and the revolution panel must show
-    the very same numbers, and the revolution panel's party popularity is the source
-    of truth. Earlier builds rescaled the parties here to make room for a monarchy
-    share, so a monarchy (e.g. Iran) saw 24% communism in the revolution panel but a
-    much smaller figure on its home page and in foreign intelligence reports.
-    """
+    """Return one consistent chart distribution, including the monarchy share."""
+    country = COUNTRIES.get(str(code).upper(), {})
     parties = party_popularity_for(str(code).upper(), player)
-    values = {key: safe_int(parties.get(key)) for key in INTELLIGENCE_IDEOLOGIES}
-    values["monarchy"] = 0
-    return values
+    government = str(country.get("government_type") or "").lower()
+    values = {key: float(parties.get(key, 0)) for key in INTELLIGENCE_IDEOLOGIES}
+    values["monarchy"] = 0.0
+    if government == "monarchy":
+        regime = str(country.get("regime_type") or "").lower()
+        monarchy_share = 85.0 if any(token in regime for token in ("absolute", "imperial", "theocratic")) else 70.0
+        party_total = sum(values.values()) or 1.0
+        for key in INTELLIGENCE_IDEOLOGIES:
+            values[key] = values[key] / party_total * (100.0 - monarchy_share)
+        values["monarchy"] = monarchy_share
+    total = sum(values.values()) or 1.0
+    normalized = {key: round(value * 100.0 / total) for key, value in values.items()}
+    drift = 100 - sum(normalized.values())
+    if drift:
+        dominant = max(normalized, key=normalized.get)
+        normalized[dominant] = max(0, normalized[dominant] + drift)
+    return normalized
 
 
 def normalize_party_values(values):
@@ -2551,12 +2559,17 @@ def intelligence_action(uid, player, action, body, test_players=None):
             current_values = party_popularity_for(code)
             if current_values.get(ideology, 0) >= INFLUENCE_CAP:
                 return f"محبوبیت این جریان در کشور هدف به سقف {INFLUENCE_CAP}٪ نفوذ خارجی رسیده است."
+            # Apply a visible first increment when the network is established;
+            # later increments continue hourly while the network remains active.
+            initial_gain = min(INFLUENCE_RATE_PER_SPY * deployed, INFLUENCE_CAP - current_values.get(ideology, 0))
+            initial_saved = save_party_popularity(code, shift_party_popularity(current_values, ideology, initial_gain)) if initial_gain > 0 else current_values
+            initial_actual = max(0, initial_saved.get(ideology, 0) - current_values.get(ideology, 0))
             infiltration = {
                 "id": "inf-" + str(uid) + "-" + str(now) + "-" + str(len(intel.get("infiltrations", []))+1),
                 "status": "active", "target_code": code, "target_uid": target_uid,
                 "ideology": ideology, "spy_ids": selected_ids, "spies_used": deployed,
                 "started_at": now, "last_tick": now,
-                "start_popularity": current_values, "party_popularity": current_values, "total_gain": 0
+                "start_popularity": current_values, "party_popularity": initial_saved, "total_gain": initial_actual
             }
             intel.setdefault("infiltrations", []).append(infiltration)
             for spy in selected_spies:
@@ -2592,16 +2605,20 @@ def national_focus_action(player, body, action="national_focus"):
 
 
 def get_api_state(uid, player, season, membership_info=None):
-    # Advance all timed missions and hourly political influence networks.
+    # Advance political bonuses and intelligence using a fresh DB record for
+    # every player. A capture can update another player's detention record during
+    # this loop; never write a stale snapshot over that newer record.
     players = all_players()
-    for owner_uid, owner_player in players:
+    for owner_uid, owner_snapshot in players:
+        owner_player = pget(owner_uid) or owner_snapshot
         if owner_player and absorb_party_bonus(owner_player):
             pset(owner_uid, owner_player)
-    for owner_uid, owner_player in players:
+    players = all_players()
+    for owner_uid, owner_snapshot in players:
+        owner_player = pget(owner_uid) or owner_snapshot
         if owner_player and refresh_intelligence(owner_uid, owner_player):
             pset(owner_uid, owner_player)
-    # Capture processing can also update the captor's record; reload to avoid
-    # using the pre-capture player snapshot in the API response.
+    # Reload after timed processing so the response contains all cross-country updates.
     players = all_players()
     if season == "live":
         start_game_clock(kget, kset)
@@ -2664,7 +2681,7 @@ def get_api_state(uid, player, season, membership_info=None):
                 "revolution_path": COUNTRIES[c].get("revolution_path", ""),
                 "ruling_party_fa": COUNTRIES[c].get("ruling_party_fa", ""),
                 "party_popularity": party_popularity_for(c, p),
-                "ruling_party": (COUNTRIES[c].get("government_type") if COUNTRIES[c].get("government_type") in INTELLIGENCE_IDEOLOGIES else COUNTRIES[c].get("ideology", "")),
+                "ruling_party": (COUNTRIES[c].get("government_type") if COUNTRIES[c].get("government_type") in (INTELLIGENCE_IDEOLOGIES | {"monarchy"}) else COUNTRIES[c].get("ideology", "")),
                 "political_support": political_support_for(c, p),
                 "banned_parties": sorted(active_party_bans(c)),
                 "banned_parties_until": active_party_bans(c),
@@ -2685,20 +2702,10 @@ def get_api_state(uid, player, season, membership_info=None):
     detained_spies = []
     current_code = str((player or {}).get("c") or "").strip().upper()
     current_intel = intelligence_data(player or {})
-    for record in current_intel.get("detained_spies", []):
-        if not isinstance(record, dict) or not record.get("id"):
-            continue
-        detained_spies.append({
-            "id": str(record.get("id") or ""),
-            "source_uid": safe_int(record.get("source_uid")),
-            "source_code": str(record.get("source_code") or "").upper(),
-            "source_name": str(record.get("source_name") or ""),
-            "portrait": safe_int(record.get("portrait")),
-            "captured_at": safe_int(record.get("captured_at")),
-            "detention_held": bool(record.get("detention_held")),
-        })
-    # Backfill older captures from source-country rosters.
-    known = {(x["id"], x.get("source_uid", 0)) for x in detained_spies}
+    # The source country's spy roster is canonical. Rebuild the captor's list
+    # from every live roster so old mirrored records, stale entries and ID
+    # collisions cannot hide a valid detainee or leave a released spy behind.
+    known = set()
     for source_uid, source_player in players:
         if not isinstance(source_player, dict) or str(source_player.get("c") or "").upper() == current_code:
             continue
@@ -2706,23 +2713,24 @@ def get_api_state(uid, player, season, membership_info=None):
         for spy in source_intel.get("spy_roster", []):
             if not isinstance(spy, dict) or spy.get("status") != "detained" or str(spy.get("captured_by") or "").upper() != current_code:
                 continue
-            key = (str(spy.get("id") or ""), int(source_uid))
-            if key in known:
+            spy_id = str(spy.get("id") or "")
+            key = (spy_id, int(source_uid))
+            if not spy_id or key in known:
                 continue
             source_code = str(source_player.get("c") or "").upper()
-            record = {
-                "id": key[0], "source_uid": int(source_uid),
+            detained_spies.append({
+                "id": spy_id, "source_uid": int(source_uid),
                 "source_code": source_code,
                 "source_name": COUNTRIES.get(source_code, {}).get("name_fa") or source_code,
                 "portrait": safe_int(spy.get("portrait")),
                 "captured_at": safe_int(spy.get("captured_at")),
                 "detention_held": bool(spy.get("detention_held")),
-            }
-            detained_spies.append(record)
-            current_intel.setdefault("detained_spies", []).append(record)
+            })
             known.add(key)
-    if current_intel.get("detained_spies"):
-        pset(uid, player)
+    if current_intel.get("detained_spies", []) != detained_spies:
+        current_intel["detained_spies"] = detained_spies
+        if player:
+            pset(uid, player)
     return {
         "season": season,
         "uid": uid,
