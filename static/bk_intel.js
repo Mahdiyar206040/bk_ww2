@@ -45,12 +45,17 @@
     return '<svg class="ix-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (p[kind] || "") + "</svg>";
   }
   function supportOf(country) {
-    // Exactly what the target sees on its own home page.
-    var s = country && country.political_support;
-    if (!s || typeof s !== "object") s = (country && country.party_popularity) || {};
+    // Revolution / domestic politics is the source of truth for party support.
+    // political_support is a derived chart (notably adding the monarchy slice),
+    // so never let an older derived value override the current party_popularity.
+    var parties = country && country.party_popularity;
+    var derived = country && country.political_support;
+    if (!parties || typeof parties !== "object") parties = derived || {};
+    if (!derived || typeof derived !== "object") derived = parties;
     var out = [];
     ["democracy", "fascism", "communism", "monarchy"].forEach(function (k) {
-      var v = Math.max(0, Number(s[k]) || 0);
+      var source = k === "monarchy" ? derived : parties;
+      var v = Math.max(0, Number(source[k]) || 0);
       if (v > 0 || k !== "monarchy") out.push({ key: k, value: v, label: k === "monarchy" ? "پادشاهی" : IDEO[k], color: IDEO_COLOR[k] });
     });
     return out;
