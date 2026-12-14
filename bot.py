@@ -2442,8 +2442,10 @@ def intelligence_action(uid, player, action, body, test_players=None):
         host_code = str(player.get("c") or "").upper()
         host_intel = intelligence_data(player)
         records = host_intel.setdefault("detained_spies", [])
-        record = next((x for x in records if isinstance(x, dict) and str(x.get("id")) == spy_id), None)
-        source_uid = safe_int(record.get("source_uid")) if record else 0
+        requested_source_uid = safe_int(body.get("source_uid"))
+        record = next((x for x in records if isinstance(x, dict) and str(x.get("id")) == spy_id
+                       and (not requested_source_uid or safe_int(x.get("source_uid")) == requested_source_uid)), None)
+        source_uid = requested_source_uid or (safe_int(record.get("source_uid")) if record else 0)
         source_player = (test_players or {}).get(source_uid) if isinstance(test_players, dict) else pget(source_uid)
         if not isinstance(source_player, dict):
             player_rows = list(test_players.items()) if isinstance(test_players, dict) else all_players()
