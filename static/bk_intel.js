@@ -149,15 +149,15 @@
   }
 
   function detention(m) {
-    var detained = m.roster.map(function (s, i) { return { spy: s, index: i }; }).filter(function (x) { return x.spy.status === "detained"; });
-    var cards = detained.map(function (x) {
-      var s = x.spy, i = x.index, captor = s.captured_by || "", capturedAt = Number(s.captured_at) || 0;
-      var source = captor ? nameOf(captor) + " (" + esc(captor) + ")" : "مرجع دستگیری ثبت نشده";
+    var detained = (m.S.detained_spies || []).filter(function (s) { return s && s.id; });
+    var cards = detained.map(function (s, i) {
+      var captor = s.source_code || "", capturedAt = Number(s.captured_at) || 0;
+      var source = s.source_name ? esc(s.source_name) + " (" + esc(captor) + ")" : esc(captor || "کشور ناشناس");
       var time = capturedAt ? new Date(capturedAt * 1000).toLocaleString("fa-IR") : "نامشخص";
-      var deadline = capturedAt && !s.detention_held ? '<small class="ix-mini">آزادی خودکار: ' + new Date((capturedAt + 172800) * 1000).toLocaleString("fa-IR") + "</small>" : (s.detention_held ? '<small class="ix-mini">بازداشت تمدیدشده · بدون آزادی خودکار</small>' : "");
-      return '<article class="ix-detainee"><div class="ix-agent-img"><img src="' + PORTRAITS[Math.abs(Number(s.portrait) || i) % PORTRAITS.length] + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span class="ix-agent-no">' + String(i + 1).padStart(3, "0") + '</span></div><div class="ix-detainee-info"><strong>مأمور «' + CODENAMES[i % CODENAMES.length] + '»</strong><span>مرجع دستگیری: ' + source + '</span><span>زمان دستگیری: ' + time + '</span>' + deadline + '<div class="ix-detainee-actions"><button class="ix-btn ix-btn-gold" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'release\')">آزادسازی</button><button class="ix-btn" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'hold\')">ادامه بازداشت</button><button class="ix-btn ix-btn-red" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'execute\')">اعدام</button></div></div></article>';
+      var deadline = s.detention_held ? '<small class="ix-mini">بازداشت تمدیدشده · بدون آزادی خودکار</small>' : '<small class="ix-mini">آزادی خودکار پس از ۴۸ ساعت، مگر با تمدید بازداشت</small>';
+      return '<article class="ix-detainee"><div class="ix-agent-img"><span class="ix-agent-no">' + String(i + 1).padStart(3, "0") + '</span></div><div class="ix-detainee-info"><strong>جاسوس خارجی · ' + esc(s.source_name || captor) + '</strong><span>کشور مبدأ: ' + source + '</span><span>زمان دستگیری: ' + time + '</span>' + deadline + '<div class="ix-detainee-actions"><button class="ix-btn ix-btn-gold" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'release\')">آزادسازی</button><button class="ix-btn" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'hold\')">ادامه بازداشت</button><button class="ix-btn ix-btn-red" onclick="bkIntelDetainee(\'' + esc(s.id) + '\',\'execute\')">اعدام</button></div></div></article>';
     }).join("");
-    return '<section class="ix-card">' + head("بازداشتگاه سازمان", num(detained.length) + " پرونده فعال") + '<p class="ix-note">در این بخش می‌توانید وضعیت مأموران دستگیرشده را تعیین کنید. مرجع دستگیری از گزارش کشور بازداشت‌کننده ثبت می‌شود.</p>' + (cards || empty("هیچ جاسوس بازداشت‌شده‌ای ندارید.")) + "</section>";
+    return '<section class="ix-card">' + head("بازداشتگاه سازمان", num(detained.length) + " جاسوس خارجی بازداشت‌شده") + '<p class="ix-note">فهرست مأمورانی که سازمان اطلاعاتی کشور شما از کشورهای دیگر دستگیر کرده است.</p>' + (cards || empty("هیچ جاسوس خارجی در کشور شما بازداشت نیست.")) + "</section>";
   }
 
   function internal(m) {
