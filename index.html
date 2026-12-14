@@ -923,6 +923,7 @@
     .history-description { margin-top:12px; padding:12px; border-radius:9px; background:rgba(5,12,22,.62); color:var(--text-muted); font-size:12px; line-height:1.8; }
     .history-description strong { color:#fff; }
     .history-description p { margin:4px 0 0; }
+    .home-stat-sub{display:block;color:var(--text-muted);font-size:9.5px;line-height:1.6}
     .economy-stat-label { display:flex; align-items:center; gap:6px; }
     .economy-stat-label img { width:27px; height:27px; flex:0 0 27px; object-fit:contain; padding:4px; border-radius:7px; background:rgba(59,130,246,.14); }
     .live-bottom-nav { position:fixed; z-index:1000; inset-inline:0; bottom:0; display:flex; justify-content:space-around; gap:8px; padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); background:rgba(7,13,24,.96); border-top:1px solid var(--border-bright); backdrop-filter:blur(18px); box-shadow:0 -8px 24px rgba(0,0,0,.22); }
@@ -3701,7 +3702,36 @@
       gameAction('revolution',{target});
     }
 
+    // Background refreshes rebuild the management view every few seconds. Without this,
+    // the national-focus tree and research board snapped back to their right-hand start
+    // (RTL) and the page jumped while the player was browsing them.
+    const KEEP_SCROLL_SELECTORS='.nf-scroll,.nf-chips,.tk-tabs,.nf-sheet,.tk-sheet,.ix-tabs';
+    let lastManagementRenderKey='';
+    function captureViewScroll(){
+      const els={};
+      document.querySelectorAll(KEEP_SCROLL_SELECTORS).forEach(el=>{
+        const key=(el.id||el.className.split(' ')[0])+'#'+Array.prototype.indexOf.call(document.querySelectorAll('.'+el.className.split(' ')[0]),el);
+        els[key]={l:el.scrollLeft,t:el.scrollTop};
+      });
+      const root=document.scrollingElement||document.documentElement;
+      return {y:window.scrollY||root.scrollTop||0,els};
+    }
+    function restoreViewScroll(snap){
+      if(!snap)return;
+      const apply=()=>{
+        document.querySelectorAll(KEEP_SCROLL_SELECTORS).forEach(el=>{
+          const key=(el.id||el.className.split(' ')[0])+'#'+Array.prototype.indexOf.call(document.querySelectorAll('.'+el.className.split(' ')[0]),el);
+          const v=snap.els[key];if(v){el.scrollLeft=v.l;el.scrollTop=v.t;}
+        });
+        if(Math.abs((window.scrollY||0)-snap.y)>2)window.scrollTo(0,snap.y);
+      };
+      Promise.resolve().then(apply);
+      requestAnimationFrame(()=>{apply();setTimeout(apply,60);});
+    }
     function showManagementView() {
+      const renderKey=String(managementSection)+'|'+String(typeof intelligencePage!=='undefined'?intelligencePage:'')+'|'+String(liveTab);
+      if(renderKey===lastManagementRenderKey&&document.getElementById('player-command-dossier')?.childElementCount)restoreViewScroll(captureViewScroll());
+      lastManagementRenderKey=renderKey;
       const dossier=document.getElementById('player-command-dossier'), title=document.getElementById('season-screen-title'), message=document.getElementById('season-screen-message');
       if (!dossier || !S || !S.p || !S.p.c) return;
       if (S.season !== 'live') {
@@ -4012,7 +4042,7 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
         if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(liveTab==='statement'||liveTab==='feedback'){/* composer clears itself */}else showWaitingRoom();
@@ -4190,9 +4220,10 @@
       if(map)map.style.display='none';
       if(selection)selection.style.display='none';
       if(waitScreen)waitScreen.style.display='block';
+      if(tab==='manage'){const d=document.getElementById('player-command-dossier');if(d)d.style.display='block';showManagementView();return;}
+      if(!force&&(tab==='home'||tab==='country')&&S.p&&S.p.c)restoreViewScroll(captureViewScroll());
       showWaitingRoom();
       const title=document.getElementById('season-screen-title'),message=document.getElementById('season-screen-message'),dossier=document.getElementById('player-command-dossier');
-      if(tab==='manage'){showManagementView();return;}
       if(tab==='faction'){
         if(title)title.textContent='جناح‌ها';
         if(message)message.textContent='مشاهده جناح‌های فعال، اعضا، رهبران و قوانین عضویت.';
@@ -4393,7 +4424,8 @@
           food: S.p.food ?? baseResources.food,
           manpower: S.p.manpower ?? baseResources.manpower ?? 0
         } : baseResources;
-        const fmt = value => new Intl.NumberFormat('fa-IR').format(value);
+        const fmt = value => new Intl.NumberFormat('fa-IR').format(Math.round(Number(value)||0));
+        const homeDaily = (S.economy_info && S.economy_info.daily) || {};
         dossier.innerHTML = `
           <div class="dossier-header">
             <div class="dossier-flag">
@@ -4430,11 +4462,13 @@
             </div>
           </div>
           <section class="country-economy-panel" aria-label="منابع آغازین کشور">
-            <div class="economy-title">وضعیت آغازین کشور <span>مقادیر پایه سیزن</span></div>
+            <div class="economy-title">وضعیت فعلی کشور <span>به‌روز با هر دریافت اطلاعات از سرور</span></div>
             <div class="economy-grid">
               <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/power.svg" alt=""> قدرت سیاسی</span><strong>${fmt(Math.round(resources.power))} / ۲۵۰</strong></div>
               <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/treasury.svg" alt=""> خزانه</span><strong>${fmt(resources.money)} دلار</strong></div>
-              <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/income.svg" alt=""> درآمد پایه روزانه</span><strong>${fmt(resources.income)} دلار</strong></div>
+              <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/income.svg" alt=""> درآمد روزانه</span><strong>${fmt(homeDaily.money ?? resources.income)} دلار</strong><small class="home-stat-sub">پایه ${fmt(resources.income)} + ساختمان‌ها ${fmt(Math.max(0,(homeDaily.money ?? resources.income)-resources.income))}</small></div>
+              <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/power.svg" alt=""> قدرت سیاسی روزانه</span><strong>+${fmt(homeDaily.political_power ?? 0)}</strong></div>
+              <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/oil.svg" alt=""> تولید روزانه</span><strong>${fmt(homeDaily.oil ?? 0)} بشکه نفت</strong><small class="home-stat-sub">${fmt(homeDaily.food ?? 0)} غذا، ${fmt(Object.values(homeDaily.materials||{}).reduce((a,b)=>a+(Number(b)||0),0))} تن مواد معدنی</small></div>
               <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/infantry.svg" alt=""> پیاده‌نظام</span><strong>${fmt(resources.infantry)} نفر</strong></div>
               <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/infantry.svg" alt=""> نیروی انسانی آماده</span><strong>${fmt(resources.manpower)} نفر</strong></div>
               <div class="economy-stat"><span class="economy-stat-label"><img src="static/ui/satisfaction.svg" alt=""> رضایت عمومی</span><strong>${fmt(resources.satisfaction)}٪</strong><div class="economy-meter"><i style="width:${resources.satisfaction}%"></i></div></div>
@@ -4890,9 +4924,10 @@
   <script src="/static/bk_military_extra.js?v=20261211forces1"></script>
   <script src="/static/bk_military.js?v=20261211forces2"></script>
   <script src="/static/bk_research.js?v=20261211tech3"></script>
-  <script src="/static/bk_focus.js?v=20261211focus2"></script>
+  <script src="/static/bk_focus.js?v=20261214focus3"></script>
   
   <script src="/static/bk_world_events.js?v=20261213we2"></script>
+  <script src="/static/bk_intel.js?v=20261214intel1"></script>
 </body>
 </html>
 

@@ -414,7 +414,7 @@
     if (!S.focus_tree) return;
     css();
     var prev = document.getElementById("nf-scroll");
-    if (prev) scrollMemo = { l: prev.scrollLeft, t: prev.scrollTop };
+    if (prev && prev.scrollWidth) scrollMemo = { l: prev.scrollLeft, t: prev.scrollTop };
     dossier.innerHTML = '<div class="management-dashboard">' + viewHtml() + "</div>";
     var title = document.getElementById("season-screen-title");
     if (title) title.textContent = "روحیهٔ ملی";
@@ -446,6 +446,10 @@
     if (typeof window.showManagementView === "function") {
       var orig = window.showManagementView;
       window.showManagementView = function () {
+        // The base renderer replaces the dossier before augment() runs, so the
+        // tree's scroll offset must be remembered here or it snaps back right.
+        var live = document.getElementById("nf-scroll");
+        if (live) scrollMemo = { l: live.scrollLeft, t: live.scrollTop };
         var res = orig.apply(this, arguments);
         try { augment(); } catch (e) { if (window.console) console.error("[bk-focus]", e); }
         return res;
