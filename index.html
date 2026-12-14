@@ -3307,6 +3307,7 @@
       membership: { ok: true, missing: [], channels: [] },
       bg_music: '/static/music/background.ogg',
       active_countries: [],
+      detained_spies: [],
       economy_buildings: {},
       military_catalog: {},
       diplomacy: {incoming:[],outgoing:[],relations:[],pacts_incoming:[],pacts_outgoing:[],money_incoming:[],money_outgoing:[],war_open:false}
@@ -3429,7 +3430,8 @@
         if (!res.ok && data.must_join) {
           if (data.s) {
             S.p = data.s.p || null;
-          S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;
+            S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;
+            S.detained_spies = Array.isArray(data.s.detained_spies) ? data.s.detained_spies : [];
             S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;
             S.taken = data.s.taken || [];
             S.owners = data.s.owners || {};
@@ -3459,6 +3461,7 @@
           S.season = data.s.season === 'alive' ? 'live' : (data.s.season || 'wait');
           S.p = data.s.p || null;
           S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;
+          S.detained_spies = Array.isArray(data.s.detained_spies) ? data.s.detained_spies : [];
           S.taken = data.s.taken || [];
           S.owners = data.s.owners || {};
           S.active_countries = data.s.active_countries || [];
@@ -3526,6 +3529,7 @@
             S.season = data.s.season || S.season;
             S.p = data.s.p || S.p;
             S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;
+            if (Array.isArray(data.s.detained_spies)) S.detained_spies = data.s.detained_spies;
             S.taken = data.s.taken || S.taken;
             S.owners = data.s.owners || S.owners;
             S.active_countries = data.s.active_countries || S.active_countries;
@@ -4042,7 +4046,7 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.detained_spies=Array.isArray(data.s.detained_spies)?data.s.detained_spies:S.detained_spies;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
         if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(liveTab==='statement'||liveTab==='feedback'){/* composer clears itself */}else showWaitingRoom();
