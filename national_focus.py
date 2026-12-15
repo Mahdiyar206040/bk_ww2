@@ -209,6 +209,11 @@ def research_bonus(player, branch):
     """درصد کاهش زمان پژوهش یک شاخه از فوکوس‌های تکمیل‌شده (حداکثر ۶۰٪)."""
     done = ((player or {}).get("national_focus") or {}).get("completed") or []
     pct = sum(int((NATIONAL_FOCUS_DEFS.get(f, {}).get("reward", {}).get("research_bonus") or {}).get(branch, 0)) for f in done)
+    try:
+        from government import government_effects
+        pct += int(round(government_effects(player).get("research_pct", 0)))
+    except Exception:
+        pass
     return max(0, min(60, pct))
 
 

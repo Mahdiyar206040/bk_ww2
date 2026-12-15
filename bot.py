@@ -30,7 +30,7 @@ load_dotenv()
 TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 URL = os.environ.get("WEBAPP_URL", "").strip().rstrip("/")
 # Bump this value when publishing UI changes to avoid Telegram WebView caching the old Mini App.
-WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261214-political-sync-1" if URL else ""
+WEBAPP_LINK = URL + ("&" if "?" in URL else "?") + "v=20261215-government-1" if URL else ""
 def parse_admin_ids():
     raw = (
         os.environ.get("ADMINS")
@@ -729,6 +729,10 @@ def perform_revolution(uid, player, body):
         + f" در جریان سیزن، انقلاب {rule['party_fa']} به پیروزی رسید؛ "
         + f"ساختار حکومت به {rule['regime_fa']} تغییر کرد و {new_leader} زمام امور را به دست گرفت."
     )
+    # The old regime's cabinet and electoral mandate fall with it; a new democracy
+    # starts its own election cycle from the current game year.
+    player.pop("cabinet", None)
+    player.pop("election", None)
     save_country_politics(code, politics)
     country.update(politics)
     _flag_meta = REVOLUTION_FLAG_META.get(code, {}).get(target)
@@ -847,6 +851,26 @@ MILITARY_CATALOG = {
 
 from military_forces import country_catalog, production_fields
 from country_profiles import POLITICAL_POWER_CAP, daily_rates, public_profiles, starting_profile
+from government import (cabinet_action, cabinet_payload, election_action, election_payload, government_effects,
+                        process_election)
+
+
+def player_government(player):
+    code = str((player or {}).get("c") or "").strip().upper()
+    return str((COUNTRIES.get(code) or {}).get("government_type") or "")
+
+
+def election_campaign_money(player):
+    return int(max(5000, round(safe_int((player or {}).get("income_base")) * 0.5, -3)))
+
+
+def refresh_election(player):
+    """Hold a due election for a democracy. Returns True when the player changed."""
+    if not player or not player.get("c") or player_government(player) != "democracy":
+        return False
+    before = json.dumps(player.get("election"), sort_keys=True, ensure_ascii=False)
+    process_election(player, research_game_year(kget), safe_float)
+    return json.dumps(player.get("election"), sort_keys=True, ensure_ascii=False) != before
 from research import (BUILDING_TECH, TECHS, TECH_BRANCHES, TECH_ITEMS, tech_items_for, advance_research, required_tech_for, research_action,
                       research_slots, researched, reset_game_clock, start_game_clock, tech_tree_payload, year_info,
                       game_year as research_game_year, sync_game_clock)
@@ -1075,6 +1099,19 @@ def daily_yields(player):
             out["materials"][resource] = out["materials"].get(resource, 0) + safe_int(data.get("production")) * amount
     out["political_power"] = round(rates["political_power"] + prestige_power_bonus(player.get("prestige")), 2)
     out["manpower"] = rates["manpower"]
+    # Cabinet ministers and the elected government's programme (HOI4-style modifiers).
+    gov = government_effects(player, player_government(player))
+    out["government_effects"] = gov
+    if gov["income_pct"]:
+        out["money"] = int(round(out["money"] * (1 + gov["income_pct"] / 100)))
+    if gov["resource_pct"]:
+        mult = 1 + gov["resource_pct"] / 100
+        out["oil"] = int(round(out["oil"] * mult))
+        out["materials"] = {k: int(round(v * mult)) for k, v in out["materials"].items()}
+    if gov["manpower_pct"]:
+        out["manpower"] = int(round(out["manpower"] * (1 + gov["manpower_pct"] / 100)))
+    out["political_power"] = round(out["political_power"] + gov["power_daily"], 2)
+    out["welfare"] += gov["satisfaction_daily"] * 2
     out["manpower_cap"] = rates["manpower_cap"]
     out["political_power_cap"] = POLITICAL_POWER_CAP
     return out
@@ -1854,7 +1891,8 @@ def diplomacy_state_for(uid):
                 changed = True
             relations.append({"uid": other_uid, "country": other_code,
                 "name": other.get("name") or other.get("username") or "فرمانروا",
-                "pact_until": item.get("pact_until", 0), "pact_years": item.get("pact_years", 0)})
+                "pact_until": item.get("pact_until", 0), "pact_years": item.get("pact_years", 0),
+                "auto_faction": item.get("auto_faction") or ""})
     for proposal in state.get("pacts", []):
         other_uid = safe_int(proposal.get("from")) if safe_int(proposal.get("to")) == safe_int(uid) else safe_int(proposal.get("to"))
         other = pget(other_uid) or {}
@@ -2583,6 +2621,117 @@ def national_focus_action(player, body, action="national_focus"):
     return _focus_action(player, body, research_game_year(kget), safe_int, safe_float, action)
 
 
+def faction_membership_map(factions_state, players):
+    """Country code -> faction id for every active player country (explicit
+    membership first, then the 1934 scenario alignment unless they left)."""
+    faction_membership = {
+        str(member.get("code") or "").upper(): group.get("id")
+        for group in factions_state.get("groups", [])
+        for member in group.get("members", [])
+    }
+    # Repair faction labels for every country already selected in the live season.
+    # Scenario alignment is the default unless the player explicitly left a faction.
+    explicitly_left = {
+        str(code or "").strip().upper()
+        for faction in load_faction_system().get("factions", {}).values()
+        for code in faction.get("left_codes", [])
+    }
+    for _p_uid, _p in players:
+        _code = str((_p or {}).get("c") or "").strip().upper()
+        if (_code and _p.get("alive", True) is not False and _code not in faction_membership
+                and _code not in explicitly_left and _code in COUNTRIES):
+            _scenario_faction = str(COUNTRIES[_code].get("faction") or "neutral").lower()
+            if _scenario_faction in FACTIONS:
+                faction_membership[_code] = _scenario_faction
+    return faction_membership
+
+
+def sync_faction_embassies(faction_membership, players):
+    """Members of the same faction share embassies automatically.
+
+    * Every pair of active player countries in the same (non-neutral) faction gets
+      an active embassy record tagged ``auto_faction`` - no request or cost.
+    * When a country leaves, its automatic embassies with that faction close and
+      pending pacts/transfers between them are cancelled; joining another faction
+      opens automatic embassies with the new members.
+    * Embassies the players paid for themselves are never touched.
+    """
+    code_uid = {}
+    for p_uid, p in players:
+        code = str((p or {}).get("c") or "").strip().upper()
+        if code and (p or {}).get("alive", True) is not False:
+            code_uid[code] = safe_int(p_uid)
+    uid_faction = {}
+    for code, fid in faction_membership.items():
+        fid = str(fid or "").lower()
+        if code in code_uid and fid and fid != "neutral":
+            uid_faction[code_uid[code]] = fid
+    dstate = load_diplomacy()
+    embassies = dstate.setdefault("embassies", [])
+    now = int(time.time())
+    changed = False
+
+    def endpoints(item):
+        a = embassy_endpoint_uid(item.get("from_uid") or item.get("from") or item.get("from_country") or item.get("from_code"))
+        b = embassy_endpoint_uid(item.get("to_uid") or item.get("to") or item.get("to_country") or item.get("to_code"))
+        return a, b
+
+    active_pairs = set()
+    for item in embassies:
+        if not active_embassy(item):
+            continue
+        a, b = endpoints(item)
+        fid = item.get("auto_faction")
+        if fid and not (uid_faction.get(a) == fid and uid_faction.get(b) == fid):
+            item["status"] = "closed"
+            item["closed_at"] = now
+            item["closed_reason"] = "faction_left"
+            item.pop("pact_until", None)
+            item.pop("pact_years", None)
+            for bucket in ("pacts", "money_transfers"):
+                for entry in dstate.get(bucket, []):
+                    if {safe_int(entry.get("from")), safe_int(entry.get("to"))} == {a, b} and entry.get("status") == "pending":
+                        entry["status"] = "cancelled"
+                        entry["responded"] = now
+            changed = True
+            continue
+        active_pairs.add(frozenset((a, b)))
+    by_faction = {}
+    for member_uid, fid in uid_faction.items():
+        by_faction.setdefault(fid, []).append(member_uid)
+    for fid, members in by_faction.items():
+        members = sorted(members)
+        for index, first in enumerate(members):
+            for second in members[index + 1:]:
+                pair = frozenset((first, second))
+                if pair in active_pairs:
+                    continue
+                # A pending manual request between them is superseded by the faction embassy.
+                for item in embassies:
+                    if str(item.get("status", "")).strip().lower() == "pending" and set(endpoints(item)) == set(pair):
+                        item["status"] = "superseded"
+                        item["responded"] = now
+                embassies.append({"from": first, "to": second, "status": "active", "created": now,
+                                  "accepted": now, "auto_faction": fid})
+                active_pairs.add(pair)
+                changed = True
+    if changed:
+        save_diplomacy(dstate)
+    return changed
+
+
+def government_state_payload(player):
+    if not player or not player.get("c"):
+        return None
+    try:
+        gov = player_government(player)
+        return {"type": gov, "cabinet": cabinet_payload(player, gov),
+                "election": election_payload(player, research_game_year(kget), gov, election_campaign_money(player))}
+    except Exception as exc:
+        print(f"[government-state-error] {type(exc).__name__}: {exc}")
+        return None
+
+
 def get_api_state(uid, player, season, membership_info=None):
     # Advance political bonuses and intelligence using a fresh DB record for
     # every player. A capture can update another player's detention record during
@@ -2606,25 +2755,12 @@ def get_api_state(uid, player, season, membership_info=None):
         pset(uid, player)
     player = pget(uid) or player
     factions_state = faction_state_for(uid, player, players)
-    faction_membership = {
-        str(member.get("code") or "").upper(): group.get("id")
-        for group in factions_state.get("groups", [])
-        for member in group.get("members", [])
-    }
-    # Repair faction labels for every country already selected in the live season.
-    # Scenario alignment is the default unless the player explicitly left a faction.
-    explicitly_left = {
-        str(code or "").strip().upper()
-        for faction in load_faction_system().get("factions", {}).values()
-        for code in faction.get("left_codes", [])
-    }
-    for _p_uid, _p in players:
-        _code = str((_p or {}).get("c") or "").strip().upper()
-        if (_code and _p.get("alive", True) is not False and _code not in faction_membership
-                and _code not in explicitly_left and _code in COUNTRIES):
-            _scenario_faction = str(COUNTRIES[_code].get("faction") or "neutral").lower()
-            if _scenario_faction in FACTIONS:
-                faction_membership[_code] = _scenario_faction
+    faction_membership = faction_membership_map(factions_state, players)
+    try:
+        if sync_faction_embassies(faction_membership, players):
+            print("[faction-embassies] synced automatic faction embassies")
+    except Exception as exc:
+        print(f"[faction-embassies-error] {type(exc).__name__}: {exc}")
     active_countries = []
     taken_codes = []
     owners = {}
@@ -2772,6 +2908,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "army_templates": {k: {**{kk: vv for kk, vv in v.items() if kk != "classes"}, "classes": list(v["classes"])} for k, v in ARMY_TEMPLATES.items()},
         "army_equipment": {item_id: equipment_class(item) for item_id, item in catalog.items() if equipment_class(item)},
         "revolution": revolution_status(player) if player else None,
+        "government": government_state_payload(player),
         "starting_profiles": public_profiles(COUNTRIES.keys()),
         "taken": taken_codes,
         "owners": owners,
@@ -2925,6 +3062,27 @@ async def intel_seal_handler(request):
 
 
 async def api_handler(request):
+    """Never let a server error reach the Mini App as an HTML 500 page: the client
+    could not parse it and kept showing the default "season not started" screen
+    even while the season was live. Always answer with JSON that carries the
+    real season phase."""
+    try:
+        return await _api_handler_impl(request)
+    except web.HTTPException:
+        raise
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        print(f"[api-error] action={request.match_info.get('a', 'state')} {type(exc).__name__}: {exc}")
+        try:
+            season = kget("season", "pick")
+        except Exception:
+            season = ""
+        return web.json_response({"err": "خطای موقت سرور؛ چند لحظه بعد دوباره تلاش کنید.", "server_error": True,
+                                  "s": {"season": season}}, status=500)
+
+
+async def _api_handler_impl(request):
     try:
         body = await request.json()
     except Exception:
@@ -2991,6 +3149,7 @@ async def api_handler(request):
             if player and player.get("c"):
                 changed = ensure_economy(player)
                 changed = apply_daily_economy(player) or changed
+                changed = refresh_election(player) or changed
                 if changed:
                     pset(uid, player)
 
@@ -3030,6 +3189,24 @@ async def api_handler(request):
                 error = "کشور شما از بازی خارج شده است."
             else:
                 error = world_event_join(uid, player, body, year_info(kget)["year"], kget, kset)
+                if error is None:
+                    pset(uid, player)
+
+        elif action in ("cabinet_appoint", "cabinet_dismiss", "election_endorse", "election_campaign"):
+            if not player or not player.get("c"):
+                error = "ابتدا باید یک کشور انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            else:
+                apply_daily_economy(player)
+                if action.startswith("cabinet_"):
+                    error = cabinet_action(player, body, action, player_government(player), safe_float)
+                elif player_government(player) != "democracy":
+                    error = "انتخابات فقط در کشورهای دموکراسی برگزار می‌شود."
+                else:
+                    refresh_election(player)
+                    error = election_action(player, body, action, research_game_year(kget), safe_float, safe_int,
+                                            election_campaign_money(player))
                 if error is None:
                     pset(uid, player)
 
@@ -3182,6 +3359,8 @@ async def api_handler(request):
             elif player.get("alive", True) is False:
                 error = "کشور شما از بازی خارج شده است."
             else:
+                _players = all_players()
+                sync_faction_embassies(faction_membership_map(faction_state_for(uid, player, _players), _players), _players)
                 dstate = load_diplomacy()
                 dstate.setdefault("embassies", [])
                 dstate.setdefault("pacts", [])
@@ -3207,6 +3386,8 @@ async def api_handler(request):
                         if active_embassy(e) and same_embassy_pair(e, uid, target_uid)), None)
                     if not target_uid or target_uid == uid or not target or not relation:
                         error = "سفارت فعالی میان دو کشور پیدا نشد."
+                    elif relation.get("auto_faction"):
+                        error = "سفارت میان اعضای یک جناح خودکار است و فقط با خروج از جناح بسته می‌شود."
                     else:
                         relation["status"] = "closed"
                         relation["closed_at"] = now

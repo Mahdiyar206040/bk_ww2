@@ -1,0 +1,541 @@
+# -*- coding: utf-8 -*-
+"""Burnt Kingdoms WW2 - هیئت دولت و انتخابات (الهام‌گرفته از HOI4).
+
+هیئت دولت
+    هر کشور پنج کرسی وزارت دارد. برای هر کرسی می‌توان یکی از نامزدها را با قدرت
+    سیاسی منصوب کرد؛ اثر وزیر تا زمانی که در کابینه است دائمی است. چهره‌های واقعی
+    برای قدرت‌های اصلی آن دوره تعریف شده‌اند و بقیهٔ کشورها مشاوران عمومی دارند.
+    با تغییر نوع حکومت (انقلاب) کابینه منحل می‌شود.
+
+انتخابات
+    هر کشوری که حکومتش دموکراسی است (از ابتدا یا پس از انقلاب) هر دو سال بازی
+    انتخابات دارد. نظرسنجی‌ها هر روز کمی جابه‌جا می‌شوند؛ بازیکن از یک نامزد حمایت
+    می‌کند و با کمپین شانس او را بالا می‌برد. برندهٔ انتخابات یک «برنامهٔ دولت»
+    می‌آورد که تا انتخابات بعدی اثر دارد.
+
+اثرها (همه جمع‌پذیر):
+    income_pct          درصد درآمد روزانهٔ پول
+    resource_pct        درصد تولید روزانهٔ معادن و نفت
+    power_daily         قدرت سیاسی اضافهٔ روزانه
+    satisfaction_daily  رضایت عمومی اضافهٔ روزانه
+    manpower_pct        درصد نیروی انسانی روزانه
+    research_pct        درصد کاهش زمان همهٔ پژوهش‌ها
+"""
+import hashlib
+import random
+import time
+
+EFFECT_KEYS = ("income_pct", "resource_pct", "power_daily", "satisfaction_daily", "manpower_pct", "research_pct")
+EFFECT_LABELS = {
+    "income_pct": "درآمد روزانه", "resource_pct": "تولید معادن و نفت", "power_daily": "قدرت سیاسی روزانه",
+    "satisfaction_daily": "رضایت عمومی روزانه", "manpower_pct": "نیروی انسانی روزانه", "research_pct": "سرعت پژوهش",
+}
+EFFECT_CAPS = {"income_pct": 30, "resource_pct": 35, "power_daily": 4, "satisfaction_daily": 3, "manpower_pct": 30, "research_pct": 25}
+
+CABINET_ROLES = [
+    {"id": "economy", "fa": "وزیر اقتصاد", "desc": "دارایی، بودجه و صنایع کشور"},
+    {"id": "foreign", "fa": "وزیر امور خارجه", "desc": "دیپلماسی، تجارت خارجی و اعتبار بین‌المللی"},
+    {"id": "security", "fa": "وزیر کشور و امنیت", "desc": "نظم داخلی، پلیس و ثبات سیاسی"},
+    {"id": "science", "fa": "مشاور علمی", "desc": "دانشگاه‌ها، آزمایشگاه‌ها و برنامه‌های پژوهشی"},
+    {"id": "military", "fa": "رئیس ستاد ارتش", "desc": "سازماندهی نیروها، سربازگیری و آموزش"},
+]
+ROLE_IDS = [r["id"] for r in CABINET_ROLES]
+DISMISS_COOLDOWN = 6 * 3600
+
+
+def _m(name_fa, name_en, title, cost, effects, wiki=""):
+    return {"name_fa": name_fa, "name_en": name_en, "title": title, "cost": cost, "effects": effects, "wiki": wiki or name_en}
+
+
+# Generic advisors available to every country (HOI4-style archetypes).
+GENERIC_MINISTERS = {
+    "economy": [
+        _m("تکنوکرات مالی", "Financial Technocrat", "انضباط بودجه و مالیات منظم", 50, {"income_pct": 6}),
+        _m("صنعت‌گرای دولتی", "State Industrialist", "سرمایه‌گذاری دولتی در معادن", 55, {"resource_pct": 10}),
+        _m("اقتصاددان رفاه", "Welfare Economist", "هزینهٔ عمومی برای رفاه مردم", 50, {"income_pct": 2, "satisfaction_daily": 0.5}),
+    ],
+    "foreign": [
+        _m("دیپلمات کارکشته", "Veteran Diplomat", "روابط پایدار و نفوذ در پایتخت‌ها", 50, {"power_daily": 1}),
+        _m("مذاکره‌کنندهٔ تجاری", "Trade Negotiator", "قراردادهای تجاری سودآور", 50, {"income_pct": 4}),
+        _m("سیاستمدار کاریزماتیک", "Charismatic Statesman", "چهرهٔ محبوب داخل و خارج", 55, {"power_daily": 0.5, "satisfaction_daily": 0.3}),
+    ],
+    "security": [
+        _m("مدیر آرام و کارآمد", "Silent Workhorse", "دستگاه اداری بی‌حاشیه", 50, {"power_daily": 1}),
+        _m("رئیس پلیس سخت‌گیر", "Iron-Fisted Police Chief", "سرکوب ناآرامی‌ها، هزینهٔ اجتماعی", 45, {"power_daily": 1.5, "satisfaction_daily": -0.3}),
+        _m("اصلاح‌طلب اجتماعی", "Social Reformer", "آرام کردن جامعه با اصلاحات", 50, {"satisfaction_daily": 0.6}),
+    ],
+    "science": [
+        _m("رئیس دانشگاه ملی", "University Rector", "گسترش آموزش عالی", 55, {"research_pct": 6}),
+        _m("مهندس ارشد صنایع", "Chief Engineer", "پیوند پژوهش و صنعت", 55, {"research_pct": 3, "resource_pct": 4}),
+        _m("دانشمند جوان پرانرژی", "Young Scientist", "ایده‌های تازه، کم‌هزینه", 40, {"research_pct": 4}),
+    ],
+    "military": [
+        _m("افسر سربازگیری", "Recruitment Officer", "بسیج جوانان برای ارتش", 50, {"manpower_pct": 10}),
+        _m("نظریه‌پرداز نظامی", "Military Theorist", "دکترین مدرن و پژوهش نظامی", 55, {"research_pct": 3, "manpower_pct": 4}),
+        _m("ژنرال محبوب مردم", "Popular General", "قهرمان جنگ قبلی، محبوب مردم", 55, {"manpower_pct": 5, "satisfaction_daily": 0.3}),
+    ],
+}
+
+# Historical figures of the 1930s for the major countries.
+HISTORICAL_MINISTERS = {
+    "DE": {
+        "economy": [_m("یالمار شاخت", "Hjalmar Schacht", "رئیس رایش‌بانک و وزیر اقتصاد", 75, {"income_pct": 9, "resource_pct": 3}),
+                    _m("والتر فونک", "Walther Funk", "وزیر اقتصاد رایش", 60, {"resource_pct": 10})],
+        "foreign": [_m("کنستانتین فون نویرات", "Konstantin von Neurath", "وزیر امور خارجه", 65, {"power_daily": 1.2, "income_pct": 2}),
+                    _m("یوآخیم فون ریبنتروپ", "Joachim von Ribbentrop", "سفیر و وزیر امور خارجه", 60, {"power_daily": 1.6})],
+        "security": [_m("ویلهلم فریک", "Wilhelm Frick", "وزیر کشور رایش", 60, {"power_daily": 1.4}),
+                     _m("هاینریش هیملر", "Heinrich Himmler", "رئیس پلیس آلمان", 65, {"power_daily": 2, "satisfaction_daily": -0.4})],
+        "science": [_m("فریتس تات", "Fritz Todt", "بازرس کل راه‌ها و مهندس ارشد", 70, {"research_pct": 4, "resource_pct": 6}),
+                    _m("ورنر هایزنبرگ", "Werner Heisenberg", "فیزیکدان، برندهٔ نوبل", 75, {"research_pct": 9})],
+        "military": [_m("ورنر فون بلومبرگ", "Werner von Blomberg", "وزیر جنگ", 65, {"manpower_pct": 12}),
+                     _m("لودویگ بک", "Ludwig Beck", "رئیس ستاد ارتش", 70, {"manpower_pct": 6, "research_pct": 4})],
+    },
+    "IT": {
+        "economy": [_m("گیدو یونگ", "Guido Jung", "وزیر دارایی", 60, {"income_pct": 7}),
+                    _m("پائولو تائون دی روول", "Paolo Thaon di Revel", "وزیر دارایی", 60, {"income_pct": 4, "resource_pct": 5})],
+        "foreign": [_m("گالئاتسو چانو", "Galeazzo Ciano", "وزیر امور خارجه", 65, {"power_daily": 1.4}),
+                    _m("فولویو سوویچ", "Fulvio Suvich", "معاون وزارت خارجه", 50, {"power_daily": 0.8, "income_pct": 2})],
+        "security": [_m("آرتورو بوکینی", "Arturo Bocchini", "رئیس پلیس و OVRA", 65, {"power_daily": 1.8, "satisfaction_daily": -0.3}),
+                     _m("گیدو بوفارینی گیدی", "Guido Buffarini Guidi", "معاون وزارت کشور", 55, {"power_daily": 1.1})],
+        "science": [_m("گولیلمو مارکونی", "Guglielmo Marconi", "رئیس شورای ملی پژوهش", 75, {"research_pct": 9}),
+                    _m("انریکو فرمی", "Enrico Fermi", "فیزیکدان، برندهٔ نوبل", 75, {"research_pct": 8, "resource_pct": 2})],
+        "military": [_m("پیترو بادولیو", "Pietro Badoglio", "رئیس ستاد کل", 65, {"manpower_pct": 11}),
+                     _m("رودولفو گراتسیانی", "Rodolfo Graziani", "مارشال ارتش", 60, {"manpower_pct": 9, "power_daily": 0.4})],
+    },
+    "JP": {
+        "economy": [_m("کورکیو تاکاهاشی", "Takahashi Korekiyo", "وزیر دارایی", 75, {"income_pct": 10}),
+                    _m("ایچی بابا", "Baba Eiichi", "وزیر دارایی", 60, {"resource_pct": 9})],
+        "foreign": [_m("کوکی هیروتا", "Kōki Hirota", "وزیر امور خارجه", 65, {"power_daily": 1.2, "income_pct": 2}),
+                    _m("یوسوکه ماتسوئوکا", "Yōsuke Matsuoka", "دیپلمات و وزیر خارجه", 60, {"power_daily": 1.6})],
+        "security": [_m("فومیو گوتو", "Fumio Gotō", "وزیر کشور", 55, {"power_daily": 1.2}),
+                     _m("کی‌ایچیرو هیرانوما", "Kiichirō Hiranuma", "رئیس شورای خصوصی", 60, {"power_daily": 1.6, "satisfaction_daily": -0.2})],
+        "science": [_m("هانتارو ناگائوکا", "Hantaro Nagaoka", "فیزیکدان، رئیس دانشگاه اوساکا", 70, {"research_pct": 8}),
+                    _m("یوشیو نیشینا", "Yoshio Nishina", "پدر فیزیک نوین ژاپن", 75, {"research_pct": 9})],
+        "military": [_m("سادائو آراکی", "Sadao Araki", "وزیر جنگ", 60, {"manpower_pct": 10, "power_daily": 0.3}),
+                     _m("هاجیمه سوگیاما", "Hajime Sugiyama", "رئیس ستاد ارتش", 65, {"manpower_pct": 12})],
+    },
+    "GB": {
+        "economy": [_m("نویل چمبرلین", "Neville Chamberlain", "وزیر دارایی (چانسلر)", 70, {"income_pct": 9}),
+                    _m("جان مینارد کینز", "John Maynard Keynes", "اقتصاددان و مشاور خزانه‌داری", 75, {"income_pct": 6, "satisfaction_daily": 0.4})],
+        "foreign": [_m("آنتونی ایدن", "Anthony Eden", "وزیر امور خارجه", 65, {"power_daily": 1.3, "satisfaction_daily": 0.2}),
+                    _m("ساموئل هور", "Samuel Hoare", "وزیر امور خارجه", 55, {"power_daily": 1.1})],
+        "security": [_m("جان سایمون", "John Simon", "وزیر کشور", 55, {"power_daily": 1.1}),
+                     _m("ورنون کل", "Vernon Kell", "مدیر MI5", 60, {"power_daily": 1.4})],
+        "science": [_m("هنری تیزارد", "Henry Tizard", "رئیس کمیتهٔ علمی دفاع هوایی", 75, {"research_pct": 9}),
+                    _m("ارنست رادرفورد", "Ernest Rutherford", "فیزیکدان، برندهٔ نوبل", 75, {"research_pct": 8, "resource_pct": 2})],
+        "military": [_m("آرچیبالد مونتگومری-ماسینگبرد", "Archibald Montgomery-Massingberd", "رئیس ستاد امپراتوری", 60, {"manpower_pct": 10}),
+                     _m("ادموند آیرونساید", "Edmund Ironside", "رئیس ستاد امپراتوری", 65, {"manpower_pct": 8, "research_pct": 3})],
+    },
+    "FR": {
+        "economy": [_m("پل رنو", "Paul Reynaud", "وزیر دارایی", 70, {"income_pct": 9}),
+                    _m("ونسان اوریول", "Vincent Auriol", "وزیر دارایی جبههٔ مردمی", 60, {"income_pct": 4, "satisfaction_daily": 0.5})],
+        "foreign": [_m("لویی بارتو", "Louis Barthou", "وزیر امور خارجه", 65, {"power_daily": 1.4}),
+                    _m("پیر لاوال", "Pierre Laval", "وزیر امور خارجه", 55, {"power_daily": 1, "income_pct": 2})],
+        "security": [_m("آلبر سارو", "Albert Sarraut", "وزیر کشور", 55, {"power_daily": 1.1}),
+                     _m("مارکس دورموا", "Marx Dormoy", "وزیر کشور", 55, {"power_daily": 0.6, "satisfaction_daily": 0.4})],
+        "science": [_m("ژان پرن", "Jean Perrin", "بنیان‌گذار CNRS، برندهٔ نوبل", 75, {"research_pct": 9}),
+                    _m("ایرن ژولیو-کوری", "Irène Joliot-Curie", "معاون وزیر پژوهش، برندهٔ نوبل", 75, {"research_pct": 8, "satisfaction_daily": 0.2})],
+        "military": [_m("موریس گاملن", "Maurice Gamelin", "رئیس ستاد کل", 60, {"manpower_pct": 10}),
+                     _m("ماکسیم وگان", "Maxime Weygand", "فرمانده کل ارتش", 60, {"manpower_pct": 8, "power_daily": 0.4})],
+    },
+    "US": {
+        "economy": [_m("هنری مورگنتاو", "Henry Morgenthau Jr.", "وزیر خزانه‌داری", 70, {"income_pct": 9}),
+                    _m("هری هاپکینز", "Harry Hopkins", "مدیر طرح‌های نیودیل", 65, {"income_pct": 4, "satisfaction_daily": 0.6})],
+        "foreign": [_m("کوردل هال", "Cordell Hull", "وزیر امور خارجه", 65, {"income_pct": 4, "power_daily": 0.8}),
+                    _m("سامنر ولز", "Sumner Welles", "معاون وزیر خارجه", 55, {"power_daily": 1.2})],
+        "security": [_m("جی. ادگار هوور", "J. Edgar Hoover", "رئیس FBI", 65, {"power_daily": 1.6}),
+                     _m("هومر کامینگز", "Homer Cummings", "دادستان کل", 55, {"power_daily": 0.8, "satisfaction_daily": 0.3})],
+        "science": [_m("ونیوار بوش", "Vannevar Bush", "رئیس مؤسسهٔ کارنگی", 75, {"research_pct": 10}),
+                    _m("کارل کامپتون", "Karl Compton", "رئیس MIT", 70, {"research_pct": 8})],
+        "military": [_m("داگلاس مک‌آرتور", "Douglas MacArthur", "رئیس ستاد ارتش", 65, {"manpower_pct": 10, "satisfaction_daily": 0.2}),
+                     _m("جورج مارشال", "George C. Marshall", "رئیس ستاد ارتش", 75, {"manpower_pct": 12, "research_pct": 2})],
+    },
+    "SU": {
+        "economy": [_m("والریان کوی‌بیشف", "Valerian Kuybyshev", "رئیس گاس‌پلان", 65, {"resource_pct": 12}),
+                    _m("نیکلای وزنسنسکی", "Nikolai Voznesensky", "رئیس گاس‌پلان", 65, {"resource_pct": 8, "income_pct": 4})],
+        "foreign": [_m("ماکسیم لیتوینوف", "Maxim Litvinov", "کمیسر امور خارجه", 65, {"power_daily": 1.2, "income_pct": 2}),
+                    _m("ویاچسلاو مولوتوف", "Vyacheslav Molotov", "کمیسر امور خارجه", 65, {"power_daily": 1.6})],
+        "security": [_m("گنریخ یاگودا", "Genrikh Yagoda", "رئیس NKVD", 60, {"power_daily": 1.6, "satisfaction_daily": -0.4}),
+                     _m("لاورنتی بریا", "Lavrentiy Beria", "رئیس NKVD", 65, {"power_daily": 2, "satisfaction_daily": -0.5})],
+        "science": [_m("آبرام یوفه", "Abram Ioffe", "پدر فیزیک شوروی", 70, {"research_pct": 8}),
+                    _m("پیوتر کاپیتسا", "Pyotr Kapitsa", "فیزیکدان، مؤسسهٔ مسائل فیزیک", 75, {"research_pct": 9})],
+        "military": [_m("میخائیل توخاچفسکی", "Mikhail Tukhachevsky", "مارشال و نظریه‌پرداز", 70, {"manpower_pct": 8, "research_pct": 5}),
+                     _m("کلیمنت وروشیلوف", "Kliment Voroshilov", "کمیسر دفاع", 60, {"manpower_pct": 13})],
+    },
+    "CN": {
+        "economy": [_m("کونگ شیانگ‌شی", "H. H. Kung", "وزیر دارایی", 65, {"income_pct": 8}),
+                    _m("سونگ زی‌ون", "T. V. Soong", "وزیر دارایی", 65, {"income_pct": 6, "resource_pct": 3})],
+        "foreign": [_m("ولینگتون کو", "Wellington Koo", "دیپلمات ارشد", 65, {"power_daily": 1.3}),
+                    _m("وانگ چونگ‌هوی", "Wang Chonghui", "وزیر امور خارجه", 55, {"power_daily": 1})],
+        "security": [_m("دای لی", "Dai Li", "رئیس سرویس اطلاعات", 60, {"power_daily": 1.6, "satisfaction_daily": -0.3}),
+                     _m("چن لی‌فو", "Chen Lifu", "رهبر جناح CC", 55, {"power_daily": 1.2})],
+        "science": [_m("تسای یوان‌پی", "Cai Yuanpei", "رئیس آکادمیا سینیکا", 70, {"research_pct": 8}),
+                    _m("ونگ ون‌هائو", "Weng Wenhao", "زمین‌شناس و وزیر اقتصاد", 65, {"research_pct": 4, "resource_pct": 6})],
+        "military": [_m("هه یینگ‌چین", "He Yingqin", "وزیر جنگ", 60, {"manpower_pct": 12}),
+                     _m("بای چونگ‌شی", "Bai Chongxi", "رئیس ستاد کل", 65, {"manpower_pct": 9, "research_pct": 2})],
+    },
+    "IR": {
+        "economy": [_m("علی‌اکبر داور", "Ali-Akbar Davar", "وزیر دارایی", 70, {"income_pct": 9}),
+                    _m("محمود جم", "Mahmoud Jam", "نخست‌وزیر و مدیر دولت", 60, {"income_pct": 5, "power_daily": 0.4})],
+        "foreign": [_m("باقر کاظمی", "Bagher Kazemi", "وزیر امور خارجه", 55, {"power_daily": 1.1}),
+                    _m("محمدعلی فروغی", "Mohammad-Ali Foroughi", "سیاستمدار و دیپلمات", 65, {"power_daily": 1, "satisfaction_daily": 0.3})],
+        "security": [_m("محمدحسین آیرم", "Mohammad-Hossein Ayrom", "رئیس شهربانی", 60, {"power_daily": 1.6, "satisfaction_daily": -0.3}),
+                     _m("رکن‌الدین مختاری", "Rokneddin Mokhtari", "رئیس شهربانی", 55, {"power_daily": 1.2})],
+        "science": [_m("علی‌اصغر حکمت", "Ali-Asghar Hekmat", "وزیر معارف، بنیان‌گذار دانشگاه تهران", 70, {"research_pct": 8}),
+                    _m("عیسی صدیق", "Issa Sadiq", "رئیس دانشسرای عالی", 60, {"research_pct": 6, "satisfaction_daily": 0.2})],
+        "military": [_m("احمد امیراحمدی", "Ahmad Amir-Ahmadi", "سپهبد ارتش", 60, {"manpower_pct": 11}),
+                     _m("فضل‌الله زاهدی", "Fazlollah Zahedi", "سرلشکر ارتش", 55, {"manpower_pct": 8, "power_daily": 0.3})],
+    },
+    "TR": {
+        "economy": [_m("جلال بایار", "Celal Bayar", "وزیر اقتصاد", 70, {"income_pct": 7, "resource_pct": 5}),
+                    _m("فواد آغرالی", "Fuat Ağralı", "وزیر دارایی", 55, {"income_pct": 6})],
+        "foreign": [_m("توفیق رشدی آراس", "Tevfik Rüştü Aras", "وزیر امور خارجه", 65, {"power_daily": 1.3}),
+                    _m("شکرو ساراج‌اوغلو", "Şükrü Saracoğlu", "وزیر امور خارجه", 60, {"power_daily": 1, "income_pct": 2})],
+        "security": [_m("شکرو کایا", "Şükrü Kaya", "وزیر کشور", 60, {"power_daily": 1.4})],
+        "science": [_m("حسن علی یوجل", "Hasan Âli Yücel", "وزیر فرهنگ و آموزش", 70, {"research_pct": 8, "satisfaction_daily": 0.2})],
+        "military": [_m("فوزی چاکماک", "Fevzi Çakmak", "رئیس ستاد کل", 65, {"manpower_pct": 12})],
+    },
+}
+
+
+def _country_code(player):
+    return str((player or {}).get("c") or "").strip().upper()
+
+
+def minister_pool(code, role):
+    out = []
+    for index, m in enumerate(HISTORICAL_MINISTERS.get(code, {}).get(role, [])):
+        out.append(dict(m, id=f"{code.lower()}_{role}_{index}", historical=True))
+    for index, m in enumerate(GENERIC_MINISTERS.get(role, [])):
+        out.append(dict(m, id=f"gen_{role}_{index}", historical=False))
+    return out
+
+
+def find_minister(code, role, minister_id):
+    return next((m for m in minister_pool(code, role) if m["id"] == minister_id), None)
+
+
+def cabinet_state(player, government):
+    state = player.get("cabinet")
+    if not isinstance(state, dict):
+        state = {}
+    seats = state.get("seats") if isinstance(state.get("seats"), dict) else {}
+    # A change of regime (revolution) dissolves the old cabinet.
+    if state.get("government") and state.get("government") != government:
+        seats = {}
+    state = {"government": government, "seats": seats, "cooldowns": state.get("cooldowns") if isinstance(state.get("cooldowns"), dict) else {}}
+    player["cabinet"] = state
+    return state
+
+
+def _sum_effects(target, effects):
+    for key, value in (effects or {}).items():
+        if key in EFFECT_KEYS:
+            target[key] = target.get(key, 0) + float(value)
+
+
+def government_effects(player, government=None):
+    """Total effect of the appointed cabinet plus the elected government's programme."""
+    code = _country_code(player)
+    total = {key: 0.0 for key in EFFECT_KEYS}
+    if not code:
+        return total
+    cab = (player or {}).get("cabinet") or {}
+    seats = cab.get("seats") if isinstance(cab, dict) else None
+    if isinstance(seats, dict) and (government is None or cab.get("government") in (None, government)):
+        for role, minister_id in seats.items():
+            m = find_minister(code, role, minister_id)
+            if m:
+                _sum_effects(total, m["effects"])
+    election = (player or {}).get("election") or {}
+    mandate = election.get("mandate") if isinstance(election, dict) else None
+    if isinstance(mandate, dict) and (government is None or government == "democracy"):
+        _sum_effects(total, mandate.get("effects"))
+    for key, cap in EFFECT_CAPS.items():
+        total[key] = round(max(-cap, min(cap, total[key])), 2)
+    return total
+
+
+def cabinet_action(player, body, action, government, safe_float):
+    code = _country_code(player)
+    if not code:
+        return "ابتدا باید کشور خود را انتخاب کنید."
+    state = cabinet_state(player, government)
+    role = str(body.get("role") or "").strip()
+    if role not in ROLE_IDS:
+        return "کرسی وزارت معتبر نیست."
+    now = int(time.time())
+    if action == "cabinet_dismiss":
+        if not state["seats"].get(role):
+            return "این کرسی خالی است."
+        state["seats"].pop(role, None)
+        state["cooldowns"][role] = now + DISMISS_COOLDOWN
+        return None
+    minister = find_minister(code, role, str(body.get("minister_id") or ""))
+    if not minister:
+        return "این نامزد برای کشور شما در دسترس نیست."
+    if state["seats"].get(role) == minister["id"]:
+        return "این وزیر هم‌اکنون در کابینه است."
+    ready = int(state["cooldowns"].get(role) or 0)
+    if ready > now:
+        left = ready - now
+        return f"این کرسی تا {left // 3600} ساعت و {(left % 3600) // 60} دقیقهٔ دیگر قابل انتصاب نیست."
+    if safe_float(player.get("power")) < minister["cost"]:
+        return f"انتصاب این وزیر {minister['cost']} قدرت سیاسی لازم دارد."
+    player["power"] = round(safe_float(player.get("power")) - minister["cost"], 2)
+    state["seats"][role] = minister["id"]
+    return None
+
+
+def cabinet_payload(player, government):
+    code = _country_code(player)
+    state = cabinet_state(player, government) if code else {"seats": {}, "cooldowns": {}}
+    roles = []
+    for role in CABINET_ROLES:
+        roles.append({**role, "current": state["seats"].get(role["id"]), "ready_at": int(state["cooldowns"].get(role["id"]) or 0),
+                      "candidates": minister_pool(code, role["id"]) if code else []})
+    return {"roles": roles, "effects": government_effects(player, government), "effect_labels": EFFECT_LABELS,
+            "dismiss_cooldown": DISMISS_COOLDOWN}
+
+
+# ---------------------------------------------------------------- elections
+ELECTION_INTERVAL_YEARS = 2
+ELECTION_CAMPAIGN_POWER = 15
+ELECTION_CAMPAIGN_COOLDOWN = 4 * 3600
+ELECTION_CAMPAIGN_GAIN = 4.0
+ELECTION_CAMPAIGN_CAP = 28.0
+ELECTION_SWITCH_POWER = 10
+
+PLATFORMS = {
+    "conservative": {"fa": "محافظه‌کار", "programme": "انضباط مالی و ثبات", "effects": {"income_pct": 6, "power_daily": 0.5}},
+    "labour": {"fa": "سوسیال‌دموکرات", "programme": "رفاه عمومی و حقوق کارگران", "effects": {"satisfaction_daily": 1, "manpower_pct": 5}},
+    "liberal": {"fa": "لیبرال", "programme": "آزادی تجارت و دانش", "effects": {"research_pct": 6, "income_pct": 3}},
+    "nationalist": {"fa": "ملی‌گرا", "programme": "دولت قوی و ارتش آماده", "effects": {"power_daily": 1, "manpower_pct": 8}},
+    "agrarian": {"fa": "کشاورزان", "programme": "توسعهٔ روستا و منابع", "effects": {"resource_pct": 8, "satisfaction_daily": 0.4}},
+    "populist": {"fa": "مردم‌گرا", "programme": "وعده‌های بزرگ به مردم", "effects": {"satisfaction_daily": 1.4, "income_pct": -2}},
+}
+
+
+def _c(name_fa, name_en, party_fa, platform, base, wiki=""):
+    return {"name_fa": name_fa, "name_en": name_en, "party_fa": party_fa, "platform": platform, "base": base, "wiki": wiki or name_en}
+
+
+HISTORICAL_CANDIDATES = {
+    "US": [_c("فرانکلین دی. روزولت", "Franklin D. Roosevelt", "حزب دموکرات", "labour", 52),
+           _c("آلف لاندن", "Alf Landon", "حزب جمهوری‌خواه", "conservative", 38),
+           _c("نورمن توماس", "Norman Thomas", "حزب سوسیالیست", "populist", 10)],
+    "GB": [_c("استنلی بالدوین", "Stanley Baldwin", "حزب محافظه‌کار", "conservative", 48),
+           _c("کلمنت اتلی", "Clement Attlee", "حزب کارگر", "labour", 38),
+           _c("هربرت ساموئل", "Herbert Samuel", "حزب لیبرال", "liberal", 14)],
+    "FR": [_c("لئون بلوم", "Léon Blum", "جبههٔ مردمی (SFIO)", "labour", 40),
+           _c("ادوار دالادیه", "Édouard Daladier", "حزب رادیکال", "liberal", 32),
+           _c("پیر-اتین فلاندن", "Pierre-Étienne Flandin", "اتحاد دموکراتیک", "conservative", 28)],
+    "PL": [_c("والری سواوک", "Walery Sławek", "بلوک همکاری با دولت (BBWR)", "nationalist", 50),
+           _c("وینتسنتی ویتوس", "Wincenty Witos", "حزب دهقانان", "agrarian", 30),
+           _c("رومن دموفسکی", "Roman Dmowski", "دموکرات‌های ملی", "conservative", 20)],
+    "CN": [_c("چیانگ کای‌شک", "Chiang Kai-shek", "کومینتانگ", "nationalist", 55),
+           _c("وانگ جینگ‌وی", "Wang Jingwei", "جناح چپ کومینتانگ", "labour", 28),
+           _c("هو شی", "Hu Shih", "لیبرال‌های مستقل", "liberal", 17)],
+    "IN": [_c("جواهر لعل نهرو", "Jawaharlal Nehru", "کنگرهٔ ملی هند", "labour", 50),
+           _c("محمدعلی جناح", "Muhammad Ali Jinnah", "مسلم لیگ", "conservative", 30),
+           _c("بی. آر. آمبدکار", "B. R. Ambedkar", "حزب مستقل کارگر", "liberal", 20)],
+    "CZ": [_c("ادوارد بنش", "Edvard Beneš", "حزب سوسیالیست ملی چک", "liberal", 42),
+           _c("میلان هوجا", "Milan Hodža", "حزب کشاورزان", "agrarian", 38),
+           _c("کنراد هنلاین", "Konrad Henlein", "حزب آلمانی‌های سودت", "nationalist", 20)],
+    "BR": [_c("ژتولیو وارگاس", "Getúlio Vargas", "اتحاد لیبرال", "populist", 50),
+           _c("آرماندو د سالس اولیویرا", "Armando de Sales Oliveira", "حزب کنستیتوسیونالیست", "liberal", 32),
+           _c("پلینیو سالگادو", "Plínio Salgado", "جنبش اینتگرالیست", "nationalist", 18)],
+    "MX": [_c("لاسارو کاردناس", "Lázaro Cárdenas", "حزب ملی انقلابی", "labour", 58),
+           _c("خوان آندرئو آلمازان", "Juan Andreu Almazán", "مستقل", "conservative", 27),
+           _c("مانوئل گومز مورین", "Manuel Gómez Morín", "اقدام ملی", "liberal", 15)],
+    "TR": [_c("عصمت اینونو", "İsmet İnönü", "حزب جمهوری‌خواه خلق", "nationalist", 62),
+           _c("جلال بایار", "Celal Bayar", "جناح اقتصادی حزب", "liberal", 25),
+           _c("فتحی اوکیار", "Fethi Okyar", "حزب جمهوری‌خواه آزاد", "liberal", 13)],
+    "CH": [_c("جوزپه موتا", "Giuseppe Motta", "محافظه‌کاران کاتولیک", "conservative", 38),
+           _c("رودولف مینگر", "Rudolf Minger", "حزب کشاورزان و شهروندان", "agrarian", 34),
+           _c("روبرت گریم", "Robert Grimm", "سوسیال‌دموکرات‌ها", "labour", 28)],
+    "IE": [_c("ایمون دی والرا", "Éamon de Valera", "فیانا فیل", "nationalist", 50),
+           _c("دبلیو. تی. کاسگریو", "W. T. Cosgrave", "فاین گیل", "conservative", 36),
+           _c("ویلیام نورتون", "William Norton", "حزب کارگر", "labour", 14)],
+    "AR": [_c("آگوستین پ. خوستو", "Agustín P. Justo", "کونکوردانسیا", "conservative", 48),
+           _c("مارسلو تی. د آلوئار", "Marcelo T. de Alvear", "اتحاد مدنی رادیکال", "liberal", 37),
+           _c("لیساندرو د لا توره", "Lisandro de la Torre", "دموکرات‌های مترقی", "labour", 15)],
+    "CL": [_c("آرتورو آلساندری", "Arturo Alessandri", "حزب لیبرال", "liberal", 42),
+           _c("پدرو آگیره سردا", "Pedro Aguirre Cerda", "جبههٔ مردمی", "labour", 38),
+           _c("گوستاوو راس", "Gustavo Ross", "حزب محافظه‌کار", "conservative", 20)],
+    "CO": [_c("آلفونسو لوپز پومارخو", "Alfonso López Pumarejo", "حزب لیبرال", "labour", 50),
+           _c("لائوریانو گومز", "Laureano Gómez", "حزب محافظه‌کار", "conservative", 35),
+           _c("ادواردو سانتوس", "Eduardo Santos", "لیبرال‌های میانه‌رو", "liberal", 15)],
+    "PE": [_c("اسکار بنابیدس", "Óscar R. Benavides", "دولت ملی", "nationalist", 45),
+           _c("ویکتور رائول آیا د لا توره", "Víctor Raúl Haya de la Torre", "آپرا", "labour", 38),
+           _c("لوئیس آنتونیو اگیگورن", "Luis Antonio Eguiguren", "حزب سوسیال‌دموکرات", "liberal", 17)],
+    "CU": [_c("فولخنسیو باتیستا", "Fulgencio Batista", "ائتلاف سوسیالیست دموکرات", "nationalist", 46),
+           _c("رامون گرائو", "Ramón Grau", "حزب انقلابی کوبا (اوتنتیکو)", "populist", 36),
+           _c("کارلوس مندیتا", "Carlos Mendieta", "اتحاد ملی‌گرا", "conservative", 18)],
+    "EE": [_c("کنستانتین پتس", "Konstantin Päts", "اتحادیهٔ کشاورزان", "agrarian", 46),
+           _c("یان تونیسون", "Jaan Tõnisson", "حزب ملی", "liberal", 32),
+           _c("آندرس لارکا", "Andres Larka", "اتحادیهٔ کهنه‌سربازان (واپس)", "nationalist", 22)],
+    "LV": [_c("کارلیس اولمانیس", "Kārlis Ulmanis", "اتحادیهٔ کشاورزان", "agrarian", 45),
+           _c("پاولس کالنینش", "Pauls Kalniņš", "سوسیال‌دموکرات‌ها", "labour", 35),
+           _c("گوستاوس سلمینش", "Gustavs Celmiņš", "پرکونکروستس", "nationalist", 20)],
+    "LT": [_c("آنتاناس اسمتونا", "Antanas Smetona", "اتحادیهٔ ملی‌گرایان", "nationalist", 50),
+           _c("میکولاس اسلژویچوس", "Mykolas Sleževičius", "دهقانان مردمی", "agrarian", 32),
+           _c("آوگوستیناس ولدماراس", "Augustinas Voldemaras", "گرگ آهنین", "populist", 18)],
+    "IS": [_c("هرمان یوناسون", "Hermann Jónasson", "حزب ترقی", "agrarian", 40),
+           _c("اولافور تورس", "Ólafur Thors", "حزب استقلال", "conservative", 38),
+           _c("هارالدور گودموندسون", "Haraldur Guðmundsson", "سوسیال‌دموکرات‌ها", "labour", 22)],
+    "UY": [_c("گابریل تررا", "Gabriel Terra", "حزب کلرادو", "conservative", 46),
+           _c("لوئیس آلبرتو د هررا", "Luis Alberto de Herrera", "حزب ملی (بلانکو)", "agrarian", 38),
+           _c("بالتاسار بروم", "Baltasar Brum", "کلرادوهای باتلیست", "labour", 16)],
+    "PH": [_c("مانوئل کسون", "Manuel L. Quezon", "حزب ناسیونالیستا", "nationalist", 60),
+           _c("امیلیو آگینالدو", "Emilio Aguinaldo", "حزب ملی", "conservative", 25),
+           _c("گرگوریو آگلیپای", "Gregorio Aglipay", "جبههٔ جمهوری‌خواه", "populist", 15)],
+}
+
+GENERIC_CANDIDATES = [
+    _c("نامزد محافظه‌کار", "Conservative candidate", "ائتلاف محافظه‌کاران", "conservative", 38),
+    _c("نامزد سوسیال‌دموکرات", "Social Democratic candidate", "حزب سوسیال‌دموکرات", "labour", 34),
+    _c("نامزد لیبرال", "Liberal candidate", "حزب لیبرال", "liberal", 28),
+]
+
+
+def election_candidates(code):
+    historical = code in HISTORICAL_CANDIDATES
+    pool = HISTORICAL_CANDIDATES.get(code) or GENERIC_CANDIDATES
+    out = []
+    for index, cand in enumerate(pool):
+        platform = PLATFORMS[cand["platform"]]
+        out.append(dict(cand, id=f"cand_{index}", historical=historical, platform_fa=platform["fa"], programme=platform["programme"], effects=dict(platform["effects"])))
+    return out
+
+
+def _seed(*parts):
+    return int(hashlib.sha256("|".join(str(p) for p in parts).encode()).hexdigest()[:12], 16)
+
+
+def election_state(player, year):
+    state = player.get("election")
+    if not isinstance(state, dict):
+        state = {}
+    if not state.get("next_year"):
+        state["next_year"] = int(year) + ELECTION_INTERVAL_YEARS
+    state.setdefault("campaign", {})
+    state.setdefault("history", [])
+    player["election"] = state
+    return state
+
+
+def election_polls(code, player, state, day=None):
+    """Current poll shares (sum 100). Shifts a little every real day."""
+    cands = election_candidates(code)
+    day = day if day is not None else int(time.time() // 86400)
+    rng = random.Random(_seed(code, state.get("next_year"), day))
+    satisfaction = float((player or {}).get("satisfaction") or 50)
+    incumbent = (state.get("mandate") or {}).get("candidate_id")
+    weights = {}
+    for cand in cands:
+        w = float(cand["base"]) + rng.uniform(-4, 4)
+        if cand["id"] == incumbent:
+            # Governments are judged on how content the people are.
+            w += (satisfaction - 50) * 0.35
+        w += float((state.get("campaign") or {}).get(cand["id"], 0))
+        weights[cand["id"]] = max(3.0, w)
+    total = sum(weights.values()) or 1
+    return {cid: round(w * 100 / total, 1) for cid, w in weights.items()}
+
+
+def process_election(player, year, safe_float):
+    """Hold the election when its game year arrives. Returns the result dict or None."""
+    code = _country_code(player)
+    if not code:
+        return None
+    state = election_state(player, year)
+    if int(year) < int(state["next_year"]):
+        return None
+    cands = election_candidates(code)
+    polls = election_polls(code, player, state)
+    rng = random.Random(_seed(code, "vote", state["next_year"]))
+    # Real votes stay close to the final poll, with some surprise.
+    votes = {cid: max(1.0, share + rng.uniform(-5, 5)) for cid, share in polls.items()}
+    total = sum(votes.values())
+    votes = {cid: round(v * 100 / total, 1) for cid, v in votes.items()}
+    winner_id = max(votes, key=votes.get)
+    winner = next(c for c in cands if c["id"] == winner_id)
+    endorsed = state.get("endorsed")
+    result = {"year": int(state["next_year"]), "winner_id": winner_id, "winner_fa": winner["name_fa"], "party_fa": winner["party_fa"],
+              "votes": votes, "endorsed": endorsed, "endorsed_won": endorsed == winner_id, "at": int(time.time())}
+    if endorsed:
+        if endorsed == winner_id:
+            player["power"] = min(250.0, safe_float(player.get("power")) + 15)
+            player["satisfaction"] = min(100.0, safe_float(player.get("satisfaction")) + 3)
+        else:
+            player["satisfaction"] = max(0.0, safe_float(player.get("satisfaction")) - 3)
+    state["mandate"] = {"candidate_id": winner_id, "name_fa": winner["name_fa"], "name_en": winner["name_en"], "party_fa": winner["party_fa"],
+                        "platform_fa": winner["platform_fa"], "programme": winner["programme"], "effects": winner["effects"],
+                        "historical": winner["historical"],
+                        "since_year": int(state["next_year"])}
+    state["history"] = (state.get("history") or [])[-5:] + [result]
+    state["last_result"] = result
+    state["next_year"] = int(state["next_year"]) + ELECTION_INTERVAL_YEARS
+    state["campaign"] = {}
+    state["endorsed"] = None
+    state["campaign_ready_at"] = 0
+    return result
+
+
+def election_action(player, body, action, year, safe_float, safe_int, campaign_money):
+    code = _country_code(player)
+    state = election_state(player, year)
+    cands = {c["id"]: c for c in election_candidates(code)}
+    now = int(time.time())
+    if action == "election_endorse":
+        cid = str(body.get("candidate_id") or "")
+        if cid not in cands:
+            return "نامزد انتخاب‌شده معتبر نیست."
+        if state.get("endorsed") == cid:
+            return "از این نامزد هم‌اکنون حمایت می‌کنید."
+        if state.get("endorsed"):
+            if safe_float(player.get("power")) < ELECTION_SWITCH_POWER:
+                return f"تغییر نامزد مورد حمایت {ELECTION_SWITCH_POWER} قدرت سیاسی لازم دارد."
+            player["power"] = round(safe_float(player.get("power")) - ELECTION_SWITCH_POWER, 2)
+        state["endorsed"] = cid
+        return None
+    # election_campaign
+    cid = state.get("endorsed")
+    if not cid or cid not in cands:
+        return "ابتدا از یکی از نامزدها حمایت کنید."
+    ready = safe_int(state.get("campaign_ready_at"))
+    if ready > now:
+        left = ready - now
+        return f"کمپین بعدی تا {left // 3600} ساعت و {(left % 3600) // 60} دقیقهٔ دیگر آماده می‌شود."
+    spent = float(state["campaign"].get(cid, 0))
+    if spent >= ELECTION_CAMPAIGN_CAP:
+        return "کمپین این نامزد به سقف اثرگذاری رسیده است."
+    money = campaign_money
+    if safe_float(player.get("power")) < ELECTION_CAMPAIGN_POWER:
+        return f"کمپین انتخاباتی {ELECTION_CAMPAIGN_POWER} قدرت سیاسی لازم دارد."
+    if safe_int(player.get("money")) < money:
+        return f"کمپین انتخاباتی {money:,} دلار لازم دارد."
+    player["power"] = round(safe_float(player.get("power")) - ELECTION_CAMPAIGN_POWER, 2)
+    player["money"] = safe_int(player.get("money")) - money
+    state["campaign"][cid] = round(min(ELECTION_CAMPAIGN_CAP, spent + ELECTION_CAMPAIGN_GAIN), 1)
+    state["campaign_ready_at"] = now + ELECTION_CAMPAIGN_COOLDOWN
+    return None
+
+
+def election_payload(player, year, government, campaign_money):
+    code = _country_code(player)
+    if not code or government != "democracy":
+        return {"enabled": False}
+    state = election_state(player, year)
+    polls = election_polls(code, player, state)
+    cands = election_candidates(code)
+    for cand in cands:
+        cand["poll"] = polls.get(cand["id"], 0)
+        cand["campaign"] = float(state["campaign"].get(cand["id"], 0))
+    return {"enabled": True, "next_year": int(state["next_year"]), "year": int(year), "years_left": max(0, int(state["next_year"]) - int(year)),
+            "candidates": cands, "endorsed": state.get("endorsed"), "mandate": state.get("mandate"),
+            "last_result": state.get("last_result"), "campaign_ready_at": int(state.get("campaign_ready_at") or 0),
+            "rules": {"campaign_power": ELECTION_CAMPAIGN_POWER, "campaign_money": campaign_money, "campaign_gain": ELECTION_CAMPAIGN_GAIN,
+                      "campaign_cap": ELECTION_CAMPAIGN_CAP, "switch_power": ELECTION_SWITCH_POWER, "interval": ELECTION_INTERVAL_YEARS},
+            "historical": code in HISTORICAL_CANDIDATES}

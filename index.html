@@ -1653,8 +1653,8 @@
           <span class="radar-icon"><svg class="ui-icon" viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6a6 6 0 1 0 6 6"/><path d="M12 10a2 2 0 1 0 2 2"/><line x1="12" y1="12" x2="22" y2="2"/></svg></span>
         </div>
         <div>
-          <h2 id="season-screen-title" style="margin: 0; font-size: 22px; color: #fff;">سیزن هنوز شروع نشده است</h2>
-          <p id="season-screen-message" style="margin: 4px 0 0; color: var(--text-muted); font-size: 13px;">ادمین هنوز سیزن را آغاز نکرده است.</p>
+          <h2 id="season-screen-title" style="margin: 0; font-size: 22px; color: #fff;">در حال اتصال به سرور…</h2>
+          <p id="season-screen-message" style="margin: 4px 0 0; color: var(--text-muted); font-size: 13px;">وضعیت سیزن و اطلاعات کشور در حال دریافت است.</p>
         </div>
 
         <div class="command-dossier" id="player-command-dossier">
@@ -3300,7 +3300,7 @@
     const INTELLIGENCE_BUILDING_IMAGE = 'https://upload.wikimedia.org/wikipedia/commons/d/d0/The_CIA_Original_Headquarters_Building.jpg';
     const INTELLIGENCE_AGENCIES = {"DE":["سازمان اطلاعات فدرال (BND)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/BND_Logo_neu.svg&width=256","اطلاعات خارجی و تحلیل تهدیدهای فرامرزی آلمان."],"IT":["آژانس اطلاعات و امنیت خارجی (AISE)","/intel-seal/IT.svg","اطلاعات خارجی و حفاظت از منافع ملی ایتالیا."],"JP":["آژانس اطلاعات امنیت عمومی (PSIA)","/intel-seal/JP.svg","ارزیابی تهدیدهای امنیت عمومی و امنیت داخلی ژاپن."],"HU":["دفتر اطلاعات (IH)","/intel-seal/HU.svg","گردآوری اطلاعات خارجی و پشتیبانی از سیاست خارجی."],"RO":["سرویس اطلاعات خارجی (SIE)","/intel-seal/RO.svg","پایش تهدیدهای خارجی و تحولات امنیتی منطقه."],"BG":["آژانس دولتی امنیت ملی (DANS)","/intel-seal/BG.svg","شناسایی تهدیدهای امنیت ملی و حفاظت از قانون اساسی."],"FI":["سرویس اطلاعات و امنیت فنلاند (SUPO)","/intel-seal/FI.svg","ضدجاسوسی و مقابله با تهدیدهای امنیت داخلی فنلاند."],"TH":["دفتر اطلاعات ملی تایلند (NIA)","/intel-seal/TH.svg","هماهنگی اطلاعات ملی و ارزیابی تهدیدهای تایلند."],"GB":["سرویس اطلاعات مخفی (MI6)","/intel-seal/GB.svg","گردآوری اطلاعات خارجی و ارزیابی تهدیدهای برون‌مرزی."],"US":["آژانس اطلاعات مرکزی (CIA)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Seal_of_the_Central_Intelligence_Agency.svg&width=256","تحلیل اطلاعات خارجی برای تصمیم‌گیری امنیتی آمریکا."],"FR":["اداره کل امنیت خارجی (DGSE)","/intel-seal/FR.svg","پایش تهدیدهای خارجی و حفاظت از منافع فرانسه."],"PL":["آژانس اطلاعات خارجی (AW)","/intel-seal/PL.svg","گردآوری اطلاعات خارجی و ارزیابی تهدیدهای لهستان."],"CN":["وزارت امنیت کشور (MSS)","/intel-seal/CN.svg","اطلاعات دولتی، ضدجاسوسی و حفاظت امنیت ملی چین."],"CA":["سرویس اطلاعات امنیتی کانادا (CSIS)","/intel-seal/CA.svg","مقابله اطلاعاتی با جاسوسی و مداخله خارجی."],"AU":["سازمان اطلاعات امنیتی استرالیا (ASIO)","/intel-seal/AU.svg","ارزیابی تهدیدهای امنیت داخلی استرالیا."],"NZ":["سرویس اطلاعات امنیتی نیوزیلند (NZSIS)","/intel-seal/NZ.svg","ضدجاسوسی و حفاظت از امنیت ملی نیوزیلند."],"IN":["دفتر اطلاعات هند (IB)","/intel-seal/IN.svg","اطلاعات داخلی و ارزیابی تهدیدهای امنیتی هند."],"ZA":["آژانس امنیت دولتی آفریقای جنوبی (SSA)","/intel-seal/ZA.svg","گردآوری اطلاعات امنیتی برای حفاظت از منافع ملی."],"NL":["سرویس اطلاعات و امنیت عمومی (AIVD)","/intel-seal/NL.svg","پایش جاسوسی، افراط‌گرایی و تهدیدهای امنیتی."],"BE":["سرویس امنیت دولتی بلژیک (VSSE)","/intel-seal/BE.svg","اطلاعات غیرنظامی و شناسایی تهدیدهای امنیت داخلی."],"NO":["سرویس امنیت پلیس نروژ (PST)","/intel-seal/NO.svg","بررسی جاسوسی و تهدیدهای امنیتی داخلی نروژ."],"DK":["سرویس اطلاعات دفاعی دانمارک (FE)","/intel-seal/DK.svg","اطلاعات دفاعی و ارزیابی تهدیدهای خارجی دانمارک."],"GR":["سرویس اطلاعات ملی یونان (EYP)","/intel-seal/GR.svg","تحلیل اطلاعات امنیتی و تحولات راهبردی یونان."],"YU":["سازمان امنیت دولتی یوگسلاوی (UDBA)","/intel-seal/YU.svg","امنیت داخلی و ضدجاسوسی در یوگسلاوی فدرال."],"CZ":["سرویس امنیت اطلاعات چک (BIS)","/intel-seal/CZ.svg","شناسایی جاسوسی و تهدیدهای قانون اساسی چک."],"LU":["سرویس اطلاعات لوکزامبورگ (SRE)","/intel-seal/LU.svg","پایش جاسوسی و تهدیدهای امنیتی لوکزامبورگ."],"BR":["آژانس اطلاعات برزیل (ABIN)","/intel-seal/BR.svg","اطلاعات راهبردی برای ارزیابی تهدیدهای برزیل."],"MX":["مرکز ملی اطلاعات مکزیک (CNI)","/intel-seal/MX.svg","تحلیل اطلاعات امنیتی و تهدیدهای سازمان‌یافته."],"SU":["کمیته امنیت دولتی اتحاد شوروی (کاگ‌ب)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/Emblema_KGB.svg&width=256","امنیت دولتی، ضدجاسوسی و اطلاعات خارجی شوروی."],"MN":["آژانس اطلاعات عمومی مغولستان (GIA)","/intel-seal/MN.svg","اطلاعات امنیتی و خارجی برای حفاظت از منافع مغولستان."],"IR":["سازمان اطلاعات و امنیت کشور (ساواک)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/SAVAK.svg&width=256","اطلاعات امنیتی و حفاظت از حکومت پهلوی."],"TR":["سازمان اطلاعات ملی ترکیه (MİT)","https://commons.wikimedia.org/w/index.php?title=Special:FilePath/MAH_Embleme.jpg&width=256","گردآوری اطلاعات راهبردی و خارجی ترکیه."],"ES":["مرکز ملی اطلاعات اسپانیا (CNI)","/intel-seal/ES.svg","تحلیل تهدیدهای داخلی و خارجی اسپانیا."],"PT":["سرویس اطلاعات امنیتی پرتغال (SIS)","/intel-seal/PT.svg","شناسایی تهدیدهای امنیت داخلی و نظم قانون اساسی."],"SE":["سرویس امنیت سوئد (Säpo)","/intel-seal/SE.svg","ضدجاسوسی و حفاظت از امنیت و قانون اساسی سوئد."],"CH":["سرویس اطلاعات فدرال سوئیس (NDB)","/intel-seal/CH.svg","ارزیابی تهدیدهای داخلی و خارجی علیه سوئیس."],"IE":["اطلاعات نظامی ایرلند (G2)","/intel-seal/IE.svg","اطلاعات دفاعی و امنیتی نیروهای مسلح ایرلند."],"AF":["ریاست عمومی امنیت ملی افغانستان (NDS)","/intel-seal/AF.svg","اطلاعات امنیت داخلی دولت پیشین افغانستان."],"SA":["ریاست کل اطلاعات عربستان (GIP)","/intel-seal/SA.svg","اطلاعات راهبردی و تهدیدهای امنیتی عربستان."],"IQ":["سرویس اطلاعات ملی عراق (INIS)","/intel-seal/IQ.svg","گردآوری اطلاعات امنیت ملی و تهدیدهای فرامرزی عراق."],"EG":["سرویس اطلاعات عمومی مصر (GIS)","/intel-seal/EG.svg","ارزیابی اطلاعات خارجی و پشتیبانی از امنیت مصر."],"ET":["سرویس اطلاعات و امنیت ملی اتیوپی (NISS)","/intel-seal/ET.svg","اطلاعات امنیتی برای حفاظت از ثبات اتیوپی."],"AR":["دبیرخانه اطلاعات آرژانتین (SIDE)","/intel-seal/AR.svg","اطلاعات راهبردی و امنیتی دولت آرژانتین."],"CL":["آژانس ملی اطلاعات شیلی (ANI)","/intel-seal/CL.svg","تحلیل تهدیدهای امنیتی و اطلاعات ملی شیلی."],"CO":["اداره ملی اطلاعات کلمبیا (DNI)","/intel-seal/CO.svg","اطلاعات راهبردی درباره تهدیدهای امنیتی کلمبیا."],"PE":["اداره ملی اطلاعات پرو (DINI)","/intel-seal/PE.svg","اطلاعات دفاعی و امنیت ملی پرو."],"VE":["سرویس اطلاعات بولیواری (SEBIN)","/intel-seal/VE.svg","اطلاعات امنیت داخلی و حفاظت از ساختار حکومتی."],"CU":["اداره اطلاعات کوبا (DI)","/intel-seal/CU.svg","اطلاعات خارجی و ارزیابی تحولات بین‌المللی کوبا."],"EE":["سرویس امنیت داخلی استونی (KAPO)","/intel-seal/EE.svg","ضدجاسوسی و حفاظت از نظم قانون اساسی استونی."],"LV":["دفتر حفاظت قانون اساسی لتونی (SAB)","/intel-seal/LV.svg","مقابله با جاسوسی و تهدیدهای قانون اساسی لتونی."],"LT":["اداره امنیت دولتی لیتوانی (VSD)","/intel-seal/LT.svg","اطلاعات تهدیدهای خارجی و فعالیت‌های جاسوسی."],"TB":["اداره اطلاعات تبت","/intel-seal/TB.svg","اطلاعات سیاسی و امنیتی مرتبط با تبت."],"NP":["اداره ملی تحقیقات نپال (NID)","/intel-seal/NP.svg","گردآوری اطلاعات داخلی و ارزیابی تهدیدهای نپال."],"BT":["اداره اطلاعات بوتان","/intel-seal/BT.svg","حفاظت اطلاعاتی از حاکمیت و ثبات بوتان."],"YE":["سازمان امنیت سیاسی یمن (PSO)","/intel-seal/YE.svg","امنیت داخلی و پایش تهدیدهای سیاسی یمن."],"OM":["سرویس امنیت داخلی عمان (ISS)","/intel-seal/OM.svg","شناسایی تهدیدهای داخلی و حفاظت از ثبات عمان."],"IS":["سرویس امنیت ملی ایسلند","/intel-seal/IS.svg","ارزیابی تهدیدهای امنیتی و همکاری اطلاعاتی ایسلند."],"AL":["سرویس اطلاعات دولتی آلبانی (SHISH)","/intel-seal/AL.svg","اطلاعات داخلی و خارجی برای حفاظت از منافع آلبانی."],"UY":["اداره اطلاعات ملی اروگوئه (DNI)","/intel-seal/UY.svg","اطلاعات راهبردی و پشتیبانی از امنیت اروگوئه."],"PY":["اداره ملی اطلاعات پاراگوئه (SNI)","/intel-seal/PY.svg","پایش تهدیدهای امنیتی و تحولات پاراگوئه."],"BO":["اداره کل اطلاعات بولیوی","/intel-seal/BO.svg","اطلاعات امنیتی و راهبردی دولت بولیوی."],"EC":["مرکز اطلاعات راهبردی اکوادور","/intel-seal/EC.svg","تحلیل اطلاعات راهبردی و تهدیدهای اکوادور."],"GT":["اداره اطلاعات راهبردی گواتمالا","/intel-seal/GT.svg","ارزیابی اطلاعات امنیتی و تهدیدهای گواتمالا."],"HN":["اداره اطلاعات ملی هندوراس","/intel-seal/HN.svg","گردآوری اطلاعات امنیتی داخلی و خارجی هندوراس."],"SV":["سازمان اطلاعات دولتی السالوادور","/intel-seal/SV.svg","اطلاعات امنیتی برای پشتیبانی از دولت السالوادور."],"NI":["اداره کل امنیت دولتی نیکاراگوئه","/intel-seal/NI.svg","پایش تهدیدهای سیاسی و امنیت داخلی نیکاراگوئه."],"CR":["اداره اطلاعات و امنیت کاستاریکا (DIS)","/intel-seal/CR.svg","شناسایی تهدیدهای امنیت داخلی کاستاریکا."],"PA":["سرویس ملی اطلاعات پاناما (SENIS)","/intel-seal/PA.svg","گردآوری اطلاعات امنیتی و حفاظت از پاناما."],"DO":["اداره ملی تحقیقات جمهوری دومینیکن","/intel-seal/DO.svg","اطلاعات امنیتی و تحقیقاتی جمهوری دومینیکن."],"HT":["آژانس ملی اطلاعات هائیتی","/intel-seal/HT.svg","ارزیابی تهدیدهای امنیتی و پشتیبانی از دولت هائیتی."],"LR":["سرویس اطلاعات لیبریا","/intel-seal/LR.svg","گردآوری اطلاعات امنیت ملی و تهدیدهای لیبریا."],"PH":["آژانس هماهنگی اطلاعات ملی فیلیپین (NICA)","/intel-seal/PH.svg","هماهنگی دستگاه‌های اطلاعاتی و تحلیل تهدیدهای فیلیپین."],"SK":["سرویس اطلاعات اسلواکی (SIS)","/intel-seal/SK.svg","اطلاعات داخلی و خارجی و مقابله با جاسوسی اسلواکی."],"CP":["اداره اطلاعات حزب کمونیست چین","/intel-seal/CP.svg","اطلاعات حزبی برای پشتیبانی از رهبری حزب کمونیست چین."],"TU":["اداره امنیت دولتی تووا","/intel-seal/TU.svg","حفاظت امنیت دولتی در جمهوری خودمختار تووا."],"MZ":["اداره اطلاعات منچوکوئو","/intel-seal/MZ.svg","اطلاعات امنیتی برای پشتیبانی از حکومت منچوکوئو."],"AT":["اداره حفاظت از قانون اساسی و مبارزه با تروریسم اتریش (DSN)","/intel-seal/AT.svg","مقابله با جاسوسی و تهدیدهای قانون اساسی اتریش."]};
     let S = {
-      season: 'wait',
+      season: 'loading',
       p: null,
       taken: [],
       owners: {},
@@ -3399,6 +3399,20 @@
     }
 
     // Fetch live state from backend
+    async function syncSeasonFromHealth() {
+      try {
+        const healthRes = await fetch('/health', { cache: 'no-store' });
+        const health = await healthRes.json();
+        if (healthRes.ok && health.season) {
+          S.season = health.season === 'alive' ? 'live' : health.season;
+          return true;
+        }
+      } catch (healthError) {
+        console.warn('Could not read public season status:', healthError);
+      }
+      return false;
+    }
+
     async function fetchState() {
       try {
         const initData = await getTelegramInitData();
@@ -3422,7 +3436,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ init: initData })
         });
-        const data = await res.json();
+        let data = {};
+        try { data = await res.json(); } catch (parseError) { data = {}; }
         // Keep the public season phase synchronized even when membership or Telegram auth blocks game data.
         if (data.s && data.s.season) {
           S.season = data.s.season === 'alive' ? 'live' : data.s.season;
@@ -3454,6 +3469,9 @@
           } catch (healthError) {
             console.warn('Could not read public season status:', healthError);
           }
+          if (!(data.s && data.s.season)) await syncSeasonFromHealth();
+          if (res.status >= 500) S.stateError = true;
+          onStateUpdated();
           console.warn('Game state request was rejected:', res.status);
           return;
         }
@@ -3482,6 +3500,8 @@
           S.army_equipment = data.s.army_equipment || S.army_equipment;
           S.revolution = data.s.revolution || S.revolution;
           S.starting_profiles = data.s.starting_profiles || S.starting_profiles;
+          S.government = data.s.government || null;
+          S.stateError = false;
           if (data.s.bg_music) S.bg_music = data.s.bg_music;
           if (data.s.membership) {
             S.membership = data.s.membership;
@@ -3490,7 +3510,12 @@
           onStateUpdated();
         }
       } catch(e) {
-        console.log('Using local client state');
+        console.error('Game state could not be loaded:', e);
+        if (S.season === 'loading' || !S.p) {
+          await syncSeasonFromHealth();
+          S.stateError = true;
+          try { onStateUpdated(); } catch (renderError) { console.error(renderError); }
+        }
       }
     }
 
@@ -3555,8 +3580,10 @@
 
     function onStateUpdated() {
       if (S.season === 'alive') S.season = 'live';
-      updateStats();
-      renderCards();
+      // A rendering error in one card or add-on must never leave the default
+      // screen in place (it used to show "season not started" during a live season).
+      try { updateStats(); } catch (err) { console.error('updateStats failed', err); }
+      try { renderCards(); } catch (err) { console.error('renderCards failed', err); }
       const waitScreen = document.getElementById('section-waiting-room');
       const selection = document.getElementById('section-selection');
       const title = document.getElementById('season-screen-title');
@@ -3567,7 +3594,15 @@
       const panel = document.getElementById('country-filter-panel');
       const cards = document.getElementById('cards-view-wrap');
       const map = document.getElementById('map-view-container');
-      if (S.season === 'wait') {
+      if (S.season === 'loading') {
+        if (waitScreen) waitScreen.style.display = 'block';
+        if (selection) selection.style.display = 'none';
+        if (title) title.textContent = S.stateError ? 'اتصال به سرور برقرار نشد' : 'در حال اتصال به سرور…';
+        if (message) message.textContent = S.stateError ? 'اطلاعات بازی دریافت نشد. اینترنت را بررسی کنید و Mini App را دوباره باز کنید.' : 'وضعیت سیزن و اطلاعات کشور در حال دریافت است.';
+        if (dossier) dossier.style.display = 'none';
+        if (actions) actions.style.display = 'none';
+        if (banner) banner.style.display = 'none';
+      } else if (S.season === 'wait') {
         if (waitScreen) waitScreen.style.display = 'block';
         if (selection) selection.style.display = 'none';
         if (title) title.textContent = 'سیزن هنوز شروع نشده است';
@@ -3597,7 +3632,7 @@
         if (waitScreen) waitScreen.style.display = 'block';
         if (selection) selection.style.display = 'none';
         if (title) title.textContent = 'مدیریت کشور';
-        if (message) message.textContent = (S.p && S.p.c) ? 'سیزن فعال است؛ اطلاعات و وضعیت کشور تحت فرمانروایی شما در این بخش نمایش داده می‌شود.' : 'سیزن فعال است، اما هنوز کشوری برای حساب شما ثبت نشده است. برای اختصاص کشور به ادمین پیام دهید و این شناسه را بفرستید: '+(S.uid||'')+(S.p&&S.p.username?' (@'+S.p.username+')':'');
+        if (message) message.textContent = (S.stateError && !(S.p && S.p.c)) ? 'سیزن فعال است، اما اطلاعات کشور شما از سرور دریافت نشد. چند لحظه بعد Mini App را دوباره باز کنید.' : (S.p && S.p.c) ? 'سیزن فعال است؛ اطلاعات و وضعیت کشور تحت فرمانروایی شما در این بخش نمایش داده می‌شود.' : 'سیزن فعال است، اما هنوز کشوری برای حساب شما ثبت نشده است. برای اختصاص کشور به ادمین پیام دهید و این شناسه را بفرستید: '+(S.uid||'')+(S.p&&S.p.username?' (@'+S.p.username+')':'');
         if (dossier) dossier.style.display = 'block';
         if (actions) actions.style.display = 'none';
         if (banner) banner.style.display = 'none';
@@ -3606,7 +3641,7 @@
       if (panel) panel.style.display = canChoose ? 'block' : 'none';
       if (cards) cards.style.display = canChoose && currentViewMode === 'cards' ? 'block' : 'none';
       if (map) map.style.display = canChoose && currentViewMode === 'map' ? 'block' : 'none';
-      if (S.season === 'live') renderLiveTab(liveTab);
+      if (S.season === 'live') { try { renderLiveTab(liveTab); } catch (err) { console.error('renderLiveTab failed', err); } }
       else { const liveNav = document.getElementById('live-bottom-nav'); if (liveNav) liveNav.style.display = 'none'; const a = document.getElementById('btn-view-cards'); if (a) a.style.display = 'inline-flex'; }
     }
 
@@ -3988,7 +4023,7 @@
         const warCard = `<section class="diplomacy-war-card diplomacy-war-standalone"><img src="https://media.subbrit.org.uk/10295/1552674747-southkensingtonold.jpg?auto=compress&fm=jpg&v=20261121revolution-partyflags-icons-mobile" alt="اتاق تاریخی بررسی نقشه‌ها" title="آرشیو Subterranea Britannica" onerror="this.remove()"><div><strong>مرکز نبرد</strong><small>در این بخش وضعیت رسمی اعلام نبرد و اطلاعیه‌های مرتبط با سیزن پیگیری می‌شود. امکان استفاده از این بخش فقط پس از فعال‌سازی توسط مدیر سیزن فراهم است.</small></div><button class="btn" ${d.war_open ? "" : "disabled"} onclick="showToast(&quot;مرکز نبرد برای پیگیری وضعیت رسمی سیزن فعال است.&quot;)">${d.war_open ? "پیگیری وضعیت" : "غیرفعال"}</button></section>`;
         const cards=others.map(x=>{
           const info=COUNTRIES[x.code]||{},factionKey=info.faction||x.faction||'neutral',fx=FACTIONS[factionKey]||FACTIONS.neutral,relItem=relationFor(x),pending=(d.outgoing||[]).some(v=>v.to_country===x.code)||(d.incoming||[]).some(v=>v.from_country===x.code);
-          const status=relItem?'سفارت برقرار':pending?'در انتظار پاسخ':'بدون سفارت';
+          const status=relItem?(relItem.auto_faction?'سفارت جناحی':'سفارت برقرار'):pending?'در انتظار پاسخ':'بدون سفارت';
           const regime=getRegimeCategory({...info,...x});
           return '<button type="button" class="management-country-row diplomacy-country-option" data-country-search="'+(countryName(x)+' '+(x.ruler||'')+' '+x.code+' '+regime.label).toLowerCase()+'" onclick="openDiplomacyCountry(\''+x.code+'\')"><img class="management-mini-flag" src="'+(info.flag_url||FALLBACK_FLAG)+'" alt="" onerror="this.onerror=null;this.src=\''+FALLBACK_FLAG+'\'"><span><strong>'+countryName(x)+'</strong><small>'+(x.ruler||'فرمانروا')+' · '+status+'</small></span><span class="diplomacy-country-tags"><span class="tactical-badge badge-'+factionKey+'"><img src="'+(fx.badge_url||'static/badges/no-faction.svg')+'" class="badge-icon-img" alt="" onerror="this.onerror=null;this.src=\'static/badges/no-faction.svg\'">'+(fx.fa||'بدون جناح')+'</span><span class="tactical-badge regime-chip regime-'+regime.key+'" title="نوع حکومت"><img src="'+(regime.badge_url||'static/badges/no-faction.svg')+'" class="badge-icon-img" alt="" onerror="this.onerror=null;this.src=\'static/badges/no-faction.svg\'">'+escapeHtml(regime.label)+'</span></span><b class="diplomacy-row-arrow">‹</b></button>';
         }).join('');
@@ -4004,7 +4039,7 @@
           const identity = `<div class="diplomacy-profile-head"><img class="diplomacy-profile-flag" src="${escapeHtml(flag)}" alt="" onerror="this.remove()"><div><small>پرونده دیپلماتیک کشور</small><h3>${escapeHtml(countryName(selected))}</h3><p>${escapeHtml(selected.name_en||info.name_en||selected.code)} · فرمانروا: ${escapeHtml(selected.ruler||"نامشخص")}</p><div class="diplomacy-country-tags diplomacy-profile-tags"><span class="tactical-badge badge-${escapeHtml(factionKey)}"><img src="${escapeHtml(factionInfo.badge_url||"static/badges/no-faction.svg")}" class="badge-icon-img" alt="" onerror="this.onerror=null;this.src='static/badges/no-faction.svg'">${escapeHtml(factionInfo.fa||"بدون جناح")}</span><span class="tactical-badge regime-chip regime-${regimeInfo.key}" title="نوع حکومت"><img src="${escapeHtml(regimeInfo.badge_url||"static/badges/no-faction.svg")}" class="badge-icon-img" alt="" onerror="this.onerror=null;this.src='static/badges/no-faction.svg'">${escapeHtml(regimeInfo.label)}</span></div></div></div>`;
           if(rel){
             detail='<section class="diplomacy-country-panel">'+
-              '<div class="diplomacy-panel-top"><button class="management-back" type="button" onclick="closeDiplomacyCountry()">بازگشت به فهرست کشورها</button><span class="diplomacy-status-pill is-active">سفارت متقابل برقرار است</span></div>'+identity+
+              '<div class="diplomacy-panel-top"><button class="management-back" type="button" onclick="closeDiplomacyCountry()">بازگشت به فهرست کشورها</button><span class="diplomacy-status-pill is-active">'+(rel.auto_faction?'سفارت خودکار هم‌جناح':'سفارت متقابل برقرار است')+'</span></div>'+identity+
               '<div class="diplomacy-section-caption">خدمات و توافق‌های دوجانبه</div>'+
               '<div class="diplomacy-actions-grid">'+
               '<button class="diplomacy-action-card" onclick="openDiplomacyTool(\'transfer\')"><img src="https://upload.wikimedia.org/wikipedia/commons/8/83/Bundesarchiv_Bild_183-2007-0307-509%2C_Deutsche_Bank_Disconto_Gesellschaft%2C_Innenansicht.jpg" onerror="this.onerror=null;this.src=&quot;/static/diplomacy/transfer.svg&quot;" loading="lazy" decoding="async" alt="بانک و عملیات مالی در دهه ۱۹۳۰"><strong>انتقال پول</strong><small>ثبت مبلغ و توضیح؛ انتقال پس از تأیید کشور مقصد</small></button>'+
@@ -4014,7 +4049,7 @@
               '</div>'+
                '<div id="diplomacy-tool-panel" class="diplomacy-tool-panel" style="display:none"></div>'+
                (noWar?'<div class="diplomacy-notice">پیمان عدم تجاوز تا '+new Date(rel.pact_until*1000).toLocaleDateString('fa-IR')+' برقرار است؛ امکان اعلام نبرد در مدت پیمان غیرفعال است.</div>':'')+
-               '<button type="button" class="btn btn-danger diplomacy-close-button" onclick="closeEmbassy('+Number(selected.uid||0)+')">تعطیل کردن سفارت در این کشور</button>'+
+               (rel.auto_faction?'<div class="diplomacy-notice">این سفارت چون هر دو کشور عضو یک جناح هستید خودکار برقرار شده و هزینه‌ای ندارد. اگر یکی از دو کشور از جناح خارج شود، این سفارت خودکار بسته می‌شود.</div>':'<button type="button" class="btn btn-danger diplomacy-close-button" onclick="closeEmbassy('+Number(selected.uid||0)+')">تعطیل کردن سفارت در این کشور</button>')+
                '</section>';
           }else{
             const pending=(d.outgoing||[]).some(v=>v.to_country===selected.code),pendingIncoming=(d.incoming||[]).some(v=>v.from_country===selected.code);
@@ -4046,7 +4081,7 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.detained_spies=Array.isArray(data.s.detained_spies)?data.s.detained_spies:S.detained_spies;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.detained_spies=Array.isArray(data.s.detained_spies)?data.s.detained_spies:S.detained_spies;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;if('government' in data.s)S.government=data.s.government;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
         if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(liveTab==='statement'||liveTab==='feedback'){/* composer clears itself */}else showWaitingRoom();
@@ -4932,6 +4967,7 @@
   <script src="/static/bk_military_extra.js?v=20261211forces1"></script>
   <script src="/static/bk_military.js?v=20261211forces2"></script>
   <script src="/static/bk_research.js?v=20261211tech3"></script>
+  <script src="/static/bk_government.js?v=20261215gov1"></script>
   <script src="/static/bk_focus.js?v=20261214focus3"></script>
   
   <script src="/static/bk_world_events.js?v=20261214we3"></script>
