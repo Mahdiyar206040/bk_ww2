@@ -193,6 +193,7 @@
       '<div><small>افتخارات ثبت‌شده</small><strong>' + numberFa(achievements.length) + '</strong></div>' +
       '<div><small>ثبت‌نام باز</small><strong>' + numberFa(openCount) + ' رویداد</strong></div></div></div>' +
       '<img src="' + esc(SOURCES.worldcup.image) + '" alt="تصویر تاریخی جام جهانی فوتبال" onerror="this.onerror=null;this.src=\'/static/diplomacy/economy.svg\'"></div>' +
+      (typeof window.renderCrisesSection === 'function' ? window.renderCrisesSection() : '') +
       '<div class="we-section-head"><div><small>CALENDAR</small><h4>تقویم رویدادها</h4></div><span>ثبت‌نام از دو سال پیش از رویداد تا پایان سال رویداد</span></div>' +
       famTabs + '<div class="we-grid">' + (cards || '<div class="we-empty">رویدادی برای نمایش وجود ندارد.</div>') + '</div>' +
       '<div class="we-section-head"><div><small>NATIONAL HONOURS</small><h4>آرشیو دستاوردهای کشور</h4></div><span>افتخارات فرمانروایی شما</span></div>' +

@@ -852,7 +852,8 @@ MILITARY_CATALOG = {
 from military_forces import country_catalog, production_fields
 from country_profiles import POLITICAL_POWER_CAP, daily_rates, public_profiles, starting_profile
 from government import (cabinet_action, cabinet_payload, election_action, election_payload, government_effects,
-                        process_election)
+                        process_election, congress_action, congress_payload, process_congress)
+from crises import process_crises, crisis_respond, crisis_donate, crises_payload
 
 
 def player_government(player):
@@ -868,9 +869,20 @@ def refresh_election(player):
     """Hold a due election for a democracy. Returns True when the player changed."""
     if not player or not player.get("c") or player_government(player) != "democracy":
         return False
-    before = json.dumps(player.get("election"), sort_keys=True, ensure_ascii=False)
-    process_election(player, research_game_year(kget), safe_float)
-    return json.dumps(player.get("election"), sort_keys=True, ensure_ascii=False) != before
+    before = json.dumps([player.get("election"), player.get("congress")], sort_keys=True, ensure_ascii=False)
+    year = research_game_year(kget)
+    process_election(player, year, safe_float)
+    process_congress(player, year, safe_float)
+    return json.dumps([player.get("election"), player.get("congress")], sort_keys=True, ensure_ascii=False) != before
+
+
+def refresh_crises(player):
+    """Apply the historical disasters of the current game year. Returns True when the player changed."""
+    if not player or not player.get("c"):
+        return False
+    before = json.dumps(player.get("crises"), sort_keys=True, ensure_ascii=False)
+    process_crises(player, research_game_year(kget), safe_float, safe_int, safe_int(player.get("income_base")))
+    return json.dumps(player.get("crises"), sort_keys=True, ensure_ascii=False) != before
 from research import (BUILDING_TECH, TECHS, TECH_BRANCHES, TECH_ITEMS, tech_items_for, advance_research, required_tech_for, research_action,
                       research_slots, researched, reset_game_clock, start_game_clock, tech_tree_payload, year_info,
                       game_year as research_game_year, sync_game_clock)
@@ -2726,9 +2738,20 @@ def government_state_payload(player):
     try:
         gov = player_government(player)
         return {"type": gov, "cabinet": cabinet_payload(player, gov),
-                "election": election_payload(player, research_game_year(kget), gov, election_campaign_money(player))}
+                "election": election_payload(player, research_game_year(kget), gov, election_campaign_money(player)),
+                "congress": congress_payload(player, research_game_year(kget), gov, political_support_for(player.get("c"), player))}
     except Exception as exc:
         print(f"[government-state-error] {type(exc).__name__}: {exc}")
+        return None
+
+
+def crises_state_payload(uid, player, players):
+    if not player or not player.get("c"):
+        return None
+    try:
+        return crises_payload(player, uid, research_game_year(kget), players, safe_int(player.get("income_base")))
+    except Exception as exc:
+        print(f"[crises-state-error] {type(exc).__name__}: {exc}")
         return None
 
 
@@ -2909,6 +2932,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "army_equipment": {item_id: equipment_class(item) for item_id, item in catalog.items() if equipment_class(item)},
         "revolution": revolution_status(player) if player else None,
         "government": government_state_payload(player),
+        "crises": crises_state_payload(uid, player, players),
         "starting_profiles": public_profiles(COUNTRIES.keys()),
         "taken": taken_codes,
         "owners": owners,
@@ -3150,6 +3174,7 @@ async def _api_handler_impl(request):
                 changed = ensure_economy(player)
                 changed = apply_daily_economy(player) or changed
                 changed = refresh_election(player) or changed
+                changed = refresh_crises(player) or changed
                 if changed:
                     pset(uid, player)
 
@@ -3209,6 +3234,37 @@ async def _api_handler_impl(request):
                                             election_campaign_money(player))
                 if error is None:
                     pset(uid, player)
+
+        elif action in ("congress_propose", "congress_lobby", "congress_repeal", "crisis_respond", "crisis_donate"):
+            if not player or not player.get("c"):
+                error = "ابتدا باید یک کشور انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            elif action.startswith("congress_"):
+                if player_government(player) != "democracy":
+                    error = "کنگره فقط در کشورهای دموکراسی فعال است."
+                else:
+                    apply_daily_economy(player)
+                    error = congress_action(player, body, action, research_game_year(kget),
+                                            political_support_for(player.get("c"), player), safe_float)
+                    if error is None:
+                        pset(uid, player)
+            elif action == "crisis_respond":
+                apply_daily_economy(player)
+                error = crisis_respond(player, body, safe_float, safe_int, safe_int(player.get("income_base")))
+                if error is None:
+                    pset(uid, player)
+            else:
+                victim_uid = str(body.get("target_uid") or "").strip()
+                victim = pget(int(victim_uid)) if victim_uid.isdigit() else None
+                if not victim or not victim.get("c"):
+                    error = "کشور درخواست‌کننده پیدا نشد."
+                else:
+                    error = crisis_donate(player, uid, victim, victim_uid, body, safe_float, safe_int,
+                                          safe_int(player.get("income_base")))
+                    if error is None:
+                        pset(uid, player)
+                        pset(int(victim_uid), victim)
 
         elif action in ("economy_build", "economy_tax", "economy_bank"):
             if not player or not player.get("c"):

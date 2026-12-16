@@ -22,6 +22,7 @@
     research_pct        درصد کاهش زمان همهٔ پژوهش‌ها
 """
 import hashlib
+from crises import crisis_effects
 import random
 import time
 
@@ -251,6 +252,9 @@ def government_effects(player, government=None):
     mandate = election.get("mandate") if isinstance(election, dict) else None
     if isinstance(mandate, dict) and (government is None or government == "democracy"):
         _sum_effects(total, mandate.get("effects"))
+    if government is None or government == "democracy":
+        _sum_effects(total, congress_effects(player))
+    _sum_effects(total, crisis_effects(player))
     for key, cap in EFFECT_CAPS.items():
         total[key] = round(max(-cap, min(cap, total[key])), 2)
     return total
@@ -539,3 +543,249 @@ def election_payload(player, year, government, campaign_money):
             "rules": {"campaign_power": ELECTION_CAMPAIGN_POWER, "campaign_money": campaign_money, "campaign_gain": ELECTION_CAMPAIGN_GAIN,
                       "campaign_cap": ELECTION_CAMPAIGN_CAP, "switch_power": ELECTION_SWITCH_POWER, "interval": ELECTION_INTERVAL_YEARS},
             "historical": code in HISTORICAL_CANDIDATES}
+
+
+# ---------------------------------------------------------------- congress (democracies)
+"""کنگره / پارلمان کشورهای دموکراسی.
+
+کرسی‌ها از همان محبوبیت احزاب صفحهٔ خانه ساخته می‌شوند: سهم دموکراسی میان احزاب
+انتخاباتی (به نسبت آرای آخرین انتخابات یا نظرسنجی) و بقیه میان کمونیست‌ها،
+فاشیست‌ها و سلطنت‌طلبان تقسیم می‌شود. بازیکن لایحه پیشنهاد می‌کند، در دورهٔ بحث با
+لابی آرا را جابه‌جا می‌کند و در پایان رأی‌گیری انجام می‌شود. قانون مصوب تا مدت
+مشخصی (سال بازی) اثر دارد.
+"""
+
+LEGISLATURES = {
+    "US": ("کنگرهٔ ایالات متحده", 531), "GB": ("پارلمان بریتانیا", 615), "FR": ("مجلس ملی فرانسه", 618),
+    "PL": ("سجم لهستان", 444), "CN": ("یوان قانون‌گذاری", 194), "IN": ("مجلس قانون‌گذاری مرکزی", 145),
+    "CZ": ("مجلس ملی چکسلواکی", 300), "BR": ("کنگرهٔ ملی برزیل", 300), "MX": ("کنگرهٔ اتحادیهٔ مکزیک", 173),
+    "TR": ("مجلس کبیر ملی ترکیه", 399), "CH": ("مجمع فدرال سوئیس", 231), "IE": ("دایل ایرن", 138),
+    "AR": ("کنگرهٔ ملی آرژانتین", 188), "CL": ("کنگرهٔ ملی شیلی", 192), "CO": ("کنگرهٔ کلمبیا", 175),
+    "PE": ("کنگرهٔ پرو", 182), "CU": ("کنگرهٔ کوبا", 216), "IS": ("آلتینگ", 49), "PH": ("مجمع ملی فیلیپین", 98),
+}
+CONGRESS_DEBATE_SECONDS = 4 * 3600
+CONGRESS_COOLDOWN_SECONDS = 8 * 3600
+CONGRESS_MAX_LAWS = 3
+CONGRESS_LOBBY_POWER = 12
+CONGRESS_LOBBY_GAIN = 0.05      # fraction of all seats moved to "yes"
+CONGRESS_LOBBY_MAX = 3
+CONGRESS_FAIL_SATISFACTION = 2
+
+BLOCS = {
+    "communism": {"fa": "فراکسیون کمونیست", "color": "#dc2626"},
+    "fascism": {"fa": "ملی‌گرایان افراطی", "color": "#6b7280"},
+    "monarchy": {"fa": "سلطنت‌طلبان", "color": "#7c3aed"},
+}
+PLATFORM_COLORS = {"conservative": "#2563eb", "labour": "#e11d48", "liberal": "#f59e0b", "nationalist": "#0d9488",
+                   "agrarian": "#16a34a", "populist": "#c026d3"}
+
+
+def _bill(name_fa, name_en, desc, cost, years, effects, support, min_year=1934):
+    return {"name_fa": name_fa, "name_en": name_en, "desc": desc, "cost": cost, "years": years,
+            "effects": effects, "support": support, "min_year": min_year}
+
+
+# support: share of each faction that votes yes (0..1). Missing factions vote 0.3 yes.
+BILLS = {
+    "social_security": _bill("قانون تأمین اجتماعی", "Social Security Act", "بیمهٔ بازنشستگی و بیکاری برای کارگران", 25, 2,
+                             {"satisfaction_daily": 1.0, "income_pct": -3},
+                             {"labour": .95, "populist": .9, "communism": .8, "liberal": .55, "agrarian": .5, "conservative": .15, "nationalist": .3, "fascism": .1, "monarchy": .25}),
+    "public_works": _bill("قانون عمران و اشتغال", "Works Progress Administration", "سدسازی، جاده و اشتغال دولتی برای بیکاران", 30, 2,
+                          {"resource_pct": 8, "satisfaction_daily": 0.5, "income_pct": -5},
+                          {"labour": .9, "agrarian": .8, "populist": .85, "communism": .6, "liberal": .45, "conservative": .2, "nationalist": .5, "fascism": .4, "monarchy": .3}),
+    "revenue_act": _bill("اصلاح نظام مالیاتی", "Revenue Act", "مالیات بر سود شرکت‌ها و درآمدهای بالا", 25, 2,
+                         {"income_pct": 9, "satisfaction_daily": -0.5},
+                         {"conservative": .8, "liberal": .7, "nationalist": .55, "labour": .35, "agrarian": .4, "populist": .15, "communism": .2, "fascism": .4, "monarchy": .6}),
+    "farm_relief": _bill("قانون یارانهٔ کشاورزی", "Agricultural Adjustment Act", "خرید تضمینی محصول و وام کم‌بهره به کشاورزان", 20, 2,
+                         {"resource_pct": 5, "satisfaction_daily": 0.5, "income_pct": -2},
+                         {"agrarian": .95, "populist": .8, "labour": .6, "conservative": .45, "liberal": .35, "nationalist": .5, "communism": .45, "fascism": .3, "monarchy": .55}),
+    "research_council": _bill("بودجهٔ شورای پژوهش ملی", "National Defense Research Committee", "تأمین مالی دانشگاه‌ها و آزمایشگاه‌های دولتی", 30, 2,
+                              {"research_pct": 8, "income_pct": -3},
+                              {"liberal": .9, "labour": .65, "conservative": .5, "nationalist": .6, "agrarian": .3, "populist": .35, "communism": .5, "fascism": .45, "monarchy": .3}, 1936),
+    "defense_budget": _bill("قانون بودجهٔ دفاعی", "Naval Expansion Act", "کارخانه‌های تسلیحاتی، کشتی‌سازی و تأمین مواد اولیه", 35, 2,
+                            {"manpower_pct": 8, "resource_pct": 6, "income_pct": -4},
+                            {"nationalist": .95, "conservative": .75, "fascism": .9, "monarchy": .7, "liberal": .4, "labour": .3, "agrarian": .3, "populist": .35, "communism": .15}, 1936),
+    "neutrality_act": _bill("قانون بی‌طرفی", "Neutrality Act", "دوری از جنگ‌های خارجی و تمرکز بر کشور", 20, 2,
+                            {"satisfaction_daily": 0.6, "power_daily": 0.5, "manpower_pct": -6},
+                            {"agrarian": .85, "populist": .7, "liberal": .55, "conservative": .5, "labour": .5, "nationalist": .25, "communism": .4, "fascism": .2, "monarchy": .5}),
+    "selective_service": _bill("قانون خدمت وظیفهٔ عمومی", "Selective Training and Service Act", "ثبت‌نام اجباری جوانان برای آموزش نظامی", 40, 2,
+                               {"manpower_pct": 15, "satisfaction_daily": -0.6},
+                               {"nationalist": .95, "fascism": .95, "conservative": .65, "monarchy": .7, "liberal": .3, "labour": .25, "agrarian": .25, "populist": .2, "communism": .1}, 1939),
+    "lend_lease": _bill("قانون وام و اجاره", "Lend-Lease Act", "پشتیبانی صنعتی و مالی از متحدان", 35, 2,
+                        {"power_daily": 1.0, "resource_pct": 4, "income_pct": -3},
+                        {"liberal": .8, "labour": .7, "conservative": .45, "nationalist": .45, "agrarian": .2, "populist": .3, "communism": .35, "fascism": .05, "monarchy": .4}, 1940),
+    "war_powers": _bill("قانون اختیارات جنگی", "War Powers Act", "اختیارات ویژهٔ دولت برای اقتصاد و ارتش در زمان جنگ", 45, 2,
+                        {"power_daily": 2.0, "manpower_pct": 6, "satisfaction_daily": -0.8},
+                        {"nationalist": .9, "fascism": .85, "conservative": .6, "monarchy": .6, "liberal": .3, "labour": .3, "agrarian": .3, "populist": .25, "communism": .2}, 1941),
+}
+
+
+def congress_state(player):
+    state = player.get("congress")
+    if not isinstance(state, dict):
+        state = {}
+    state.setdefault("laws", [])
+    state.setdefault("history", [])
+    state.setdefault("cooldown_until", 0)
+    player["congress"] = state
+    return state
+
+
+def _largest_remainder(shares, total):
+    whole = sum(shares.values()) or 1
+    raw = {k: v * total / whole for k, v in shares.items()}
+    out = {k: int(v) for k, v in raw.items()}
+    for k in sorted(raw, key=lambda key: raw[key] - out[key], reverse=True)[: total - sum(out.values())]:
+        out[k] += 1
+    return out
+
+
+def congress_factions(code, player, support, year):
+    """Seats per faction from the home-page party popularity (support dict)."""
+    name, total = LEGISLATURES.get(code, ("پارلمان ملی", 300))
+    est = election_state(player, year)
+    cands = election_candidates(code)
+    votes = (est.get("last_result") or {}).get("votes") or election_polls(code, player, est)
+    ruling_id = (est.get("mandate") or {}).get("candidate_id") or max(votes, key=votes.get)
+    dem = max(0.0, float(support.get("democracy") or 0))
+    shares = {}
+    for cand in cands:
+        shares["p:" + cand["id"]] = dem * float(votes.get(cand["id"], 0)) / 100.0
+    for bloc in BLOCS:
+        shares["b:" + bloc] = max(0.0, float(support.get(bloc) or 0))
+    seats = _largest_remainder(shares, total)
+    factions = []
+    for cand in cands:
+        fid = "p:" + cand["id"]
+        factions.append({"id": fid, "name_fa": cand["party_fa"], "leader_fa": cand["name_fa"], "platform": cand["platform"],
+                         "color": PLATFORM_COLORS.get(cand["platform"], "#64748b"), "seats": seats.get(fid, 0),
+                         "ruling": cand["id"] == ruling_id})
+    for bloc, meta in BLOCS.items():
+        fid = "b:" + bloc
+        if seats.get(fid, 0) > 0:
+            factions.append({"id": fid, "name_fa": meta["fa"], "leader_fa": "", "platform": bloc, "color": meta["color"],
+                             "seats": seats[fid], "ruling": False})
+    return name, total, factions
+
+
+def _bill_vote(bill, factions, total, satisfaction, lobby):
+    yes = 0.0
+    breakdown = []
+    for f in factions:
+        share = float(bill["support"].get(f["platform"], 0.25))
+        # Opposition parties never vote as a block for the government's bill.
+        share = max(share, 0.8) if f["ruling"] else share * 0.75
+        share = max(0.0, min(1.0, share + (float(satisfaction) - 50) / 400.0))
+        breakdown.append({"id": f["id"], "yes": round(f["seats"] * share)})
+        yes += f["seats"] * share
+    yes += total * CONGRESS_LOBBY_GAIN * lobby
+    return int(round(min(total, yes))), breakdown
+
+
+def process_congress(player, year, safe_float):
+    """Resolve finished debates and expire old laws. Returns a result dict when a vote happened."""
+    state = congress_state(player)
+    state["laws"] = [law for law in state["laws"] if int(law.get("until_year") or 0) > int(year)]
+    debate = state.get("debate")
+    if not isinstance(debate, dict) or int(debate.get("ends_at") or 0) > int(time.time()):
+        return None
+    bill = BILLS.get(debate.get("bill_id"))
+    state["debate"] = None
+    if not bill:
+        return None
+    total = int(debate.get("total") or 1)
+    rng = random.Random(_seed(_country_code(player), debate.get("bill_id"), debate.get("ends_at")))
+    yes = int(debate.get("projected") or 0) + int(round(total * rng.uniform(-0.03, 0.03)))
+    yes = max(0, min(total, yes))
+    passed = yes * 2 > total
+    result = {"bill_id": debate["bill_id"], "name_fa": bill["name_fa"], "yes": yes, "no": total - yes, "total": total,
+              "passed": passed, "year": int(year), "at": int(time.time())}
+    if passed:
+        state["laws"] = [l for l in state["laws"] if l.get("bill_id") != debate["bill_id"]][-(CONGRESS_MAX_LAWS - 1):]
+        state["laws"].append({"bill_id": debate["bill_id"], "name_fa": bill["name_fa"], "effects": dict(bill["effects"]),
+                              "since_year": int(year), "until_year": int(year) + int(bill["years"])})
+    else:
+        player["satisfaction"] = max(0.0, safe_float(player.get("satisfaction")) - CONGRESS_FAIL_SATISFACTION)
+    state["history"] = (state.get("history") or [])[-5:] + [result]
+    state["last_result"] = result
+    return result
+
+
+def congress_effects(player):
+    state = (player or {}).get("congress") or {}
+    total = {}
+    for law in state.get("laws") or []:
+        _sum_effects(total, law.get("effects"))
+    return total
+
+
+def congress_action(player, body, action, year, support, safe_float):
+    code = _country_code(player)
+    state = congress_state(player)
+    process_congress(player, year, safe_float)
+    now = int(time.time())
+    if action == "congress_repeal":
+        bill_id = str(body.get("bill_id") or "")
+        if not any(l.get("bill_id") == bill_id for l in state["laws"]):
+            return "این قانون فعال نیست."
+        state["laws"] = [l for l in state["laws"] if l.get("bill_id") != bill_id]
+        return None
+    if action == "congress_lobby":
+        debate = state.get("debate")
+        if not debate:
+            return "هیچ لایحه‌ای در دست بررسی نیست."
+        if int(debate.get("lobby") or 0) >= CONGRESS_LOBBY_MAX:
+            return "لابی برای این لایحه به سقف رسیده است."
+        if safe_float(player.get("power")) < CONGRESS_LOBBY_POWER:
+            return f"لابی {CONGRESS_LOBBY_POWER} قدرت سیاسی لازم دارد."
+        player["power"] = round(safe_float(player.get("power")) - CONGRESS_LOBBY_POWER, 2)
+        debate["lobby"] = int(debate.get("lobby") or 0) + 1
+        debate["projected"] = min(int(debate["total"]), int(debate["projected"]) + int(round(debate["total"] * CONGRESS_LOBBY_GAIN)))
+        return None
+    # congress_propose
+    bill_id = str(body.get("bill_id") or "")
+    bill = BILLS.get(bill_id)
+    if not bill:
+        return "لایحه معتبر نیست."
+    if state.get("debate"):
+        return "یک لایحه هم‌اکنون در کنگره در حال بررسی است."
+    if int(state.get("cooldown_until") or 0) > now:
+        left = int(state["cooldown_until"]) - now
+        return f"لایحهٔ بعدی تا {left // 3600} ساعت و {(left % 3600) // 60} دقیقهٔ دیگر قابل ارائه است."
+    if int(year) < bill["min_year"]:
+        return f"این لایحه از سال {bill['min_year']} قابل ارائه است."
+    if any(l.get("bill_id") == bill_id for l in state["laws"]):
+        return "این قانون هم‌اکنون فعال است."
+    if safe_float(player.get("power")) < bill["cost"]:
+        return f"ارائهٔ این لایحه {bill['cost']} قدرت سیاسی لازم دارد."
+    _, total, factions = congress_factions(code, player, support, year)
+    projected, _ = _bill_vote(bill, factions, total, safe_float(player.get("satisfaction") or 50), 0)
+    player["power"] = round(safe_float(player.get("power")) - bill["cost"], 2)
+    state["debate"] = {"bill_id": bill_id, "started_at": now, "ends_at": now + CONGRESS_DEBATE_SECONDS,
+                       "total": total, "projected": projected, "lobby": 0}
+    state["cooldown_until"] = now + CONGRESS_DEBATE_SECONDS + CONGRESS_COOLDOWN_SECONDS
+    return None
+
+
+def congress_payload(player, year, government, support):
+    code = _country_code(player)
+    if not code or government != "democracy":
+        return {"enabled": False}
+    state = congress_state(player)
+    name, total, factions = congress_factions(code, player, support, year)
+    sat = float((player or {}).get("satisfaction") or 50)
+    active = {l.get("bill_id") for l in state["laws"]}
+    bills = []
+    for bid, bill in BILLS.items():
+        yes, breakdown = _bill_vote(bill, factions, total, sat, 0)
+        bills.append({"id": bid, "name_fa": bill["name_fa"], "name_en": bill["name_en"], "desc": bill["desc"], "cost": bill["cost"],
+                      "years": bill["years"], "effects": bill["effects"], "min_year": bill["min_year"],
+                      "locked": int(year) < bill["min_year"], "active": bid in active, "projected_yes": yes,
+                      "breakdown": breakdown})
+    ruling_seats = sum(f["seats"] for f in factions if f["ruling"])
+    return {"enabled": True, "name": name, "total": total, "majority": total // 2 + 1, "factions": factions,
+            "ruling_seats": ruling_seats, "bills": bills, "laws": state["laws"], "debate": state.get("debate"),
+            "cooldown_until": int(state.get("cooldown_until") or 0), "last_result": state.get("last_result"),
+            "rules": {"lobby_power": CONGRESS_LOBBY_POWER, "lobby_gain": CONGRESS_LOBBY_GAIN, "lobby_max": CONGRESS_LOBBY_MAX,
+                      "max_laws": CONGRESS_MAX_LAWS, "debate_hours": CONGRESS_DEBATE_SECONDS // 3600,
+                      "fail_satisfaction": CONGRESS_FAIL_SATISFACTION}}

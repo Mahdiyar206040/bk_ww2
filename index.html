@@ -3394,7 +3394,7 @@
         try { onStateUpdated(); } catch (err) { console.error('Phase rendering failed:', err); }
         setupAudio();
         // Refresh the season phase and country ownership while the Mini App remains open.
-        window.setInterval(() => { if (!document.hidden) fetchState(); }, 15000);
+        window.setInterval(() => { if (!document.hidden) fetchState({ background: true }); }, 15000);
       }
     }
 
@@ -3413,7 +3413,47 @@
       return false;
     }
 
-    async function fetchState() {
+    // ---- Background refresh without disturbing the player -----------------
+    // The 15-second refresh used to rebuild the whole panel, which threw the
+    // national-focus/research trees back to their start and made the world
+    // events page jump. Now the refresh renders into a hidden copy first; the
+    // visible page is replaced only when its content really changed and the
+    // player is not touching/scrolling it at that moment.
+    let bkLastTouch = 0, bkLastShadowText = null, bkLastViewKey = '', bkBgRetry = null;
+    ['touchstart','touchmove','pointerdown','wheel','scroll','keydown'].forEach(ev => document.addEventListener(ev, () => { bkLastTouch = Date.now(); }, { capture: true, passive: true }));
+    const bkNorm = text => String(text || '').replace(/[0-9\u06F0-\u06F9\u0660-\u0669]+/g, '#').replace(/\s+/g, ' ').trim();
+    function bkViewKey() {
+      try { return [typeof liveTab !== 'undefined' ? liveTab : '', typeof managementSection !== 'undefined' ? managementSection : '', typeof intelligencePage !== 'undefined' ? intelligencePage : '', window.weFamily || ''].join('|'); } catch (e) { return ''; }
+    }
+    function bkBackgroundRender(render) {
+      const real = document.getElementById('player-command-dossier');
+      const busy = (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+      if (!real || real.style.display === 'none') { render(); return; }
+      const shadow = document.createElement('div');
+      shadow.className = real.className;
+      shadow.style.cssText = 'display:none!important';
+      real.id = 'player-command-dossier__live';
+      shadow.id = 'player-command-dossier';
+      document.body.appendChild(shadow);
+      let shadowText = '';
+      try { render(); shadowText = bkNorm(shadow.textContent); }
+      catch (e) { console.error('background render failed', e); }
+      finally { shadow.remove(); real.id = 'player-command-dossier'; }
+      const key = bkViewKey();
+      const baseline = (bkLastViewKey === key && bkLastShadowText != null) ? bkLastShadowText : bkNorm(real.textContent);
+      bkLastViewKey = key; bkLastShadowText = shadowText;
+      if (!shadowText || shadowText === baseline) return;          // only numbers/timers changed
+      if (busy || Date.now() - bkLastTouch < 2500) {                // player is moving: try again shortly
+        clearTimeout(bkBgRetry);
+        bkLastShadowText = baseline;
+        bkBgRetry = setTimeout(() => bkBackgroundRender(render), 2000);
+        return;
+      }
+      render();
+    }
+
+    async function fetchState(opts) {
+      const background = !!(opts && opts.background);
       try {
         const initData = await getTelegramInitData();
         if (!initData) {
@@ -3501,13 +3541,14 @@
           S.revolution = data.s.revolution || S.revolution;
           S.starting_profiles = data.s.starting_profiles || S.starting_profiles;
           S.government = data.s.government || null;
+          S.crises = data.s.crises || null;
           S.stateError = false;
           if (data.s.bg_music) S.bg_music = data.s.bg_music;
           if (data.s.membership) {
             S.membership = data.s.membership;
             handleMembershipGate(S.membership);
           }
-          onStateUpdated();
+          if (background) bkBackgroundRender(onStateUpdated); else { bkLastShadowText = null; onStateUpdated(); }
         }
       } catch(e) {
         console.error('Game state could not be loaded:', e);
@@ -4081,7 +4122,7 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.detained_spies=Array.isArray(data.s.detained_spies)?data.s.detained_spies:S.detained_spies;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;if('government' in data.s)S.government=data.s.government;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.detained_spies=Array.isArray(data.s.detained_spies)?data.s.detained_spies:S.detained_spies;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;if('government' in data.s)S.government=data.s.government;if('crises' in data.s)S.crises=data.s.crises;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
         if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(liveTab==='statement'||liveTab==='feedback'){/* composer clears itself */}else showWaitingRoom();
@@ -4967,10 +5008,11 @@
   <script src="/static/bk_military_extra.js?v=20261211forces1"></script>
   <script src="/static/bk_military.js?v=20261211forces2"></script>
   <script src="/static/bk_research.js?v=20261211tech3"></script>
-  <script src="/static/bk_government.js?v=20261215gov1"></script>
+  <script src="/static/bk_government.js?v=20261216gov2"></script>
   <script src="/static/bk_focus.js?v=20261214focus3"></script>
   
-  <script src="/static/bk_world_events.js?v=20261214we3"></script>
+  <script src="/static/bk_crises.js?v=20261216cr1"></script>
+  <script src="/static/bk_world_events.js?v=20261216we4"></script>
   <script src="/static/bk_intel.js?v=20261214intel12"></script>
 </body>
 </html>
