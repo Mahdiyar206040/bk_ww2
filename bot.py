@@ -1173,7 +1173,7 @@ def apply_daily_economy(player):
             player["food"] = next_food
             player["famine_days"] = 0
         daily_welfare_need = 2 + max(0, safe_int(player.get("infantry"))) // 150000
-        player["satisfaction"] = max(0.0, min(100.0, safe_float(player.get("satisfaction")) + y["welfare"] * 0.5 - daily_welfare_need))
+        player["satisfaction"] = max(0.0, min(100.0, safe_float(player.get("satisfaction")) + y["welfare"] - daily_welfare_need))
         if safe_float(player.get("satisfaction")) < 20:
             player["unrest_days"] = safe_int(player.get("unrest_days")) + 1
         else:
