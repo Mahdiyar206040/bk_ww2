@@ -751,6 +751,7 @@ elif kget("season") is None:
     kset("season", "wait")
 
 ACTION_LOCK = asyncio.Lock()
+_MAIN_LOOP = None
 
 
 TEHRAN_TZ = ZoneInfo("Asia/Tehran")
@@ -3002,7 +3003,8 @@ def get_api_state(uid, player, season, membership_info=None):
 
 
 async def health_handler(request):
-    return web.json_response({"status": "ok", "app": "bk_ww2", "season": kget("season", "wait")})
+    # Must never touch the database: a slow DB must not make Render kill the service.
+    return web.json_response({"status": "ok", "app": "bk_ww2"})
 
 
 async def options_handler(request):
@@ -3016,6 +3018,10 @@ async def options_handler(request):
 FIX_TAG = '<script src="/static/bk_fix.js?v=20261204fix1"></script>'
 
 
+_INDEX_CACHE = {"mtime": None, "html": ""}
+_GEO_CACHE = {"mtime": None, "body": b""}
+
+
 async def index_handler(request):
     target = INDEX_PATH if os.path.exists(INDEX_PATH) else "index.html"
     if not os.path.exists(target):
@@ -3026,24 +3032,37 @@ async def index_handler(request):
         "Expires": "0",
     }
     try:
-        with open(target, "r", encoding="utf-8") as fh:
-            html = fh.read()
+        mtime = os.path.getmtime(target)
+        if _INDEX_CACHE["mtime"] != mtime:
+            with open(target, "r", encoding="utf-8") as fh:
+                html = fh.read()
+            if "bk_fix.js" not in html:
+                match = re.search(r"<head[^>]*>", html, re.I)
+                html = (html[:match.end()] + FIX_TAG + html[match.end():]) if match else (FIX_TAG + html)
+            _INDEX_CACHE.update(mtime=mtime, html=html)
+        html = _INDEX_CACHE["html"]
     except OSError as exc:
         print(f"[index-read-error] {exc}")
         resp = web.FileResponse(target)
         resp.headers.update(headers)
         return resp
-    if "bk_fix.js" not in html:
-        match = re.search(r"<head[^>]*>", html, re.I)
-        html = (html[:match.end()] + FIX_TAG + html[match.end():]) if match else (FIX_TAG + html)
-    return web.Response(text=html, content_type="text/html", charset="utf-8", headers=headers)
+    resp = web.Response(text=html, content_type="text/html", charset="utf-8", headers=headers)
+    resp.enable_compression()
+    return resp
 
 
 async def geojson_handler(request):
     target = GEOJSON_PATH if os.path.exists(GEOJSON_PATH) else "world_geo.json"
-    if os.path.exists(target):
-        return web.FileResponse(target)
-    return web.json_response({"error": "world_geo.json not found"}, status=404)
+    if not os.path.exists(target):
+        return web.json_response({"error": "world_geo.json not found"}, status=404)
+    mtime = os.path.getmtime(target)
+    if _GEO_CACHE["mtime"] != mtime:
+        with open(target, "rb") as fh:
+            _GEO_CACHE.update(mtime=mtime, body=fh.read())
+    resp = web.Response(body=_GEO_CACHE["body"], content_type="application/json",
+                        headers={"Cache-Control": "public, max-age=3600"})
+    resp.enable_compression()
+    return resp
 
 
 async def catalog_handler(request):
@@ -3760,7 +3779,9 @@ def queue_world_event_announcement(record, uid_by_code):
     try:
         asyncio.get_running_loop().create_task(_send())
     except RuntimeError:
-        pass
+        # Called from a worker thread (economy tick): hand over to the main loop.
+        if _MAIN_LOOP is not None and _MAIN_LOOP.is_running():
+            asyncio.run_coroutine_threadsafe(_send(), _MAIN_LOOP)
 
 
 async def announce_season_status(phase: str, season_number=None):
@@ -4504,16 +4525,22 @@ if dp:
         await msg.answer("کشور یا کاربری یافت نشد.")
 
 
+def _economy_tick():
+    for uid, player in all_players():
+        if apply_daily_economy(player):
+            pset(uid, player)
+    # Resolve finished world events even when nobody opens the app.
+    world_events_process(year_info(kget)["year"], kget, kset, pget, pset, on_resolved=queue_world_event_announcement)
+
+
 async def economy_scheduler():
     """Daily settlement for every country at 00:00 Tehran time (plus catch-up)."""
     while True:
         try:
             async with ACTION_LOCK:
-                for uid, player in all_players():
-                    if apply_daily_economy(player):
-                        pset(uid, player)
-                # Resolve finished world events even when nobody opens the app.
-                world_events_process(year_info(kget)["year"], kget, kset, pget, pset, on_resolved=queue_world_event_announcement)
+                # Blocking DB work runs in a worker thread so the bot, the Mini App
+                # and /health stay responsive while the daily settlement runs.
+                await asyncio.to_thread(_economy_tick)
         except Exception as exc:
             print(f"[economy-scheduler-error] {exc}")
         # Wake up exactly at 00:00 Asia/Tehran so the daily payout lands on time.
@@ -4539,6 +4566,8 @@ async def safe_bot_polling():
 
 
 async def main():
+    global _MAIN_LOOP
+    _MAIN_LOOP = asyncio.get_running_loop()
     economy_task = asyncio.create_task(economy_scheduler())
     polling_task = None
     app = web.Application(client_max_size=6 * 1024 * 1024)
