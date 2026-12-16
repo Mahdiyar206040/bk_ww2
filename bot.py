@@ -1522,24 +1522,65 @@ def auth(init_data):
         return None
 
 
-async def check_user_membership(uid: int):
+# Telegram membership lookups are slow during API outages. Cache successful
+# checks so the 15-30 second Mini App refresh does not call Telegram every time.
+_MEMBERSHIP_CACHE = {}
+_MEMBERSHIP_CACHE_TTL = 180
+_MEMBERSHIP_CHECK_TIMEOUT = 4
+
+
+async def check_user_membership(uid: int, force: bool = False):
     # Local tokenless development is allowed; production fails closed.
     if not bot:
         return (not TOKEN), ([] if not TOKEN else REQUIRED_CHANNELS)
     if is_admin(uid):
         return True, []
-    missing = []
-    for ch in REQUIRED_CHANNELS:
+
+    now = time.monotonic()
+    cached = _MEMBERSHIP_CACHE.get(int(uid))
+    if not force and cached and now - cached[0] < _MEMBERSHIP_CACHE_TTL:
+        return cached[1], list(cached[2])
+
+    async def check_channel(ch):
         try:
-            member = await bot.get_chat_member(chat_id=f"@{ch['username']}", user_id=uid)
+            member = await asyncio.wait_for(
+                bot.get_chat_member(chat_id=f"@{ch['username']}", user_id=uid),
+                timeout=_MEMBERSHIP_CHECK_TIMEOUT,
+            )
             status = getattr(member, "status", "")
             is_member_flag = getattr(member, "is_member", True)
-            if status not in ("creator", "administrator", "member") and not (status == "restricted" and is_member_flag):
-                missing.append(ch)
-        except Exception as e:
-            print(f"[membership-check] @{ch['username']} for {uid}: {e}")
+            is_member = status in ("creator", "administrator", "member") or (
+                status == "restricted" and is_member_flag
+            )
+            return ch, is_member, None
+        except Exception as exc:
+            return ch, False, exc
+
+    # Check both required channels concurrently instead of waiting for each
+    # Telegram request in sequence.
+    results = await asyncio.gather(
+        *(check_channel(ch) for ch in REQUIRED_CHANNELS)
+    )
+    missing = []
+    failed = []
+    for ch, is_member, error in results:
+        if error is not None:
+            failed.append(ch)
+            print(f"[membership-check] @{ch['username']} for {uid}: {type(error).__name__}: {error}")
+        elif not is_member:
             missing.append(ch)
-    return len(missing) == 0, missing
+
+    if failed:
+        # Keep the last known decision during a Telegram outage so existing
+        # players are not locked out by a temporary Bot API timeout.
+        if cached:
+            return cached[1], list(cached[2])
+        missing.extend(ch for ch in failed if ch not in missing)
+        return False, missing
+
+    is_member = not missing
+    _MEMBERSHIP_CACHE[int(uid)] = (time.monotonic(), is_member, list(missing))
+    return is_member, missing
 
 
 
@@ -3122,7 +3163,7 @@ async def _api_handler_impl(request):
     season = kget("season", "pick")
 
     # Check channels membership
-    is_member, missing_channels = await check_user_membership(uid)
+    is_member, missing_channels = await check_user_membership(uid, force=(action == "check_membership"))
     membership_info = {"ok": is_member, "missing": missing_channels, "channels": REQUIRED_CHANNELS}
 
     if action == "check_membership":
@@ -3807,7 +3848,7 @@ if dp:
 
     @dp.callback_query(F.data == "verify_membership")
     async def verify_membership_callback(call: CallbackQuery):
-        is_member, _missing = await check_user_membership(call.from_user.id)
+        is_member, _missing = await check_user_membership(call.from_user.id, force=True)
         if not is_member:
             await call.answer("هنوز عضویت در هر دو کانال تأیید نشده است.", show_alert=True)
             return
@@ -4475,14 +4516,20 @@ async def economy_scheduler():
 
 
 async def safe_bot_polling():
-    try:
-        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
-    except asyncio.CancelledError:
-        raise
-    except Exception as exc:
-        # A second process may own getUpdates (common when testing locally).
-        # Keep the web API alive: outbound channel posts still use the Bot API.
-        print(f"[bot-polling-error] {exc}")
+    # Keep Telegram update polling alive after transient network failures or a
+    # short-lived getUpdates conflict during a Render zero-downtime deploy.
+    retry_delay = 3
+    while True:
+        try:
+            await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+            retry_delay = 3
+            await asyncio.sleep(2)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            print(f"[bot-polling-error] {type(exc).__name__}: {exc}; retrying in {retry_delay}s")
+            await asyncio.sleep(retry_delay)
+            retry_delay = min(60, retry_delay * 2)
 
 
 async def main():
