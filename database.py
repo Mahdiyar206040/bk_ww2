@@ -22,7 +22,89 @@ if USE_POSTGRES:
 
     # Railway private-network URLs do not require SSL; psycopg uses the URL's
     # sslmode if one is explicitly supplied.
-    db = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=15)
+    import threading
+    from contextlib import contextmanager
+
+    _DB_LOCK = threading.RLock()
+
+    def _pg_connect():
+        """Open a connection that cannot hang forever on a dead network path."""
+        conn = psycopg.connect(
+            DATABASE_URL, row_factory=dict_row, connect_timeout=10,
+            keepalives=1, keepalives_idle=20, keepalives_interval=5, keepalives_count=3,
+            tcp_user_timeout=15000,
+        )
+        try:  # may be rejected by some poolers; harmless if so
+            conn.execute("SET statement_timeout = 15000")
+            conn.commit()
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+        return conn
+
+    class _PgProxy:
+        """Thread-safe, self-healing wrapper around one psycopg connection.
+
+        - RLock: safe to call from worker threads (asyncio.to_thread) and the loop.
+        - Reconnects once if the connection died (idle timeout, pooler restart).
+        - Rolls back after a failed statement so the connection is never stuck in
+          an aborted transaction.
+        """
+
+        def __init__(self):
+            self._conn = _pg_connect()
+            self._in_tx = False
+
+        def _reconnect(self):
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+            self._conn = _pg_connect()
+
+        def execute(self, sql, params=()):
+            with _DB_LOCK:
+                try:
+                    return self._conn.execute(sql, params)
+                except (psycopg.OperationalError, psycopg.InterfaceError) as exc:
+                    if self._in_tx:
+                        raise
+                    print(f"[database] connection lost ({type(exc).__name__}); reconnecting")
+                    self._reconnect()
+                    return self._conn.execute(sql, params)
+                except psycopg.Error:
+                    if not self._in_tx:
+                        try:
+                            self._conn.rollback()
+                        except Exception:
+                            pass
+                    raise
+
+        def commit(self):
+            with _DB_LOCK:
+                try:
+                    self._conn.commit()
+                except (psycopg.OperationalError, psycopg.InterfaceError):
+                    self._reconnect()
+                    raise
+
+        def rollback(self):
+            with _DB_LOCK:
+                self._conn.rollback()
+
+        @contextmanager
+        def transaction(self):
+            with _DB_LOCK:
+                self._in_tx = True
+                try:
+                    with self._conn.transaction():
+                        yield
+                finally:
+                    self._in_tx = False
+
+    db = _PgProxy()
 else:
     BASE_DIR = Path(__file__).resolve().parent
     VOLUME_PATH = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", "").strip()
