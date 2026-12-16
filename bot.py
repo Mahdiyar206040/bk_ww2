@@ -4545,7 +4545,7 @@ async def economy_scheduler():
             print(f"[economy-scheduler-error] {exc}")
         # Wake up exactly at 00:00 Asia/Tehran so the daily payout lands on time.
         until_midnight = next_settlement_at() - time.time()
-        await asyncio.sleep(max(1.0, min(60.0, until_midnight + 1)))
+        await asyncio.sleep(max(1.0, until_midnight + 1))
 
 
 async def safe_bot_polling():
