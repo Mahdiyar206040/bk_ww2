@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl
 
 from aiohttp import web
 from aiogram import Bot, Dispatcher, F
+from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.filters import Command
 from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 from dotenv import load_dotenv
@@ -1575,8 +1576,12 @@ async def check_user_membership(uid: int, force: bool = False):
         # players are not locked out by a temporary Bot API timeout.
         if cached:
             return cached[1], list(cached[2])
-        missing.extend(ch for ch in failed if ch not in missing)
-        return False, missing
+        # Telegram signed initData has already authenticated this user. If the
+        # Bot API itself is unreachable, temporarily keep the Mini App usable
+        # rather than treating a network outage as proof that the user is absent.
+        print(f"[membership-check-unavailable] uid={uid}; temporary access while Telegram API is unreachable")
+        _MEMBERSHIP_CACHE[int(uid)] = (time.monotonic(), True, [])
+        return True, []
 
     is_member = not missing
     _MEMBERSHIP_CACHE[int(uid)] = (time.monotonic(), is_member, list(missing))
@@ -3830,7 +3835,8 @@ def leaderboard_rows(sort_key="power"):
     return rows
 
 
-bot = Bot(token=TOKEN) if TOKEN else None
+# Shorter HTTP timeout prevents Telegram API outages from freezing bot handlers for a full minute.
+bot = Bot(token=TOKEN, session=AiohttpSession(timeout=10)) if TOKEN else None
 dp = Dispatcher() if TOKEN else None
 
 
