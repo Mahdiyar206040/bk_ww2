@@ -68,7 +68,7 @@ def daily_rates(code):
     area, pop, tier = _size(code)
     manpower = int(max(500, min(120_000, round(pop * 1_000_000 * 0.0006, -2))))
     return {
-        "political_power": 8 + 2 * tier,
+        "political_power": 16 + 4 * tier,
         "manpower": manpower,
         "manpower_cap": manpower * 30,
         "political_power_cap": POLITICAL_POWER_CAP,
