@@ -404,6 +404,49 @@ for _code, _country in COUNTRIES.items():
         # Revolution route flags remain separate in REVOLUTION_FLAG_META.
         _country["base_flag_url"] = "static/flags/DE.svg"
 
+
+# Plain geographic names used when a revolution renames the state, so a new
+# regime never keeps the old royal or imperial title (e.g. "شاهنشاهی ایران").
+PLAIN_COUNTRY_NAMES = {
+    "IR": ("ایران", "Iran"), "IN": ("هند", "India"), "PH": ("فیلیپین", "Philippines"), "SK": ("اسلواکی", "Slovakia"),
+    "CP": ("چین", "China"), "CN": ("چین", "China"), "MZ": ("منچوری", "Manchuria"), "TH": ("تایلند", "Thailand"),
+    "DE": ("آلمان", "Germany"), "GB": ("بریتانیا", "Britain"), "SU": ("روسیه", "Russia"), "OM": ("عمان", "Oman"),
+    "US": ("آمریکا", "America"), "CH": ("سوئیس", "Switzerland"), "CA": ("کانادا", "Canada"),
+}
+_TITLE_PREFIXES = ("جمهوری سوسیالیستی ", "دولت ملی‌گرای ", "جمهوری دموکراتیک ", "جمهوری خلق ", "جمهوری شورایی ",
+                   "شاهنشاهی ", "پادشاهی ", "امپراتوری ", "سلطنت ", "دومینیون ", "کنفدراسیون ", "جمهوری ")
+
+
+def plain_country_name(code, country):
+    code = str(code or "").upper()
+    if code in PLAIN_COUNTRY_NAMES:
+        return PLAIN_COUNTRY_NAMES[code]
+    country = country or {}
+    name = str(country.get("base_name_fa") or country.get("name_fa") or code)
+    name = re.sub(r"\s*\([^)]*\)\s*", " ", name).strip()
+    changed = True
+    while changed:
+        changed = False
+        for prefix in _TITLE_PREFIXES:
+            if name.startswith(prefix) and len(name) > len(prefix):
+                name, changed = name[len(prefix):].strip(), True
+    name_en = str(country.get("base_name_en") or country.get("name_en") or code)
+    for prefix in ("Socialist Republic of ", "National State of ", "Democratic Republic of ", "Kingdom of ", "Empire of "):
+        if name_en.startswith(prefix):
+            name_en = name_en[len(prefix):]
+    return name, name_en
+
+
+def revolution_names(code, country, target, rule):
+    plain_fa, plain_en = plain_country_name(code, country)
+    english_leaders = {"communism": "Chair of the People's Council", "fascism": "Leader of the National Council", "democracy": "President"}
+    name_fa = {"communism": f"جمهوری سوسیالیستی {plain_fa}", "fascism": f"دولت ملی‌گرای {plain_fa}",
+               "democracy": f"جمهوری دموکراتیک {plain_fa}"}[target]
+    name_en = {"communism": f"Socialist Republic of {plain_en}", "fascism": f"National State of {plain_en}",
+               "democracy": f"Democratic Republic of {plain_en}"}[target]
+    leader = f"{rule['leader_prefix']} {plain_fa}"
+    return name_fa, name_en, leader, f"{english_leaders[target]} of {plain_en}"
+
 for _code, _politics in load_country_politics().items():
     if _code not in COUNTRIES or not isinstance(_politics, dict):
         continue
@@ -452,6 +495,38 @@ REVOLUTION_RULES = {
         "leader_title": "رئیس‌جمهور"
     }
 }
+
+
+def _migrate_revolution_names():
+    """Older revolutions kept the royal title (e.g. "جمهوری سوسیالیستی شاهنشاهی ایران")."""
+    try:
+        saved = load_country_politics()
+    except Exception as exc:
+        print(f"[revolution-name-migration] {exc}")
+        return
+    for code, politics in saved.items():
+        country = COUNTRIES.get(code)
+        target = (politics or {}).get("revolution_path")
+        if not country or not politics.get("revolution_used") or target not in REVOLUTION_RULES:
+            continue
+        name_fa, name_en, leader, leader_en = revolution_names(code, country, target, REVOLUTION_RULES[target])
+        update = {"name_fa": name_fa, "name_en": name_en, "leader": leader, "leader_fa": leader, "leader_en": leader_en}
+        if all(politics.get(k) == v for k, v in update.items()):
+            continue
+        old_name = str(politics.get("name_fa") or "")
+        politics.update(update)
+        if old_name and politics.get("desc"):
+            politics["desc"] = str(politics["desc"]).replace(old_name, name_fa)
+        try:
+            save_country_politics(code, politics)
+        except Exception as exc:
+            print(f"[revolution-name-migration] {code}: {exc}")
+            continue
+        country.update(update)
+        print(f"[revolution-name-migration] {code}: {old_name} -> {name_fa}")
+
+
+_migrate_revolution_names()
 REVOLUTION_TRANSITIONS = {
     "monarchy": ("communism", "fascism", "democracy"),
     "fascism": ("communism", "democracy"),
@@ -691,19 +766,7 @@ def perform_revolution(uid, player, body):
     # Unrest during the takeover costs part of the trained army.
     player["infantry"] = int(safe_int(player.get("infantry")) * 0.9)
 
-    new_leader = f"{rule['leader_prefix']} {country_name}"
-    english_leaders = {"communism": "Chair of the People's Council", "fascism": "Leader of the National Council", "democracy": "President"}
-    new_leader_en = f"{english_leaders[target]} of {country_name_en}"
-    new_name_fa = {
-        "communism": f"جمهوری سوسیالیستی {country_name}",
-        "fascism": f"دولت ملی‌گرای {country_name}",
-        "democracy": f"جمهوری دموکراتیک {country_name}",
-    }[target]
-    new_name_en = {
-        "communism": f"Socialist Republic of {country_name_en}",
-        "fascism": f"National State of {country_name_en}",
-        "democracy": f"Democratic Republic of {country_name_en}",
-    }[target]
+    new_name_fa, new_name_en, new_leader, new_leader_en = revolution_names(code, country, target, rule)
     politics = {
         "base_name_fa": country.get("base_name_fa") or country_name,
         "base_name_en": country.get("base_name_en") or country_name_en,
@@ -856,6 +919,7 @@ from country_profiles import POLITICAL_POWER_CAP, daily_rates, public_profiles, 
 from government import (cabinet_action, cabinet_payload, election_action, election_payload, government_effects,
                         process_election, congress_action, congress_payload, process_congress)
 from crises import process_crises, crisis_respond, crisis_donate, crises_payload
+from regimes import regime_action, regime_daily, regime_payload
 
 
 def player_government(player):
@@ -1125,7 +1189,10 @@ def daily_yields(player):
     if gov["manpower_pct"]:
         out["manpower"] = int(round(out["manpower"] * (1 + gov["manpower_pct"] / 100)))
     out["political_power"] = round(out["political_power"] + gov["power_daily"], 2)
-    out["welfare"] += gov["satisfaction_daily"] * 2
+    # Same unit as the welfare buildings: +1 = one satisfaction point per day.
+    out["welfare"] = round(out["welfare"] + gov["satisfaction_daily"], 2)
+    out["welfare_need"] = 2 + max(0, safe_int(player.get("infantry"))) // 150000
+    out["welfare_net"] = round(out["welfare"] - out["welfare_need"], 2)
     out["manpower_cap"] = rates["manpower_cap"]
     out["political_power_cap"] = POLITICAL_POWER_CAP
     return out
@@ -1172,8 +1239,8 @@ def apply_daily_economy(player):
         else:
             player["food"] = next_food
             player["famine_days"] = 0
-        daily_welfare_need = 2 + max(0, safe_int(player.get("infantry"))) // 150000
-        player["satisfaction"] = max(0.0, min(100.0, safe_float(player.get("satisfaction")) + y["welfare"] - daily_welfare_need))
+        player["satisfaction"] = max(0.0, min(100.0, safe_float(player.get("satisfaction")) + y["welfare_net"]))
+        regime_daily(player, player_government(player), y, research_game_year(kget))
         if safe_float(player.get("satisfaction")) < 20:
             player["unrest_days"] = safe_int(player.get("unrest_days")) + 1
         else:
@@ -1346,7 +1413,7 @@ def economy_action(player, action, body):
             return "مالیات امروز قبلاً دریافت شده است."
         player["tax_date"] = today
         player["money"] = safe_int(player.get("money")) + tax_amount(player)
-        player["satisfaction"] = max(0, safe_int(player.get("satisfaction")) - 4)
+        player["satisfaction"] = max(0.0, safe_float(player.get("satisfaction")) - 4)
     elif action == "economy_bank":
         if safe_int(player.get("buildings", {}).get("bank")) < 1:
             return "برای استفاده از خدمات بانکی ابتدا بانک ملی بسازید."
@@ -2073,7 +2140,7 @@ def political_support_for(code, player=None):
     available = democracy + fascism
     government = str(COUNTRIES.get(code, {}).get("government_type") or "").lower()
 
-    if code == "IR":
+    if code == "IR" and government == "monarchy":
         # Keep monarchy strictly between democracy and communism where possible.
         candidates = []
         for candidate in range(available + 1):
@@ -2361,7 +2428,7 @@ def refresh_intelligence(uid, player, test_players=None):
                     spy["status"] = "available"
                     spy.pop("mission_id", None)
             if kind == "protest":
-                player["satisfaction"] = min(100, safe_int(player.get("satisfaction")) + 6)
+                player["satisfaction"] = min(100.0, safe_float(player.get("satisfaction")) + 6)
                 player["unrest_days"] = 0
                 player["stability_bonus_until"] = now + 12 * 3600
                 mission["result"] = "ثبات داخلی بهبود یافت و شاخص ناآرامی کاهش پیدا کرد."
@@ -2786,7 +2853,8 @@ def government_state_payload(player):
         gov = player_government(player)
         return {"type": gov, "cabinet": cabinet_payload(player, gov),
                 "election": election_payload(player, research_game_year(kget), gov, election_campaign_money(player)),
-                "congress": congress_payload(player, research_game_year(kget), gov, political_support_for(player.get("c"), player))}
+                "congress": congress_payload(player, research_game_year(kget), gov, political_support_for(player.get("c"), player)),
+                "regime": regime_payload(player, gov, daily_yields(player))}
     except Exception as exc:
         print(f"[government-state-error] {type(exc).__name__}: {exc}")
         return None
@@ -3297,6 +3365,17 @@ async def _api_handler_impl(request):
                     refresh_election(player)
                     error = election_action(player, body, action, research_game_year(kget), safe_float, safe_int,
                                             election_campaign_money(player))
+                if error is None:
+                    pset(uid, player)
+
+        elif action == "regime_action":
+            if not player or not player.get("c"):
+                error = "ابتدا باید یک کشور انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            else:
+                apply_daily_economy(player)
+                error = regime_action(player, body, player_government(player), daily_yields(player))
                 if error is None:
                     pset(uid, player)
 

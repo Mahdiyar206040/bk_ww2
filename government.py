@@ -23,6 +23,7 @@
 """
 import hashlib
 from crises import crisis_effects
+from regimes import regime_effects
 import random
 import time
 
@@ -255,6 +256,7 @@ def government_effects(player, government=None):
     if government is None or government == "democracy":
         _sum_effects(total, congress_effects(player))
     _sum_effects(total, crisis_effects(player))
+    _sum_effects(total, regime_effects(player, government))
     for key, cap in EFFECT_CAPS.items():
         total[key] = round(max(-cap, min(cap, total[key])), 2)
     return total
@@ -555,14 +557,57 @@ def election_payload(player, year, government, campaign_money):
 مشخصی (سال بازی) اثر دارد.
 """
 
+def _ch(chamber_id, name_fa, seats, kind="elected", power="full"):
+    return {"id": chamber_id, "name_fa": name_fa, "seats": seats, "kind": kind, "power": power}
+
+
+# Historical structure of each legislature in the mid-1930s. ``kind`` decides how
+# seats are filled: "elected" mirrors popular support, "senate" is elected
+# indirectly / by region (incumbents stronger, radical blocs weaker) and
+# "appointed" is a hereditary or appointed upper house. ``power`` "full" means the
+# chamber must pass the bill; "delay" chambers can only delay it once.
 LEGISLATURES = {
-    "US": ("کنگرهٔ ایالات متحده", 531), "GB": ("پارلمان بریتانیا", 615), "FR": ("مجلس ملی فرانسه", 618),
-    "PL": ("سجم لهستان", 444), "CN": ("یوان قانون‌گذاری", 194), "IN": ("مجلس قانون‌گذاری مرکزی", 145),
-    "CZ": ("مجلس ملی چکسلواکی", 300), "BR": ("کنگرهٔ ملی برزیل", 300), "MX": ("کنگرهٔ اتحادیهٔ مکزیک", 173),
-    "TR": ("مجلس کبیر ملی ترکیه", 399), "CH": ("مجمع فدرال سوئیس", 231), "IE": ("دایل ایرن", 138),
-    "AR": ("کنگرهٔ ملی آرژانتین", 188), "CL": ("کنگرهٔ ملی شیلی", 192), "CO": ("کنگرهٔ کلمبیا", 175),
-    "PE": ("کنگرهٔ پرو", 182), "CU": ("کنگرهٔ کوبا", 216), "IS": ("آلتینگ", 49), "PH": ("مجمع ملی فیلیپین", 98),
+    "US": ("کنگرهٔ ایالات متحده", [_ch("house", "مجلس نمایندگان", 435), _ch("senate", "سنا", 96, "senate")]),
+    "GB": ("پارلمان بریتانیا", [_ch("commons", "مجلس عوام", 615), _ch("lords", "مجلس اعیان", 740, "appointed", "delay")]),
+    "FR": ("پارلمان جمهوری سوم فرانسه", [_ch("deputies", "مجلس نمایندگان", 615), _ch("senate", "سنا", 314, "senate")]),
+    "PL": ("پارلمان لهستان", [_ch("sejm", "سجم", 208), _ch("senate", "سنا", 96, "senate")]),
+    "CN": ("یوان قانون‌گذاری", [_ch("yuan", "یوان قانون‌گذاری", 194)]),
+    "IN": ("مجمع قانون‌گذاری هند", [_ch("assembly", "مجمع قانون‌گذاری مرکزی", 145), _ch("state", "شورای دولت", 60, "appointed")]),
+    "CZ": ("مجلس ملی چکسلواکی", [_ch("deputies", "مجلس نمایندگان", 300), _ch("senate", "سنا", 150, "senate")]),
+    "BR": ("کنگرهٔ ملی برزیل", [_ch("deputies", "مجلس نمایندگان", 300), _ch("senate", "سنای فدرال", 42, "senate")]),
+    "MX": ("کنگرهٔ اتحادیهٔ مکزیک", [_ch("deputies", "مجلس نمایندگان", 173), _ch("senate", "سنا", 58, "senate")]),
+    "TR": ("مجلس کبیر ملی ترکیه", [_ch("assembly", "مجلس کبیر ملی", 399)]),
+    "CH": ("مجمع فدرال سوئیس", [_ch("national", "شورای ملی", 187), _ch("states", "شورای کانتون‌ها", 44, "senate")]),
+    "IE": ("اویریکتاس ایرلند", [_ch("dail", "دایل ایرن", 153), _ch("seanad", "سناد ایرن", 60, "senate", "delay")]),
+    "AR": ("کنگرهٔ ملی آرژانتین", [_ch("deputies", "مجلس نمایندگان", 158), _ch("senate", "سنا", 30, "senate")]),
+    "CL": ("کنگرهٔ ملی شیلی", [_ch("deputies", "مجلس نمایندگان", 147), _ch("senate", "سنا", 45, "senate")]),
+    "CO": ("کنگرهٔ کلمبیا", [_ch("house", "مجلس نمایندگان", 118), _ch("senate", "سنا", 56, "senate")]),
+    "PE": ("کنگرهٔ پرو", [_ch("congress", "کنگرهٔ مؤسسان", 145)]),
+    "CU": ("کنگرهٔ کوبا", [_ch("house", "مجلس نمایندگان", 162), _ch("senate", "سنا", 36, "senate")]),
+    "IS": ("آلتینگ", [_ch("lower", "مجلس سفلی (ندری‌دیلد)", 33), _ch("upper", "مجلس علیا (افری‌دیلد)", 16, "senate")]),
+    "PH": ("مجمع ملی فیلیپین", [_ch("assembly", "مجمع ملی", 98)]),
+    "EE": ("ریگی‌کوگو", [_ch("riigikogu", "ریگی‌کوگو", 100)]),
+    "LV": ("سایمای لتونی", [_ch("saeima", "سایما", 100)]),
+    "LT": ("سیماس لیتوانی", [_ch("seimas", "سیماس", 49)]),
+    "UY": ("مجمع عمومی اروگوئه", [_ch("house", "مجلس نمایندگان", 99), _ch("senate", "سنا", 30, "senate")]),
+    "BE": ("پارلمان بلژیک", [_ch("house", "مجلس نمایندگان", 202), _ch("senate", "سنا", 167, "senate")]),
+    "NL": ("استاتن-خنرال هلند", [_ch("second", "مجلس دوم", 100), _ch("first", "مجلس اول", 50, "senate")]),
+    "SE": ("ریکسداگ سوئد", [_ch("second", "مجلس دوم", 230), _ch("first", "مجلس اول", 150, "senate")]),
+    "NO": ("استورتینگ نروژ", [_ch("storting", "استورتینگ", 150)]),
+    "DK": ("ریکسداگ دانمارک", [_ch("folketing", "فولکتینگ", 149), _ch("landsting", "لندستینگ", 76, "senate")]),
+    "FI": ("ادوسکونتای فنلاند", [_ch("eduskunta", "ادوسکونتا", 200)]),
+    "AU": ("پارلمان استرالیا", [_ch("house", "مجلس نمایندگان", 74), _ch("senate", "سنا", 36, "senate")]),
+    "CA": ("پارلمان کانادا", [_ch("commons", "مجلس عوام", 245), _ch("senate", "سنا", 96, "appointed")]),
+    "NZ": ("پارلمان نیوزیلند", [_ch("house", "مجلس نمایندگان", 80), _ch("council", "شورای قانون‌گذاری", 38, "appointed", "delay")]),
+    "ZA": ("پارلمان اتحادیهٔ آفریقای جنوبی", [_ch("assembly", "مجلس شورا", 150), _ch("senate", "سنا", 40, "senate")]),
 }
+DEFAULT_LEGISLATURE = ("پارلمان ملی", [_ch("assembly", "مجلس ملی", 300)])
+
+
+def legislature_for(code):
+    return LEGISLATURES.get(code, DEFAULT_LEGISLATURE)
+
+
 CONGRESS_DEBATE_SECONDS = 4 * 3600
 CONGRESS_COOLDOWN_SECONDS = 8 * 3600
 CONGRESS_MAX_LAWS = 3
@@ -640,9 +685,7 @@ def _largest_remainder(shares, total):
     return out
 
 
-def congress_factions(code, player, support, year):
-    """Seats per faction from the home-page party popularity (support dict)."""
-    name, total = LEGISLATURES.get(code, ("پارلمان ملی", 300))
+def _base_shares(code, player, support, year):
     est = election_state(player, year)
     cands = election_candidates(code)
     votes = (est.get("last_result") or {}).get("votes") or election_polls(code, player, est)
@@ -653,19 +696,64 @@ def congress_factions(code, player, support, year):
         shares["p:" + cand["id"]] = dem * float(votes.get(cand["id"], 0)) / 100.0
     for bloc in BLOCS:
         shares["b:" + bloc] = max(0.0, float(support.get(bloc) or 0))
-    seats = _largest_remainder(shares, total)
-    factions = []
-    for cand in cands:
-        fid = "p:" + cand["id"]
-        factions.append({"id": fid, "name_fa": cand["party_fa"], "leader_fa": cand["name_fa"], "platform": cand["platform"],
-                         "color": PLATFORM_COLORS.get(cand["platform"], "#64748b"), "seats": seats.get(fid, 0),
-                         "ruling": cand["id"] == ruling_id})
-    for bloc, meta in BLOCS.items():
-        fid = "b:" + bloc
-        if seats.get(fid, 0) > 0:
-            factions.append({"id": fid, "name_fa": meta["fa"], "leader_fa": "", "platform": bloc, "color": meta["color"],
-                             "seats": seats[fid], "ruling": False})
-    return name, total, factions
+    return cands, ruling_id, shares
+
+
+# How each kind of chamber distorts popular support.
+_SENATE_PLATFORM = {"conservative": 1.25, "agrarian": 1.2, "liberal": 1.0, "nationalist": 1.0, "labour": 0.8, "populist": 0.8}
+_APPOINTED_PLATFORM = {"conservative": 3.0, "nationalist": 1.6, "liberal": 1.0, "agrarian": 0.9, "labour": 0.35, "populist": 0.3}
+_APPOINTED_BLOC = {"monarchy": 2.0, "fascism": 0.4, "communism": 0.05}
+
+
+def _chamber_shares(chamber, shares, cands, ruling_id):
+    kind = chamber.get("kind")
+    if kind == "elected":
+        return dict(shares)
+    platform = {cand["id"]: cand["platform"] for cand in cands}
+    out = {}
+    for fid, share in shares.items():
+        if fid.startswith("p:"):
+            cid = fid[2:]
+            table = _APPOINTED_PLATFORM if kind == "appointed" else _SENATE_PLATFORM
+            weight = table.get(platform.get(cid), 1.0)
+            if kind == "senate" and cid == ruling_id:
+                weight *= 1.1
+        else:
+            bloc = fid[2:]
+            weight = _APPOINTED_BLOC.get(bloc, 0.3) if kind == "appointed" else (0.9 if bloc == "monarchy" else 0.55)
+        out[fid] = share * weight
+    return out
+
+
+def congress_chambers(code, player, support, year):
+    """Seats per faction for every chamber, from the home-page party popularity."""
+    name, chambers = legislature_for(code)
+    cands, ruling_id, shares = _base_shares(code, player, support, year)
+    out = []
+    for chamber in chambers:
+        seats = _largest_remainder(_chamber_shares(chamber, shares, cands, ruling_id), int(chamber["seats"]))
+        factions = []
+        for cand in cands:
+            fid = "p:" + cand["id"]
+            factions.append({"id": fid, "name_fa": cand["party_fa"], "leader_fa": cand["name_fa"], "platform": cand["platform"],
+                             "color": PLATFORM_COLORS.get(cand["platform"], "#64748b"), "seats": seats.get(fid, 0),
+                             "ruling": cand["id"] == ruling_id})
+        for bloc, meta in BLOCS.items():
+            fid = "b:" + bloc
+            if seats.get(fid, 0) > 0:
+                factions.append({"id": fid, "name_fa": meta["fa"], "leader_fa": "", "platform": bloc, "color": meta["color"],
+                                 "seats": seats[fid], "ruling": False})
+        total = int(chamber["seats"])
+        out.append({**chamber, "total": total, "majority": total // 2 + 1, "factions": factions,
+                    "ruling_seats": sum(f["seats"] for f in factions if f["ruling"])})
+    return name, out
+
+
+def congress_factions(code, player, support, year):
+    """Backward-compatible view: the lower (first) chamber."""
+    name, chambers = congress_chambers(code, player, support, year)
+    lower = chambers[0]
+    return name, lower["total"], lower["factions"]
 
 
 def _bill_vote(bill, factions, total, satisfaction, lobby):
@@ -682,6 +770,15 @@ def _bill_vote(bill, factions, total, satisfaction, lobby):
     return int(round(min(total, yes))), breakdown
 
 
+def _debate_chambers(debate):
+    chambers = debate.get("chambers")
+    if isinstance(chambers, list) and chambers:
+        return chambers
+    # Debates started before chambers existed: one chamber.
+    total = int(debate.get("total") or 1)
+    return [{"id": "main", "name_fa": "پارلمان", "power": "full", "total": total, "projected": int(debate.get("projected") or 0)}]
+
+
 def process_congress(player, year, safe_float):
     """Resolve finished debates and expire old laws. Returns a result dict when a vote happened."""
     state = congress_state(player)
@@ -690,16 +787,36 @@ def process_congress(player, year, safe_float):
     if not isinstance(debate, dict) or int(debate.get("ends_at") or 0) > int(time.time()):
         return None
     bill = BILLS.get(debate.get("bill_id"))
-    state["debate"] = None
     if not bill:
+        state["debate"] = None
         return None
-    total = int(debate.get("total") or 1)
     rng = random.Random(_seed(_country_code(player), debate.get("bill_id"), debate.get("ends_at")))
-    yes = int(debate.get("projected") or 0) + int(round(total * rng.uniform(-0.03, 0.03)))
-    yes = max(0, min(total, yes))
-    passed = yes * 2 > total
-    result = {"bill_id": debate["bill_id"], "name_fa": bill["name_fa"], "yes": yes, "no": total - yes, "total": total,
-              "passed": passed, "year": int(year), "at": int(time.time())}
+    votes, passed, delayed_by = [], True, ""
+    for chamber in _debate_chambers(debate):
+        total = max(1, int(chamber.get("total") or 1))
+        yes = int(chamber.get("projected") or 0) + int(round(total * rng.uniform(-0.03, 0.03)))
+        yes = max(0, min(total, yes))
+        ok = yes * 2 > total
+        votes.append({"id": chamber.get("id"), "name_fa": chamber.get("name_fa"), "yes": yes, "no": total - yes,
+                      "total": total, "passed": ok, "power": chamber.get("power", "full")})
+        if not ok:
+            if chamber.get("power") == "delay" and not debate.get("delayed"):
+                delayed_by = chamber.get("name_fa") or "مجلس علیا"
+            elif chamber.get("power") != "delay":
+                passed = False
+    if passed and delayed_by:
+        # A delaying upper house sends the bill back once; it then passes on the lower house's authority.
+        debate["delayed"] = True
+        debate["delayed_by"] = delayed_by
+        debate["ends_at"] = int(time.time()) + CONGRESS_DEBATE_SECONDS
+        debate["last_votes"] = votes
+        state["cooldown_until"] = max(int(state.get("cooldown_until") or 0), debate["ends_at"] + CONGRESS_COOLDOWN_SECONDS)
+        return None
+    state["debate"] = None
+    lower = votes[0]
+    result = {"bill_id": debate["bill_id"], "name_fa": bill["name_fa"], "yes": lower["yes"], "no": lower["no"],
+              "total": lower["total"], "chambers": votes, "passed": passed, "year": int(year), "at": int(time.time()),
+              "delayed": bool(debate.get("delayed"))}
     if passed:
         state["laws"] = [l for l in state["laws"] if l.get("bill_id") != debate["bill_id"]][-(CONGRESS_MAX_LAWS - 1):]
         state["laws"].append({"bill_id": debate["bill_id"], "name_fa": bill["name_fa"], "effects": dict(bill["effects"]),
@@ -740,7 +857,11 @@ def congress_action(player, body, action, year, support, safe_float):
             return f"لابی {CONGRESS_LOBBY_POWER} قدرت سیاسی لازم دارد."
         player["power"] = round(safe_float(player.get("power")) - CONGRESS_LOBBY_POWER, 2)
         debate["lobby"] = int(debate.get("lobby") or 0) + 1
-        debate["projected"] = min(int(debate["total"]), int(debate["projected"]) + int(round(debate["total"] * CONGRESS_LOBBY_GAIN)))
+        chambers = _debate_chambers(debate)
+        for chamber in chambers:
+            chamber["projected"] = min(int(chamber["total"]), int(chamber.get("projected") or 0) + int(round(int(chamber["total"]) * CONGRESS_LOBBY_GAIN)))
+        debate["chambers"] = chambers
+        debate["total"], debate["projected"] = chambers[0]["total"], chambers[0]["projected"]
         return None
     # congress_propose
     bill_id = str(body.get("bill_id") or "")
@@ -748,7 +869,7 @@ def congress_action(player, body, action, year, support, safe_float):
     if not bill:
         return "لایحه معتبر نیست."
     if state.get("debate"):
-        return "یک لایحه هم‌اکنون در کنگره در حال بررسی است."
+        return "یک لایحه هم‌اکنون در پارلمان در حال بررسی است."
     if int(state.get("cooldown_until") or 0) > now:
         left = int(state["cooldown_until"]) - now
         return f"لایحهٔ بعدی تا {left // 3600} ساعت و {(left % 3600) // 60} دقیقهٔ دیگر قابل ارائه است."
@@ -758,11 +879,17 @@ def congress_action(player, body, action, year, support, safe_float):
         return "این قانون هم‌اکنون فعال است."
     if safe_float(player.get("power")) < bill["cost"]:
         return f"ارائهٔ این لایحه {bill['cost']} قدرت سیاسی لازم دارد."
-    _, total, factions = congress_factions(code, player, support, year)
-    projected, _ = _bill_vote(bill, factions, total, safe_float(player.get("satisfaction") or 50), 0)
+    _, chambers = congress_chambers(code, player, support, year)
+    sat = safe_float(player.get("satisfaction") or 50)
+    debate_chambers = []
+    for chamber in chambers:
+        projected, _ = _bill_vote(bill, chamber["factions"], chamber["total"], sat, 0)
+        debate_chambers.append({"id": chamber["id"], "name_fa": chamber["name_fa"], "power": chamber["power"],
+                                "total": chamber["total"], "projected": projected})
     player["power"] = round(safe_float(player.get("power")) - bill["cost"], 2)
     state["debate"] = {"bill_id": bill_id, "started_at": now, "ends_at": now + CONGRESS_DEBATE_SECONDS,
-                       "total": total, "projected": projected, "lobby": 0}
+                       "total": debate_chambers[0]["total"], "projected": debate_chambers[0]["projected"],
+                       "chambers": debate_chambers, "lobby": 0}
     state["cooldown_until"] = now + CONGRESS_DEBATE_SECONDS + CONGRESS_COOLDOWN_SECONDS
     return None
 
@@ -772,19 +899,28 @@ def congress_payload(player, year, government, support):
     if not code or government != "democracy":
         return {"enabled": False}
     state = congress_state(player)
-    name, total, factions = congress_factions(code, player, support, year)
+    name, chambers = congress_chambers(code, player, support, year)
     sat = float((player or {}).get("satisfaction") or 50)
     active = {l.get("bill_id") for l in state["laws"]}
     bills = []
     for bid, bill in BILLS.items():
-        yes, breakdown = _bill_vote(bill, factions, total, sat, 0)
+        per_chamber = []
+        for chamber in chambers:
+            yes, _ = _bill_vote(bill, chamber["factions"], chamber["total"], sat, 0)
+            per_chamber.append({"id": chamber["id"], "name_fa": chamber["name_fa"], "yes": yes, "total": chamber["total"],
+                                "majority": chamber["majority"], "power": chamber["power"], "passes": yes * 2 > chamber["total"]})
         bills.append({"id": bid, "name_fa": bill["name_fa"], "name_en": bill["name_en"], "desc": bill["desc"], "cost": bill["cost"],
                       "years": bill["years"], "effects": bill["effects"], "min_year": bill["min_year"],
-                      "locked": int(year) < bill["min_year"], "active": bid in active, "projected_yes": yes,
-                      "breakdown": breakdown})
-    ruling_seats = sum(f["seats"] for f in factions if f["ruling"])
-    return {"enabled": True, "name": name, "total": total, "majority": total // 2 + 1, "factions": factions,
-            "ruling_seats": ruling_seats, "bills": bills, "laws": state["laws"], "debate": state.get("debate"),
+                      "locked": int(year) < bill["min_year"], "active": bid in active,
+                      "projected_yes": per_chamber[0]["yes"], "chambers": per_chamber,
+                      "passes": all(c["passes"] for c in per_chamber if c["power"] == "full")})
+    debate = state.get("debate")
+    if isinstance(debate, dict):
+        debate = {**debate, "chambers": _debate_chambers(debate)}
+    lower = chambers[0]
+    return {"enabled": True, "name": name, "bicameral": len(chambers) > 1, "chambers": chambers,
+            "total": lower["total"], "majority": lower["majority"], "factions": lower["factions"],
+            "ruling_seats": lower["ruling_seats"], "bills": bills, "laws": state["laws"], "debate": debate,
             "cooldown_until": int(state.get("cooldown_until") or 0), "last_result": state.get("last_result"),
             "rules": {"lobby_power": CONGRESS_LOBBY_POWER, "lobby_gain": CONGRESS_LOBBY_GAIN, "lobby_max": CONGRESS_LOBBY_MAX,
                       "max_laws": CONGRESS_MAX_LAWS, "debate_hours": CONGRESS_DEBATE_SECONDS // 3600,

@@ -3849,6 +3849,7 @@
         '</div>';
       const root='<div class="management-root-grid">'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'economy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/1930-67B.png?width=1280','اقتصاد و رفاهیات')+'<span><small>مدیریت منابع کشور</small><strong>اقتصاد و رفاهیات</strong><em>بانک، معادن، نفت، مالیات، کشاورزی و خدمات عمومی</em></span><b>‹</b></button>'+
+        '<button class="management-root-card" type="button" onclick="setManagementSection(\'government\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/Signing_Of_The_Social_Security_Act.jpg?width=1280','دولت و حکومت')+'<span><small>ساختار قدرت</small><strong>دولت و حکومت</strong><em>'+(({democracy:'هیئت دولت، انتخابات و مجلس قانون‌گذاری',fascism:'هیئت دولت، اقتدار پیشوا و کارزارهای ملی',communism:'هیئت دولت، برنامهٔ پنج‌ساله و وحدت حزب',monarchy:'هیئت دولت و دربار سلطنتی'})[(S.government||{}).type]||'هیئت دولت و سازوکار حکومت')+'</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'diplomacy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/League_of_Nations_Session_Manchurian_Crisis_1932.jpeg?width=1280','دیپلماسی')+'<span><small>ارتباط با جهان</small><strong>دیپلماسی</strong><em>مشاهده کشورهای فعال و فرمانروایان</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'internal\')">'+image('https://upload.wikimedia.org/wikipedia/commons/5/52/Canadian_House_of_Commons_-_March_10_1938.jpg','تصمیمات داخلی')+'<span><small>سیاست داخلی کشور</small><strong>تصمیمات داخلی</strong><em>انقلاب، تغییر نظام حاکم و اصلاحات داخلی</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'intelligence\')">'+image(INTELLIGENCE_BUILDING_IMAGE,'ساختمان مرکزی سازمان اطلاعات')+'<span><small>امنیت ملی</small><strong>سرویس اطلاعات</strong><em>شناخت تهدیدها و حفاظت از منافع کشور</em></span><b>‹</b></button>'+
@@ -3866,6 +3867,7 @@
         body=back+sectionTitle('ارتش و تدارکات','نیروی نظامی')+managementHero('نیروی نظامی','ارتش کشور','تجهیزات تاریخی کشور را در کارخانه‌های نظامی تولید کنید و با نیروی انسانی روزانه و تجهیزات انبار، گردان‌های پیاده‌نظام، توپخانه و زرهی آموزش دهید.','https://upload.wikimedia.org/wikipedia/commons/4/4c/A_United_States_Army_truck_convoy_carrying_supplies_for_Russia.jpg','تصویر نیروی نظامی')+renderMilitaryStore(r,S.military_catalog||{},num);
         heading='نیروی نظامی';
       }
+      if(managementSection==='government'){body=back+sectionTitle('ساختار قدرت','دولت و حکومت')+managementHero('دولت و حکومت','اداره کشور','وزیران هیئت دولت را منصوب کنید و سازوکار ویژهٔ نظام حاکم را پیش ببرید: انتخابات و مجلس در دموکراسی‌ها، اقتدار پیشوا در فاشیسم، برنامهٔ پنج‌ساله در کمونیسم و دربار سلطنتی در پادشاهی‌ها.','https://commons.wikimedia.org/wiki/Special:FilePath/Signing_Of_The_Social_Security_Act.jpg?width=1280','امضای قانون تأمین اجتماعی آمریکا، ۱۹۳۵')+'<div id="bkg-gov-mount"><div class="management-empty"><strong>در حال بارگذاری دولت...</strong></div></div>';heading='دولت و حکومت';}
       if(managementSection==='economy'){body=back+sectionTitle('بخش اصلی','اقتصاد و رفاهیات')+managementHero('اقتصاد و رفاهیات','مدیریت منابع کشور','سامان‌دهی خزانه، تولید، زیرساخت و خدمات عمومی برای پایداری اقتصادی و بهبود زندگی شهروندان.','https://commons.wikimedia.org/wiki/Special:FilePath/1930-67B.png?width=1280','تصویر اقتصاد و رفاهیات')+economyMenu;heading='اقتصاد و رفاهیات';}
       if(managementSection==='bank'){
         const owned=Number(buildings.bank||0)>0, bank=catalog.bank;
@@ -3896,9 +3898,10 @@
       if(managementSection==='welfare'){
         const dailyWelfareNeed=2+Math.floor(Math.max(0,Number(r.infantry)||0)/150000);
         const welfarePoints=Object.entries(catalog).reduce((sum,[key,b])=>sum+(b.category==='welfare'?Number(b.happy||0)*Number(buildings[key]||0):0),0);
-        const welfareEffect=welfarePoints*0.5;
-        const welfareBalance=welfareEffect-dailyWelfareNeed;
-        const welfareSummary='<div class="economy-demand-panel"><div class="economy-demand-heading"><strong>نیاز روزانه کشور به رفاهیات</strong><small>بر اساس جمعیت و خدمات ساخته‌شده</small></div><div class="economy-demand-grid"><div><small>نیاز روزانه</small><strong>'+num(dailyWelfareNeed)+' <em>امتیاز</em></strong></div><div><small>اثر خدمات فعلی</small><strong>'+num(welfareEffect.toFixed(1))+' <em>امتیاز</em></strong></div><div class="'+(welfareBalance>=0?'is-positive':'is-negative')+'"><small>'+(welfareBalance>=0?'مازاد رفاه':'کمبود رفاه')+'</small><strong>'+num(Math.abs(welfareBalance).toFixed(1))+' <em>امتیاز</em></strong></div><div><small>رضایت فعلی</small><strong>'+num(Math.round(Number(r.satisfaction)||0))+' <em>از ۱۰۰</em></strong></div></div><p>هر روز اثر خدمات عمومی با نیاز جمعیت مقایسه می‌شود؛ کمبود مداوم باعث افت رضایت و افزایش ناآرامی خواهد شد.</p></div>';
+        const govSat=Number(((daily.government_effects)||{}).satisfaction_daily)||0;
+        const welfareEffect=Number.isFinite(Number(daily.welfare))?Number(daily.welfare):welfarePoints+govSat;
+        const welfareBalance=Number.isFinite(Number(daily.welfare_net))?Number(daily.welfare_net):welfareEffect-dailyWelfareNeed;
+        const welfareSummary='<div class="economy-demand-panel"><div class="economy-demand-heading"><strong>نیاز روزانه کشور به رفاهیات</strong><small>بر اساس جمعیت و خدمات ساخته‌شده</small></div><div class="economy-demand-grid"><div><small>نیاز روزانه</small><strong>'+num(dailyWelfareNeed)+' <em>امتیاز</em></strong></div><div><small>اثر خدمات فعلی</small><strong>'+num(welfareEffect.toFixed(1))+' <em>امتیاز</em></strong></div><div class="'+(welfareBalance>=0?'is-positive':'is-negative')+'"><small>'+(welfareBalance>=0?'مازاد رفاه':'کمبود رفاه')+'</small><strong>'+num(Math.abs(welfareBalance).toFixed(1))+' <em>امتیاز</em></strong></div><div><small>رضایت فعلی</small><strong>'+num(Math.round(Number(r.satisfaction)||0))+' <em>از ۱۰۰</em></strong></div></div><p>هر شب ساعت ۰۰:۰۰ دقیقاً «اثر خدمات فعلی» (رضایت ساختمان‌های رفاهی + اثر دولت) منهای «نیاز روزانه» به رضایت عمومی اضافه می‌شود. مثلاً پارکی با +۲ رضایت روزانه، هر روز ۲ واحد کامل اضافه می‌کند.</p></div>';
         body=economyBack+sectionTitle('خدمات عمومی','رفاهیات')+welfareSummary+'<div class="management-building-grid">'+makeCards('welfare')+'</div>';heading='رفاهیات';
       }
 
@@ -5008,7 +5011,7 @@
   <script src="/static/bk_military_extra.js?v=20261211forces1"></script>
   <script src="/static/bk_military.js?v=20261211forces2"></script>
   <script src="/static/bk_research.js?v=20261211tech3"></script>
-  <script src="/static/bk_government.js?v=20261216gov2"></script>
+  <script src="/static/bk_government.js?v=20261217gov3"></script>
   <script src="/static/bk_focus.js?v=20261214focus3"></script>
   
   <script src="/static/bk_crises.js?v=20261216cr1"></script>

@@ -1,4 +1,5 @@
-/* Burnt Kingdoms WW2 — هیئت دولت و انتخابات (صفحهٔ خانه) */
+/* Burnt Kingdoms WW2 — دولت و حکومت: هیئت دولت، انتخابات، مجلس و سازوکار ویژهٔ هر نظام.
+   صفحهٔ خانه فقط یک کارت خلاصه دارد؛ جزئیات در «مدیریت کشور › دولت و حکومت» است. */
 (function () {
   "use strict";
   var openRole = null;
@@ -60,31 +61,35 @@
     var roles = cab.roles || [];
     var power = Number((S.p || {}).power) || 0;
     var now = Date.now() / 1000;
-    var seats = roles.map(function (role) {
+    var openRoleObj = null;
+    var tiles = roles.map(function (role) {
       var current = (role.candidates || []).find(function (c) { return c.id === role.current; });
       var cooling = Number(role.ready_at || 0) > now;
-      var head = current
-        ? portrait(current, 58) + '<div class="bkg-seat-text"><small>' + esc(role.fa) + "</small><strong>" + esc(current.name_fa) + "</strong><em>" + esc(current.title) + '</em><div class="bkg-chips">' + effectChips(current.effects) + "</div></div>"
-        : '<span class="bkg-portrait is-empty" style="--s:58px"><b>+</b></span><div class="bkg-seat-text"><small>' + esc(role.fa) + "</small><strong>کرسی خالی</strong><em>" + esc(role.desc) + "</em>" + (cooling ? '<div class="bkg-chips"><span class="bkg-chip">آماده پس از ' + new Date(role.ready_at * 1000).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }) + "</span></div>" : "") + "</div>";
       var isOpen = openRole === role.id;
-      var picker = "";
-      if (isOpen) {
-        picker = '<div class="bkg-picker">' + (role.candidates || []).map(function (c) {
+      if (isOpen) openRoleObj = { role: role, current: current, cooling: cooling };
+      var body = current
+        ? portrait(current, 46) + '<div class="bkg-tile-text"><small>' + esc(role.fa) + "</small><strong>" + esc(current.name_fa) + '</strong><div class="bkg-chips">' + effectChips(current.effects) + "</div></div>"
+        : '<span class="bkg-portrait is-empty" style="--s:46px"><b>+</b></span><div class="bkg-tile-text"><small>' + esc(role.fa) + "</small><strong>کرسی خالی</strong><em>" +
+          (cooling ? "آماده از " + new Date(role.ready_at * 1000).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }) : esc(role.desc)) + "</em></div>";
+      return '<button type="button" class="bkg-tile' + (current ? " is-filled" : "") + (isOpen ? " is-open" : "") + '" onclick="bkgToggleRole(\'' + role.id + '\')">' + body + "</button>";
+    }).join("");
+    var picker = "";
+    if (openRoleObj) {
+      var role = openRoleObj.role, current = openRoleObj.current, cooling = openRoleObj.cooling;
+      picker = '<div class="bkg-picker"><div class="bkg-picker-head"><div><small>انتخاب برای کرسی</small><strong>' + esc(role.fa) + '</strong><em>' + esc(role.desc) + '</em></div><button type="button" class="bkg-x" onclick="bkgToggleRole(\'' + role.id + '\')">بستن</button></div>' +
+        (role.candidates || []).map(function (c) {
           var active = c.id === role.current;
           var afford = power >= c.cost;
-          return '<div class="bkg-cand' + (active ? " is-active" : "") + '">' + portrait(c, 46) +
-            '<div class="bkg-cand-text"><strong>' + esc(c.name_fa) + (c.historical ? '<i class="bkg-hist">چهرهٔ تاریخی</i>' : "") + "</strong><small>" + esc(c.title) + '</small><div class="bkg-chips">' + effectChips(c.effects) + "</div></div>" +
+          return '<div class="bkg-cand' + (active ? " is-active" : "") + '">' + portrait(c, 42) +
+            '<div class="bkg-cand-text"><strong>' + esc(c.name_fa) + (c.historical ? '<i class="bkg-hist">تاریخی</i>' : "") + "</strong><small>" + esc(c.title) + '</small><div class="bkg-chips">' + effectChips(c.effects) + "</div></div>" +
             (active ? '<span class="bkg-tag">در کابینه</span>' :
-              '<button type="button" class="bkg-btn"' + (afford && !cooling ? "" : " disabled") + ' onclick="bkgAppoint(\'' + role.id + "','" + c.id + '\')">انتصاب<small>' + fa(c.cost, 0) + " قدرت سیاسی</small></button>") + "</div>";
+              '<button type="button" class="bkg-btn"' + (afford && !cooling ? "" : " disabled") + ' onclick="bkgAppoint(\'' + role.id + "','" + c.id + '\')">انتصاب<small>' + fa(c.cost, 0) + " قدرت</small></button>") + "</div>";
         }).join("") + (current ? '<button type="button" class="bkg-dismiss" onclick="bkgDismiss(\'' + role.id + '\')">برکناری ' + esc(current.name_fa) + " (کرسی ۶ ساعت قفل می‌شود)</button>" : "") + "</div>";
-      }
-      return '<article class="bkg-seat' + (current ? " is-filled" : "") + (isOpen ? " is-open" : "") + '"><button type="button" class="bkg-seat-head" onclick="bkgToggleRole(\'' + role.id + '\')">' + head + '<span class="bkg-caret">' + (isOpen ? "بستن" : current ? "تغییر" : "انتصاب") + "</span></button>" + picker + "</article>";
-    }).join("");
-    var total = cab.effects || {};
-    return '<section class="bkg-panel"><header class="bkg-head"><div><span class="bkg-kicker">دولت · ' + esc(regimeFa(gov.type)) + "</span><h3>هیئت دولت</h3><p>برای هر کرسی یک وزیر منصوب کنید؛ اثر وزیر تا وقتی در کابینه باشد هر روز اعمال می‌شود. با تغییر نظام حاکم، کابینه منحل می‌شود.</p></div>" +
+    }
+    var filled = roles.filter(function (r) { return r.current; }).length;
+    return '<section class="bkg-panel"><header class="bkg-head"><div><span class="bkg-kicker">' + fa(filled, 0) + " از " + fa(roles.length, 0) + ' کرسی پر است</span><h3>هیئت دولت</h3><p>روی هر کرسی بزنید و وزیر منصوب کنید؛ اثر وزیر هر روز اعمال می‌شود. با تغییر نظام حاکم کابینه منحل می‌شود.</p></div>' +
       '<div class="bkg-power"><small>قدرت سیاسی</small><strong>' + fa(power, 0) + "</strong></div></header>" +
-      '<div class="bkg-total"><span>اثر کل دولت</span><div class="bkg-chips">' + effectChips(total) + "</div></div>" +
-      '<div class="bkg-seats">' + seats + "</div></section>";
+      '<div class="bkg-tiles">' + tiles + "</div>" + picker + "</section>";
   }
 
   function regimeFa(t) { return { democracy: "دموکراسی", fascism: "فاشیسم", communism: "کمونیسم", monarchy: "پادشاهی" }[t] || "حکومت"; }
@@ -147,23 +152,44 @@
     return '<div class="bkc-vote' + (yes >= majority ? " is-pass" : " is-fail") + '"><i style="width:' + pct.toFixed(1) + '%"></i><span style="right:' + maj.toFixed(1) + '%"></span>' +
       '<b>' + fa(yes, 0) + ' موافق از ' + fa(total, 0) + '</b></div>';
   }
+  function chambersOf(c) {
+    if (Array.isArray(c.chambers) && c.chambers.length) return c.chambers;
+    return [{ id: "main", name_fa: c.name, total: c.total, majority: c.majority, factions: c.factions, ruling_seats: c.ruling_seats, power: "full" }];
+  }
+  function powerFa(p) { return p === "delay" ? "فقط حق تعویق" : "حق رد کامل"; }
   function congressHtml(gov) {
     var c = gov && gov.congress;
     if (!c || !c.enabled) return "";
     var now = Date.now() / 1000;
-    var legend = c.factions.map(function (f) {
-      return '<div class="bkc-fac' + (f.ruling ? " is-ruling" : "") + '"><i style="background:' + esc(f.color) + '"></i><span>' + esc(f.name_fa) +
-        (f.ruling ? ' <em>حزب حاکم</em>' : "") + (f.leader_fa ? "<small>" + esc(f.leader_fa) + "</small>" : "") + "</span><b>" + fa(f.seats, 0) + "</b></div>";
+    var chambers = chambersOf(c);
+    var two = chambers.length > 1;
+    var chamberCards = chambers.map(function (ch) {
+      return '<div class="bkc-ch"><div class="bkc-ch-head"><strong>' + esc(ch.name_fa) + '</strong><small>' + fa(ch.total, 0) + ' کرسی · نصاب ' + fa(ch.majority, 0) + (two ? " · " + powerFa(ch.power) : "") + '</small></div>' + hemicycle(ch) +
+        '<div class="bkc-ch-foot"><span>کرسی دولت</span><b class="' + (ch.ruling_seats >= ch.majority ? "is-ok" : "is-low") + '">' + fa(ch.ruling_seats, 0) + "</b></div></div>";
     }).join("");
+    var head = '<div class="bkc-fac-row bkc-fac-head"><span>فراکسیون</span>' + chambers.map(function (ch) { return "<b>" + esc(two ? ch.name_fa.replace(/^مجلس /, "") : "کرسی") + "</b>"; }).join("") + "</div>";
+    var legend = head + chambers[0].factions.map(function (f) {
+      var cols = chambers.map(function (ch) { var m = (ch.factions || []).filter(function (x) { return x.id === f.id; })[0]; return "<b>" + fa(m ? m.seats : 0, 0) + "</b>"; }).join("");
+      return '<div class="bkc-fac-row' + (f.ruling ? " is-ruling" : "") + '"><span><i style="background:' + esc(f.color) + '"></i>' + esc(f.name_fa) + (f.ruling ? " <em>حاکم</em>" : "") + "</span>" + cols + "</div>";
+    }).join("");
+    // Blocs that only sit in an upper chamber.
+    chambers.slice(1).forEach(function (ch) {
+      (ch.factions || []).forEach(function (f) {
+        if (chambers[0].factions.some(function (x) { return x.id === f.id; })) return;
+        legend += '<div class="bkc-fac-row"><span><i style="background:' + esc(f.color) + '"></i>' + esc(f.name_fa) + "</span>" + chambers.map(function (x) { var m = (x.factions || []).filter(function (y) { return y.id === f.id; })[0]; return "<b>" + fa(m ? m.seats : 0, 0) + "</b>"; }).join("") + "</div>";
+      });
+    });
     var debate = "";
     if (c.debate) {
       var bill = c.bills.filter(function (b) { return b.id === c.debate.bill_id; })[0] || {};
       var lobbyLeft = c.rules.lobby_max - (c.debate.lobby || 0);
       var mins = Math.max(0, Math.round((c.debate.ends_at - now) / 60));
-      debate = '<div class="bkc-debate"><div class="bkc-debate-head"><span>در دست بررسی</span><strong>' + esc(bill.name_fa || "") + '</strong><small>رأی‌گیری تا ' +
+      var dch = (c.debate.chambers && c.debate.chambers.length) ? c.debate.chambers : [{ name_fa: c.name, total: c.debate.total, projected: c.debate.projected }];
+      debate = '<div class="bkc-debate"><div class="bkc-debate-head"><span>' + (c.debate.delayed ? "بازگشت از " + esc(c.debate.delayed_by || "مجلس علیا") + " · رأی‌گیری دوم" : "در دست بررسی") + '</span><strong>' + esc(bill.name_fa || "") + '</strong><small>رأی‌گیری تا ' +
         (mins >= 60 ? fa(Math.floor(mins / 60), 0) + " ساعت و " : "") + fa(mins % 60, 0) + ' دقیقهٔ دیگر</small></div>' +
-        voteBar(c.debate.projected, c.debate.total, c.majority) + '<div class="bkc-row"><small>پیش‌بینی آرا · نصاب ' + fa(c.majority, 0) + ' رأی · نتیجهٔ واقعی ممکن است ±۳٪ جابه‌جا شود</small>' +
-        '<button class="bkg-btn" ' + (lobbyLeft > 0 ? "" : "disabled") + ' onclick="bkcLobby()">لابی با نمایندگان<small>' + fa(c.rules.lobby_power, 0) + ' قدرت · +' + fa(c.rules.lobby_gain * 100, 0) + '٪ آرا · ' + fa(Math.max(0, lobbyLeft), 0) + ' بار مانده</small></button></div></div>';
+        dch.map(function (ch) { return '<div class="bkc-vrow"><small>' + esc(ch.name_fa) + "</small>" + voteBar(ch.projected, ch.total, Math.floor(ch.total / 2) + 1) + "</div>"; }).join("") +
+        '<div class="bkc-row"><small>' + (two ? "لایحه باید در هر دو مجلس اکثریت بگیرد." : "") + ' نتیجهٔ واقعی ممکن است ±۳٪ جابه‌جا شود.</small>' +
+        '<button class="bkg-btn" ' + (lobbyLeft > 0 ? "" : "disabled") + ' onclick="bkcLobby()">لابی<small>' + fa(c.rules.lobby_power, 0) + ' قدرت · +' + fa(c.rules.lobby_gain * 100, 0) + '٪ · ' + fa(Math.max(0, lobbyLeft), 0) + ' بار</small></button></div></div>';
     }
     var laws = (c.laws || []).length ? '<div class="bkc-laws">' + c.laws.map(function (l) {
       return '<div class="bkc-law"><div><strong>' + esc(l.name_fa) + '</strong><small>مصوب ' + yr(l.since_year) + " · معتبر تا " + yr(l.until_year) + '</small><div class="bkg-chips">' + effectChips(l.effects) + '</div></div>' +
@@ -173,44 +199,201 @@
     var power = Number((S.p || {}).power || 0);
     var bills = c.bills.map(function (b) {
       var state = b.active ? '<span class="bkg-tag">فعال</span>' : b.locked ? '<span class="bkc-lock">از ' + yr(b.min_year) + "</span>" :
-        '<button class="bkg-btn" ' + (c.debate || cooling || power < b.cost ? "disabled" : "") + ' onclick="bkcPropose(\'' + esc(b.id) + '\')">ارائه به کنگره<small>' + fa(b.cost, 0) + " قدرت سیاسی</small></button>";
-      return '<div class="bkc-bill' + (b.locked ? " is-locked" : "") + '"><div class="bkc-bill-text"><strong>' + esc(b.name_fa) + '</strong><em class="bkc-en">' + esc(b.name_en) + '</em><small>' + esc(b.desc) + " · " + fa(b.years, 0) + ' سال بازی</small>' +
-        '<div class="bkg-chips">' + effectChips(b.effects) + "</div>" + (b.locked || b.active ? "" : voteBar(b.projected_yes, c.total, c.majority)) + "</div>" + state + "</div>";
+        '<button class="bkg-btn" ' + (c.debate || cooling || power < b.cost ? "disabled" : "") + ' onclick="bkcPropose(\'' + esc(b.id) + '\')">ارائه<small>' + fa(b.cost, 0) + " قدرت</small></button>";
+      var bars = "";
+      if (!b.locked && !b.active) {
+        var per = (b.chambers && b.chambers.length) ? b.chambers : [{ name_fa: "", yes: b.projected_yes, total: c.total, majority: c.majority }];
+        bars = per.map(function (ch) { return '<div class="bkc-vrow">' + (two ? "<small>" + esc(ch.name_fa) + "</small>" : "") + voteBar(ch.yes, ch.total, ch.majority) + "</div>"; }).join("");
+      }
+      return '<div class="bkc-bill' + (b.locked ? " is-locked" : "") + '"><div class="bkc-bill-top"><div class="bkc-bill-text"><strong>' + esc(b.name_fa) + '</strong><em class="bkc-en">' + esc(b.name_en) + '</em><small>' + esc(b.desc) + " · " + fa(b.years, 0) + ' سال بازی</small></div>' + state + "</div>" +
+        '<div class="bkg-chips">' + effectChips(b.effects) + "</div>" + bars + "</div>";
     }).join("");
-    var last = c.last_result ? '<div class="bkg-last">آخرین رأی‌گیری: <b>' + esc(c.last_result.name_fa) + "</b> با " + fa(c.last_result.yes, 0) + " موافق و " + fa(c.last_result.no, 0) + " مخالف " +
-      (c.last_result.passed ? "<b style=\"color:#86efac\">تصویب شد</b>" : "<b style=\"color:#fca5a5\">رد شد</b> (−" + fa(c.rules.fail_satisfaction, 0) + " رضایت)") + "</div>" : "";
+    var lr = c.last_result;
+    var last = lr ? '<div class="bkg-last">آخرین رأی‌گیری: <b>' + esc(lr.name_fa) + "</b> " +
+      ((lr.chambers && lr.chambers.length > 1) ? lr.chambers.map(function (v) { return esc(v.name_fa) + " " + fa(v.yes, 0) + "–" + fa(v.no, 0); }).join(" · ") : fa(lr.yes, 0) + " موافق و " + fa(lr.no, 0) + " مخالف") + " · " +
+      (lr.passed ? '<b style="color:#86efac">تصویب شد</b>' : '<b style="color:#fca5a5">رد شد</b> (−' + fa(c.rules.fail_satisfaction, 0) + " رضایت)") + "</div>" : "";
     var coolNote = cooling ? '<div class="bkc-empty">لایحهٔ بعدی تا ' + fa(Math.ceil((c.cooldown_until - now) / 3600), 0) + " ساعت دیگر قابل ارائه است.</div>" : "";
-    return '<section class="bkg-panel bkc-panel"><header class="bkg-head"><div><span class="bkg-kicker">LEGISLATURE</span><h3>' + esc(c.name) + "</h3>" +
-      "<p>کرسی‌ها از محبوبیت احزاب و نتیجهٔ آخرین انتخابات ساخته می‌شوند. لایحه پیشنهاد کنید، در " + fa(c.rules.debate_hours, 0) + " ساعت بحث با لابی رأی جمع کنید و با اکثریت قانون را تصویب کنید.</p></div>" +
-      '<div class="bkg-power"><small>کرسی حزب حاکم</small><strong>' + fa(c.ruling_seats, 0) + "</strong><small>نصاب " + fa(c.majority, 0) + "</small></div></header>" +
-      '<div class="bkc-chamber">' + hemicycle(c) + '<div class="bkc-legend">' + legend + "</div></div>" + debate +
+    var intro = two
+      ? "این پارلمان " + fa(chambers.length, 0) + " مجلس دارد. لایحه باید در هر مجلسی که «حق رد کامل» دارد اکثریت بگیرد؛ مجلسی با «حق تعویق» فقط یک بار لایحه را " + fa(c.rules.debate_hours, 0) + " ساعت عقب می‌اندازد. ترکیب مجلس علیا محافظه‌کارتر از مجلس نمایندگان است."
+      : "کرسی‌ها از محبوبیت احزاب و نتیجهٔ آخرین انتخابات ساخته می‌شوند. لایحه پیشنهاد کنید، در " + fa(c.rules.debate_hours, 0) + " ساعت بحث با لابی رأی جمع کنید و با اکثریت قانون را تصویب کنید.";
+    return '<section class="bkg-panel bkc-panel"><header class="bkg-head"><div><span class="bkg-kicker">' + (two ? "پارلمان دومجلسی" : "پارلمان تک‌مجلسی") + "</span><h3>" + esc(c.name) + "</h3><p>" + intro + "</p></div></header>" +
+      '<div class="bkc-chs' + (two ? " is-two" : "") + '">' + chamberCards + "</div>" + '<div class="bkc-legend">' + legend + "</div>" + debate +
       '<div class="bkg-poll-head"><span>قوانین فعال</span><span>' + fa((c.laws || []).length, 0) + " از " + fa(c.rules.max_laws, 0) + "</span></div>" + laws + coolNote +
       '<button class="bkc-toggle" onclick="bkcToggleBills()">' + (openBills ? "بستن فهرست لوایح" : "فهرست لوایح قابل ارائه (" + fa(c.bills.length, 0) + ")") + "</button>" +
       (openBills ? '<div class="bkc-bills">' + bills + "</div>" : "") + last + "</section>";
   }
-  window.bkcToggleBills = function () { openBills = !openBills; render(); };
-  window.bkcPropose = async function (id) { if (!confirm("این لایحه به کنگره فرستاده شود؟ قدرت سیاسی آن کسر می‌شود و اگر رد شود رضایت عمومی کم می‌شود.")) return; await gameAction("congress_propose", { bill_id: id }); rerender(); };
+  window.bkcToggleBills = function () { openBills = !openBills; renderMount(); };
+  window.bkcPropose = async function (id) { if (!confirm("این لایحه به پارلمان فرستاده شود؟ قدرت سیاسی آن کسر می‌شود و اگر رد شود رضایت عمومی کم می‌شود.")) return; await gameAction("congress_propose", { bill_id: id }); rerender(); };
   window.bkcLobby = async function () { await gameAction("congress_lobby", {}); rerender(); };
   window.bkcRepeal = async function (id) { if (!confirm("این قانون لغو شود؟")) return; await gameAction("congress_repeal", { bill_id: id }); rerender(); };
 
+  // ---------------------------------------------------------------- regime mechanics
+  function meter(value, label, tiers) {
+    var v = Math.max(0, Math.min(100, Number(value) || 0));
+    var marks = (tiers || []).map(function (t) { return '<span style="right:' + t + '%"></span>'; }).join("");
+    var tone = v >= 70 ? "is-high" : v >= 40 ? "is-mid" : v >= 25 ? "is-low" : "is-crit";
+    return '<div class="bkr-meter ' + tone + '"><div class="bkr-meter-top"><span>' + esc(label) + "</span><b>" + fa(v, 0) + ' <small>از ۱۰۰</small></b></div><div class="bkr-bar"><i style="width:' + v + '%"></i>' + marks + "</div></div>";
+  }
+  function cdLeft(rg, key) {
+    var until = Number((rg.cooldowns || {})[key] || 0), now = Date.now() / 1000;
+    if (until <= now) return "";
+    var m = Math.ceil((until - now) / 60);
+    return (m >= 60 ? fa(Math.floor(m / 60), 0) + " ساعت " : "") + fa(m % 60, 0) + " دقیقه";
+  }
+  function rulesList(rg) { return '<ul class="bkr-rules">' + (rg.rules || []).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>"; }
+  function actBtn(label, sub, onclick, disabled, cd) {
+    return '<button type="button" class="bkr-act"' + (disabled || cd ? " disabled" : "") + ' onclick="' + onclick + '"><strong>' + esc(label) + "</strong><small>" + (cd ? "آماده تا " + cd : sub) + "</small></button>";
+  }
+  function fascismHtml(rg) {
+    var power = Number((S.p || {}).power) || 0, money = Number((S.p || {}).money) || 0, now = Date.now() / 1000;
+    var acts = (rg.actions || []).map(function (a) {
+      var sub = fa(a.power, 0) + " قدرت" + (a.money ? " + " + fa(a.money, 0) + "$" : "") + " · +" + fa(a.authority, 0) + " اقتدار" + (a.satisfaction ? " · " + (a.satisfaction > 0 ? "+" : "−") + fa(Math.abs(a.satisfaction), 0) + " رضایت" : "");
+      return '<div class="bkr-card"><div><strong>' + esc(a.fa) + "</strong><small>" + esc(a.desc) + "</small></div>" + actBtn("اجرا", sub, "bkrAct('act','" + a.id + "')", power < a.power || money < a.money, cdLeft(rg, a.id)) + "</div>";
+    }).join("");
+    var running = rg.campaign;
+    var camps = (rg.campaigns || []).map(function (c) {
+      var on = running && running.id === c.id;
+      var left = on ? Math.max(0, Math.ceil((running.until - now) / 3600)) : 0;
+      return '<div class="bkr-card' + (on ? " is-on" : "") + '"><div><strong>' + esc(c.fa) + "</strong><small>" + esc(c.desc) + '</small><div class="bkg-chips">' + effectChips(c.effects) + "</div></div>" +
+        (on ? '<span class="bkg-tag">در جریان · ' + fa(left, 0) + " ساعت</span>" : actBtn("آغاز", fa(c.authority, 0) + " اقتدار", "bkrAct('campaign','" + c.id + "')", !!running || rg.authority < c.authority, "")) + "</div>";
+    }).join("");
+    return meter(rg.authority, "اقتدار پیشوا", [25, 40, 70]) + '<p class="bkr-note">کاهش روزانه: ' + fa(rg.decay, 0) + " واحد در هر تسویهٔ نیمه‌شب</p>" +
+      '<h4 class="bkr-h">اقدامات حزب</h4><div class="bkr-grid">' + acts + "</div>" +
+      '<h4 class="bkr-h">کارزارهای ملی <small>هر کارزار ' + fa(rg.campaign_days, 0) + " روز · یکی در هر زمان</small></h4><div class=\"bkr-grid\">" + camps + "</div>";
+  }
+  function communismHtml(rg) {
+    var power = Number((S.p || {}).power) || 0;
+    var plan = rg.plan, out = meter(rg.unity, "وحدت حزب", [30, 70]) + '<p class="bkr-note">کاهش روزانه: ' + fa(rg.decay, 1) + " واحد · برنامه‌های تکمیل‌شده: " + fa(rg.plans_done, 0) + "</p>";
+    if (plan) {
+      var meta = (rg.plans || []).filter(function (p) { return p.id === plan.id; })[0] || {};
+      var amb = (rg.ambitions || []).filter(function (a) { return a.id === plan.ambition; })[0] || {};
+      var pct = Math.max(0, Math.min(100, plan.target ? plan.progress * 100 / plan.target : 0));
+      out += '<div class="bkr-plan"><div class="bkr-plan-head"><span>برنامهٔ در حال اجرا · ' + esc(amb.fa || "") + "</span><strong>" + esc(meta.fa || "") + "</strong><small>روز " + fa(plan.days, 0) + " از " + fa(rg.plan_days, 0) + '</small></div><div class="bkr-bar is-plan"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+        '<div class="bkr-plan-foot"><span>تولید: ' + fa(plan.progress, 0) + "</span><span>هدف: " + fa(plan.target, 0) + '</span></div><div class="bkg-chips">' + effectChips(meta.effects) + "</div></div>";
+    } else {
+      var sel = window.bkrAmbition || "standard";
+      out += '<h4 class="bkr-h">انتخاب برنامهٔ پنج‌ساله <small>' + fa(rg.plan_power, 0) + " قدرت سیاسی · " + fa(rg.plan_days, 0) + " تسویهٔ روزانه</small></h4>" +
+        '<div class="bkr-seg">' + (rg.ambitions || []).map(function (a) { return '<button type="button" class="' + (a.id === sel ? "is-on" : "") + '" onclick="bkrSetAmbition(\'' + a.id + '\')">' + esc(a.fa) + "<small>هدف " + fa(a.target_pct, 0) + "٪ · پاداش ×" + fa(a.reward_mult, 0) + "</small></button>"; }).join("") + "</div>" +
+        '<div class="bkr-grid">' + (rg.plans || []).map(function (p) {
+          return '<div class="bkr-card"><div><strong>' + esc(p.fa) + "</strong><small>" + esc(p.desc) + '</small><div class="bkg-chips">' + effectChips(p.effects) + '</div><em class="bkr-target">هدف: ' + fa((p.targets || {})[sel], 0) + " (تولید روزانهٔ فعلی " + fa(p.baseline, 0) + ")</em></div>" +
+            actBtn("آغاز", fa(rg.plan_power, 0) + " قدرت", "bkrAct('plan','" + p.id + "')", power < rg.plan_power, "") + "</div>";
+        }).join("") + "</div>";
+    }
+    if (rg.last_plan) {
+      var lp = rg.last_plan;
+      out += '<div class="bkg-last">آخرین برنامه: <b>' + esc(lp.fa) + "</b> · " + fa(lp.progress, 0) + " از " + fa(lp.target, 0) + " · " + (lp.success ? '<b style="color:#86efac">تحقق یافت</b>' : '<b style="color:#fca5a5">شکست خورد</b>') + "</div>";
+    }
+    out += '<h4 class="bkr-h">اقدامات حزب</h4><div class="bkr-grid">' + (rg.actions || []).map(function (a) {
+      var sub = fa(a.power, 0) + " قدرت · +" + fa(a.unity, 0) + " وحدت" + (a.satisfaction ? " · −" + fa(Math.abs(a.satisfaction), 0) + " رضایت" : "");
+      return '<div class="bkr-card"><div><strong>' + esc(a.fa) + "</strong><small>" + esc(a.desc) + "</small></div>" + actBtn("اجرا", sub, "bkrAct('act','" + a.id + "')", power < a.power, cdLeft(rg, a.id)) + "</div>";
+    }).join("") + "</div>";
+    return out;
+  }
+  function monarchyHtml(rg) {
+    var power = Number((S.p || {}).power) || 0, money = Number((S.p || {}).money) || 0;
+    var fv = rg.favour || {}, cel = rg.celebration || {};
+    var estates = (rg.estates || []).map(function (e) {
+      var tone = e.loyalty >= 65 ? "is-high" : e.loyalty >= 25 ? "is-mid" : "is-crit";
+      var status = e.loyalty >= 65 ? '<div class="bkg-chips">' + effectChips(e.bonus) + "</div>" : e.loyalty < 25 ? '<div class="bkg-chips">' + effectChips(e.penalty) + "</div>" : '<div class="bkg-chips"><span class="bkg-chip">بی‌طرف · پاداش از ۶۵</span></div>';
+      return '<div class="bkr-estate ' + tone + '"><div class="bkr-estate-top"><strong>' + esc(e.fa) + "</strong><b>" + fa(e.loyalty, 0) + '</b></div><div class="bkr-bar"><i style="width:' + Math.max(0, Math.min(100, e.loyalty)) + '%"></i><span style="right:25%"></span><span style="right:65%"></span></div>' + status +
+        '<small class="bkr-rival">رقیب: ' + esc(e.rival_fa) + " (−" + fa(fv.rival_loss, 0) + ")</small>" +
+        actBtn("اعطای امتیاز", fa(fv.power, 0) + " قدرت · +" + fa(fv.gain, 0) + " وفاداری", "bkrAct('favour','" + e.id + "')", power < fv.power, cdLeft(rg, "favour_" + e.id)) + "</div>";
+    }).join("");
+    return meter(rg.legitimacy, "مشروعیت سلطنت (میانگین وفاداری)", [70]) + '<p class="bkr-note">وفاداری هر طبقه روزانه ' + fa(rg.decay, 0) + " واحد کم می‌شود.</p>" +
+      '<div class="bkr-estates">' + estates + "</div>" +
+      '<div class="bkr-card is-wide"><div><strong>جشن سلطنتی</strong><small>سالگرد تاج‌گذاری با رژه، بخشش زندانیان و جشن عمومی. +' + fa(cel.gain, 0) + " وفاداری همهٔ طبقات و +" + fa(cel.satisfaction, 0) + " رضایت.</small></div>" +
+      actBtn("برگزاری", fa(cel.power, 0) + " قدرت + " + fa(cel.money, 0) + "$", "bkrAct('celebration','')", power < cel.power || money < cel.money, cdLeft(rg, "celebration")) + "</div>";
+  }
+  function regimeHtml(gov) {
+    var rg = gov && gov.regime;
+    if (!rg || !rg.enabled) return "";
+    var body = rg.type === "fascism" ? fascismHtml(rg) : rg.type === "communism" ? communismHtml(rg) : monarchyHtml(rg);
+    return '<section class="bkg-panel bkr-panel bkr-' + esc(rg.type) + '"><header class="bkg-head"><div><span class="bkg-kicker">' + esc(rg.en || "") + " · ویژهٔ " + esc(regimeFa(rg.type)) + "</span><h3>" + esc(rg.title) + "</h3><p>" + esc(rg.summary) + "</p></div>" +
+      '<div class="bkg-power"><small>قدرت سیاسی</small><strong>' + fa((S.p || {}).power, 0) + "</strong></div></header>" +
+      '<div class="bkg-total"><span>اثر فعلی</span><div class="bkg-chips">' + effectChips(rg.effects) + "</div></div>" + body +
+      '<details class="bkr-help"><summary>قواعد این سازوکار</summary>' + rulesList(rg) + "</details></section>";
+  }
+  window.bkrSetAmbition = function (a) { window.bkrAmbition = a; renderMount(); };
+  window.bkrAct = async function (op, id) {
+    var payload = { op: op, id: id };
+    if (op === "plan") payload.ambition = window.bkrAmbition || "standard";
+    if (op === "act" && id === "purge" && !confirm("پاکسازی رضایت عمومی را کاهش می‌دهد. ادامه می‌دهید؟")) return;
+    await gameAction("regime_action", payload);
+  };
+
+  // ---------------------------------------------------------------- government page (management) + home summary
+  var govTab = null;
+  function tabsFor(gov) {
+    var t = [];
+    if (gov.type === "democracy") {
+      if (gov.election && gov.election.enabled) t.push(["election", "انتخابات"]);
+      if (gov.congress && gov.congress.enabled) t.push(["congress", "مجلس"]);
+    } else if (gov.regime && gov.regime.enabled) t.push(["regime", gov.regime.title]);
+    t.push(["cabinet", "هیئت دولت"]);
+    return t;
+  }
+  function pageHtml(gov) {
+    var tabs = tabsFor(gov);
+    if (!govTab || !tabs.some(function (t) { return t[0] === govTab; })) govTab = tabs[0][0];
+    var bar = '<div class="bkg-tabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="' + (t[0] === govTab ? "is-on" : "") + '" onclick="bkgTab(\'' + t[0] + '\')">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
+    var body = govTab === "election" ? electionHtml(gov) : govTab === "congress" ? congressHtml(gov) : govTab === "regime" ? regimeHtml(gov) : cabinetHtml(gov);
+    var total = (gov.cabinet || {}).effects || {};
+    return '<div class="bkg-root"><div class="bkg-total is-top"><span>اثر کل دولت بر کشور</span><div class="bkg-chips">' + effectChips(total) + "</div></div>" + bar + body + "</div>";
+  }
+  function summaryHtml(gov) {
+    var cab = gov.cabinet || {}, roles = cab.roles || [];
+    var filled = roles.filter(function (r) { return r.current; }).length;
+    var stats = [["هیئت دولت", fa(filled, 0) + " از " + fa(roles.length, 0) + " کرسی"]];
+    if (gov.type === "democracy") {
+      var el = gov.election || {}, c = gov.congress || {};
+      if (el.enabled) stats.push(["انتخابات بعدی", "سال " + yr(el.next_year)]);
+      if (c.enabled) {
+        var chs = chambersOf(c);
+        stats.push(["کرسی دولت", chs.map(function (ch) { return fa(ch.ruling_seats, 0) + "/" + fa(ch.total, 0); }).join(" · ")]);
+      }
+    } else if (gov.regime && gov.regime.enabled) {
+      var rg = gov.regime;
+      if (rg.type === "fascism") stats.push(["اقتدار پیشوا", fa(rg.authority, 0) + " از ۱۰۰"]);
+      if (rg.type === "communism") stats.push([rg.plan ? "برنامهٔ فعال" : "وحدت حزب", rg.plan ? fa(rg.plan.days, 0) + "/" + fa(rg.plan_days, 0) + " روز" : fa(rg.unity, 0) + " از ۱۰۰"]);
+      if (rg.type === "monarchy") stats.push(["مشروعیت سلطنت", fa(rg.legitimacy, 0) + " از ۱۰۰"]);
+    }
+    var daily = ((S.economy_info || {}).daily) || {};
+    if (daily.welfare_net != null) stats.push(["رضایت روزانهٔ خالص", (daily.welfare_net >= 0 ? "+" : "−") + fa(Math.abs(daily.welfare_net), 1)]);
+    return '<section class="bkg-summary"><div class="bkg-summary-head"><div><small>دولت و حکومت · ' + esc(regimeFa(gov.type)) + "</small><strong>" + esc(gov.type === "democracy" ? "دولت، انتخابات و مجلس" : (gov.regime && gov.regime.title) || "دولت") + '</strong></div><button type="button" class="bkg-btn" onclick="bkgOpenGovernment()">مدیریت</button></div>' +
+      '<div class="bkg-summary-grid">' + stats.map(function (st) { return "<div><small>" + esc(st[0]) + "</small><b>" + esc(st[1]) + "</b></div>"; }).join("") + "</div>" +
+      '<div class="bkg-chips">' + effectChips(cab.effects || {}) + "</div></section>";
+  }
+  function ready() { return typeof S !== "undefined" && S && S.season === "live" && S.p && S.p.c && S.government; }
   function render() {
     try {
-      if (typeof S === "undefined" || !S || S.season !== "live" || !S.p || !S.p.c || !S.government) return;
+      if (!ready()) return;
       if (typeof liveTab !== "undefined" && liveTab !== "home" && liveTab !== "country") return;
       var dossier = document.getElementById("player-command-dossier");
       if (!dossier) return;
-      var old = dossier.querySelector(".bkg-root");
+      var old = dossier.querySelector(".bkg-summary");
       if (old) old.remove();
-      var html = '<div class="bkg-root">' + electionHtml(S.government) + congressHtml(S.government) + cabinetHtml(S.government) + "</div>";
+      var html = summaryHtml(S.government);
       var anchor = dossier.querySelector(".dossier-header");
       if (anchor && anchor.nextElementSibling) anchor.nextElementSibling.insertAdjacentHTML("afterend", html);
       else dossier.insertAdjacentHTML("beforeend", html);
-      loadPortraits(dossier.querySelector(".bkg-root"));
-    } catch (err) { console.error("government panel failed", err); }
+    } catch (err) { console.error("government summary failed", err); }
   }
-
-  function rerender() { if (typeof window.showWaitingRoom === "function") window.showWaitingRoom(); }
-  window.bkgToggleRole = function (role) { openRole = openRole === role ? null : role; render(); };
+  function renderMount() {
+    try {
+      var mount = document.getElementById("bkg-gov-mount");
+      if (!mount || !ready()) return;
+      mount.innerHTML = pageHtml(S.government);
+      loadPortraits(mount);
+    } catch (err) { console.error("government page failed", err); }
+  }
+  function rerender() { if (typeof liveTab !== "undefined" && liveTab === "manage") renderMount(); else if (typeof window.showWaitingRoom === "function") window.showWaitingRoom(); }
+  window.bkgTab = function (t) { govTab = t; renderMount(); };
+  window.bkgOpenGovernment = function (tab) {
+    if (tab) govTab = tab;
+    if (typeof setLiveTab === "function") setLiveTab("manage");
+    if (typeof setManagementSection === "function") setManagementSection("government");
+  };
+  window.bkgToggleRole = function (role) { openRole = openRole === role ? null : role; renderMount(); if (openRole) { var pk = document.querySelector("#bkg-gov-mount .bkg-picker"); if (pk) pk.scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
   window.bkgAppoint = async function (role, id) { var ok = await gameAction("cabinet_appoint", { role: role, minister_id: id }); if (ok) openRole = null; rerender(); };
   window.bkgDismiss = async function (role) { if (!confirm("این وزیر برکنار شود؟ کرسی تا ۶ ساعت قابل انتصاب نیست.")) return; await gameAction("cabinet_dismiss", { role: role }); rerender(); };
   window.bkgEndorse = async function (id) { await gameAction("election_endorse", { candidate_id: id }); rerender(); };
@@ -256,13 +439,52 @@
     ".bkc-lock{flex:0 0 auto;font-size:10.5px;color:#94a3b8;border:1px solid rgba(148,163,184,.35);border-radius:999px;padding:3px 8px}";
   var style2 = document.createElement("style"); style2.textContent = css2; document.head.appendChild(style2);
 
+  var css3 = ".bkg-summary{margin:14px 0;padding:12px;border-radius:16px;border:1px solid rgba(245,158,11,.3);background:linear-gradient(160deg,rgba(30,27,20,.96),rgba(12,17,28,.97));display:grid;gap:10px}" +
+    ".bkg-summary-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.bkg-summary-head small{display:block;font-size:10.5px;color:#f59e0b;font-weight:700}.bkg-summary-head strong{font-size:15px;color:#fde68a}" +
+    ".bkg-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}.bkg-summary-grid>div{padding:8px 9px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(148,163,184,.14);min-width:0}.bkg-summary-grid small{display:block;font-size:10px;color:#94a3b8}.bkg-summary-grid b{display:block;font-size:12.5px;color:#f8fafc;margin-top:2px;overflow-wrap:anywhere}" +
+    "#bkg-gov-mount .bkg-root{margin:4px 0 0}.bkg-total.is-top{margin:0}" +
+    ".bkg-tabs{position:sticky;top:0;z-index:3;display:flex;gap:6px;padding:5px;border-radius:14px;background:rgba(11,18,32,.95);border:1px solid rgba(148,163,184,.18);overflow-x:auto;scrollbar-width:none}.bkg-tabs::-webkit-scrollbar{display:none}" +
+    ".bkg-tabs button{flex:1 0 auto;min-height:40px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:#cbd5e1;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}.bkg-tabs button.is-on{background:linear-gradient(180deg,#fbbf24,#d97706);color:#111827}" +
+    ".bkg-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}" +
+    ".bkg-tile{all:unset;box-sizing:border-box;display:flex;gap:9px;align-items:flex-start;padding:10px;border-radius:13px;border:1px solid rgba(148,163,184,.16);background:rgba(15,23,42,.6);cursor:pointer;min-width:0;min-height:76px}.bkg-tile.is-filled{border-color:rgba(245,158,11,.35)}.bkg-tile.is-open{border-color:#f59e0b;box-shadow:0 0 0 1px #f59e0b inset}" +
+    ".bkg-tile-text{flex:1;min-width:0}.bkg-tile-text small{display:block;font-size:10px;color:#f59e0b;font-weight:700}.bkg-tile-text strong{display:block;font-size:12.5px;color:#f8fafc;margin:1px 0;line-height:1.5;overflow-wrap:anywhere}.bkg-tile-text em{display:block;font-style:normal;font-size:10.5px;color:#94a3b8;line-height:1.6}" +
+    ".bkg-picker{margin-top:10px;padding:10px;border-radius:14px;border:1px solid #f59e0b;background:rgba(15,23,42,.75)}.bkg-picker-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.bkg-picker-head small{display:block;font-size:10px;color:#94a3b8}.bkg-picker-head strong{display:block;font-size:14px;color:#fde68a}.bkg-picker-head em{display:block;font-style:normal;font-size:11px;color:#94a3b8}" +
+    ".bkg-x{border:1px solid rgba(148,163,184,.35);background:transparent;color:#cbd5e1;border-radius:9px;padding:6px 10px;font:inherit;font-size:11px;cursor:pointer}" +
+    "@media(max-width:480px){.bkg-head{flex-direction:column}.bkg-power{align-self:stretch;display:flex;justify-content:space-between;align-items:center;text-align:right}.bkg-power .bkg-when{max-width:none}.bkg-cand,.bkg-ballot{flex-wrap:wrap}.bkg-cand .bkg-btn,.bkg-ballot .bkg-btn,.bkg-cand .bkg-tag,.bkg-ballot .bkg-tag{flex:1 1 100%;text-align:center}.bkg-tiles{grid-template-columns:1fr 1fr}.bkg-tile{flex-direction:column;align-items:center;text-align:center}.bkg-tile .bkg-chips{justify-content:center}}" +
+    ".bkc-chs{display:grid;gap:8px;margin-bottom:10px}.bkc-chs.is-two{grid-template-columns:1fr 1fr}.bkc-ch{padding:9px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(148,163,184,.14);min-width:0}.bkc-ch-head strong{display:block;font-size:12.5px;color:#fde68a}.bkc-ch-head small{display:block;font-size:10px;color:#94a3b8;line-height:1.6}" +
+    ".bkc-ch-foot{display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1}.bkc-ch-foot b.is-ok{color:#86efac}.bkc-ch-foot b.is-low{color:#fca5a5}" +
+    ".bkc-legend{display:grid;gap:4px;margin-bottom:12px}.bkc-fac-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.03);font-size:11.5px;color:#e2e8f0}.bkc-fac-row span{flex:1;min-width:0;display:flex;align-items:center;gap:6px}.bkc-fac-row i{width:10px;height:10px;border-radius:3px;flex:0 0 auto}.bkc-fac-row b{flex:0 0 58px;text-align:center;color:#fde68a}.bkc-fac-row em{font-style:normal;font-size:9.5px;color:#fbbf24;border:1px solid rgba(251,191,36,.4);border-radius:6px;padding:0 4px}.bkc-fac-row.is-ruling{background:rgba(245,158,11,.1)}.bkc-fac-head{background:none;color:#94a3b8;font-size:10px}.bkc-fac-head b{color:#94a3b8;font-weight:600}" +
+    ".bkc-vrow small{display:block;font-size:10px;color:#94a3b8;margin-top:4px}.bkc-bill{display:grid;gap:6px}.bkc-bill-top{display:flex;gap:10px;align-items:flex-start}" +
+    "@media(max-width:380px){.bkc-chs.is-two{grid-template-columns:1fr}}" +
+    ".bkr-meter{padding:10px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(148,163,184,.16)}.bkr-meter-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:#cbd5e1}.bkr-meter-top b{font-size:20px;color:#fde68a}.bkr-meter-top b small{font-size:10px;color:#94a3b8}" +
+    ".bkr-bar{position:relative;height:10px;border-radius:999px;background:rgba(148,163,184,.16);margin-top:7px;overflow:hidden}.bkr-bar i{position:absolute;inset:0 0 0 auto;border-radius:999px;background:linear-gradient(90deg,#d97706,#fbbf24)}.bkr-bar span{position:absolute;top:0;bottom:0;width:2px;background:rgba(15,23,42,.9)}" +
+    ".is-high .bkr-bar i{background:linear-gradient(90deg,#15803d,#4ade80)}.is-crit .bkr-bar i{background:linear-gradient(90deg,#991b1b,#ef4444)}.bkr-bar.is-plan i{background:linear-gradient(90deg,#b91c1c,#f87171)}" +
+    ".bkr-note{margin:6px 2px 10px;font-size:11px;color:#94a3b8}.bkr-h{margin:14px 2px 8px;font-size:13px;color:#fde68a;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.bkr-h small{font-size:10.5px;color:#94a3b8;font-weight:500}" +
+    ".bkr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.bkr-card{display:flex;flex-direction:column;justify-content:space-between;gap:9px;padding:11px;border-radius:12px;background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.16)}.bkr-card.is-on{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.06)}.bkr-card.is-wide{margin-top:10px}.bkr-card strong{display:block;font-size:13px;color:#f1f5f9}.bkr-card small{display:block;font-size:11px;color:#94a3b8;line-height:1.7;margin-top:2px}" +
+    ".bkr-act strong,.bkr-act small{display:block}.bkr-act{border:0;border-radius:10px;padding:8px 10px;background:linear-gradient(180deg,#fbbf24,#d97706);color:#111827;font:inherit;cursor:pointer;text-align:center}.bkr-act strong{font-size:12px;color:#111827}.bkr-act small{font-size:9.5px;color:#3b2a06;margin:0}.bkr-act:disabled{opacity:.42;cursor:not-allowed}" +
+    ".bkr-target{display:block;font-style:normal;font-size:10.5px;color:#fbbf24;margin-top:5px}.bkr-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.bkr-seg button{padding:8px;border-radius:10px;border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.6);color:#e2e8f0;font:inherit;font-size:12px;cursor:pointer}.bkr-seg button small{display:block;font-size:10px;color:#94a3b8}.bkr-seg button.is-on{border-color:#f59e0b;background:rgba(245,158,11,.12)}" +
+    ".bkr-plan{margin-top:10px;padding:11px;border-radius:12px;border:1px solid rgba(239,68,68,.35);background:rgba(127,29,29,.12)}.bkr-plan-head span{display:block;font-size:10.5px;color:#fca5a5;font-weight:700}.bkr-plan-head strong{display:block;font-size:15px;color:#fff}.bkr-plan-head small{font-size:11px;color:#cbd5e1}.bkr-plan-foot{display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-top:6px}" +
+    ".bkr-estates{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.bkr-estate{display:grid;gap:6px;padding:10px;border-radius:12px;background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.16)}.bkr-estate.is-high{border-color:rgba(34,197,94,.4)}.bkr-estate.is-crit{border-color:rgba(239,68,68,.45)}.bkr-estate-top{display:flex;justify-content:space-between;align-items:baseline}.bkr-estate-top strong{font-size:12.5px;color:#f1f5f9}.bkr-estate-top b{font-size:17px;color:#fde68a}.bkr-rival{font-size:10px;color:#94a3b8}" +
+    "@media(max-width:480px){.bkr-estates{grid-template-columns:1fr 1fr}.bkr-grid{grid-template-columns:1fr}}" +
+    ".bkr-help{margin-top:12px;font-size:11.5px;color:#cbd5e1}.bkr-help summary{cursor:pointer;color:#fde68a;font-weight:700}.bkr-rules{margin:8px 0 0;padding-right:18px;line-height:1.9}" +
+    ".bkr-fascism:before{background:linear-gradient(90deg,transparent,#9ca3af,transparent)}.bkr-communism:before{background:linear-gradient(90deg,transparent,#ef4444,transparent)}.bkr-monarchy:before{background:linear-gradient(90deg,transparent,#a78bfa,transparent)}";
+  var style3 = document.createElement("style"); style3.textContent = css3; document.head.appendChild(style3);
+
   function install() {
-    if (typeof window.showWaitingRoom !== "function" || window.showWaitingRoom.__bkg) return false;
-    var original = window.showWaitingRoom;
-    var wrapped = function () { var r = original.apply(this, arguments); render(); return r; };
-    wrapped.__bkg = true;
-    window.showWaitingRoom = wrapped;
-    return true;
+    var done = true;
+    if (typeof window.showWaitingRoom === "function" && !window.showWaitingRoom.__bkg) {
+      var original = window.showWaitingRoom;
+      var wrapped = function () { var r = original.apply(this, arguments); render(); return r; };
+      wrapped.__bkg = true;
+      window.showWaitingRoom = wrapped;
+    } else if (typeof window.showWaitingRoom !== "function") done = false;
+    if (typeof window.showManagementView === "function" && !window.showManagementView.__bkg) {
+      var originalM = window.showManagementView;
+      var wrappedM = function () { var r = originalM.apply(this, arguments); renderMount(); return r; };
+      wrappedM.__bkg = true;
+      window.showManagementView = wrappedM;
+    } else if (typeof window.showManagementView !== "function") done = false;
+    return done;
   }
   if (!install()) document.addEventListener("DOMContentLoaded", install);
 })();

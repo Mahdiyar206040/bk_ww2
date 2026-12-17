@@ -14,6 +14,9 @@ globally and paid to the placed countries:
 * Chess Olympiad (every 2 years from 1935): national teams ranked.
 * Venice Film Festival (every year): culture podium.
 * World Science Congress (every 3 years from 1935): research podium.
+* International Conference (every year): historical agenda; each delegation backs a
+  position, the position with the most diplomatic weight becomes the resolution and
+  its backers share the rewards.
 
 Scores come from the country's real state (manpower, satisfaction, sports and
 leisure buildings, research, industry, prestige) plus the delegation budget the
@@ -137,6 +140,58 @@ MEDAL_EVENTS = {
     "olympics": (OLYMPIC_SPORTS, OLYMPIC_MEDAL_REWARD, OLYMPIC_TABLE_BONUS),
     "winter": (WINTER_SPORTS, WINTER_MEDAL_REWARD, WINTER_TABLE_BONUS),
 }
+
+# International conference: one historical agenda per year. Each delegation backs one
+# position; diplomatic weight decides which resolution is adopted.
+STANCE_BONUS = {
+    "peace": {"fa": "+۲ رضایت و +۲ اعتبار برای حامیان", "reward": {"satisfaction": 2, "prestige": 2}},
+    "power": {"fa": "+۱۰ قدرت سیاسی برای حامیان", "reward": {"power": 10}},
+    "trade": {"fa": "+۶۰٬۰۰۰ دلار برای حامیان", "reward": {"money": 60000}},
+    "order": {"fa": "+۴ اعتبار برای حامیان", "reward": {"prestige": 4}},
+}
+CONFERENCES = [
+    (1934, "کنفرانس خلع سلاح ژنو", "جامعهٔ ملل برای محدودکردن تسلیحات جهان گرد هم آمده است.",
+     [("disarm", "خلع سلاح همگانی", "peace"), ("parity", "توازن تسلیحاتی", "order"), ("rearm", "حق تسلیح ملی", "power")]),
+    (1935, "کنفرانس استرزا", "قدرت‌ها دربارهٔ پاسخ به نقض معاهدهٔ ورسای تصمیم می‌گیرند.",
+     [("treaties", "پایبندی به معاهدات", "order"), ("talks", "مذاکره با تجدیدنظرطلبان", "peace"), ("free_hand", "دست باز برای قدرت‌ها", "power")]),
+    (1936, "کنفرانس مونترو", "آیندهٔ تنگه‌های بسفر و داردانل و کشتیرانی جنگی.",
+     [("coastal", "کنترل کشور ساحلی", "power"), ("free_passage", "آزادی کشتیرانی", "trade"), ("league", "نظارت بین‌المللی", "order")]),
+    (1937, "کنفرانس نیون", "مقابله با حملهٔ زیردریایی‌های ناشناس به کشتی‌های تجاری در مدیترانه.",
+     [("patrol", "گشت مشترک دریایی", "order"), ("sanction", "تحریم کشور متجاوز", "peace"), ("non_intervention", "عدم مداخله", "trade")]),
+    (1938, "کنفرانس اویان", "سرنوشت پناهندگانی که از آزار سیاسی و نژادی می‌گریزند.",
+     [("asylum", "پذیرش گستردهٔ پناهندگان", "peace"), ("quota", "سهمیهٔ محدود", "order"), ("closed", "مرزهای بسته", "power")]),
+    (1939, "کنفرانس اقتصادی جهانی", "پس از رکود بزرگ، تجارت جهانی و پول ملی بازتعریف می‌شود.",
+     [("free_trade", "تجارت آزاد", "trade"), ("gold", "بازگشت به استاندارد طلا", "order"), ("tariffs", "حمایت گمرکی", "power")]),
+    (1940, "کنفرانس هاوانا", "کشورهای قارهٔ آمریکا دربارهٔ مستعمرات اروپایی در نیم‌کرهٔ غربی تصمیم می‌گیرند.",
+     [("trusteeship", "قیمومیت مشترک", "order"), ("neutral", "بی‌طرفی قاره‌ای", "peace"), ("seize", "تصرف پایگاه‌ها", "power")]),
+    (1941, "کنفرانس منشور آتلانتیک", "اصول نظم جهانی پس از جنگ نوشته می‌شود.",
+     [("self_rule", "حق تعیین سرنوشت ملت‌ها", "peace"), ("open_seas", "آزادی دریاها و تجارت", "trade"), ("spheres", "حوزه‌های نفوذ قدرت‌ها", "power")]),
+    (1943, "کنفرانس تهران", "سران قدرت‌های بزرگ دربارهٔ جبهه‌های جنگ و آیندهٔ اروپا گفتگو می‌کنند.",
+     [("second_front", "گشایش جبههٔ دوم", "power"), ("aid", "کمک به کشورهای میزبان", "trade"), ("guarantees", "تضمین استقلال کشورها", "peace")]),
+    (1944, "کنفرانس برتون وودز", "نظام پولی جهان و بانک بازسازی پایه‌گذاری می‌شود.",
+     [("imf", "صندوق پول مشترک", "trade"), ("bank", "بانک بازسازی جهانی", "order"), ("sovereign", "استقلال پولی کشورها", "power")]),
+    (1945, "کنفرانس سانفرانسیسکو", "منشور سازمان ملل متحد و شورای امنیت نوشته می‌شود.",
+     [("veto", "حق وتوی قدرت‌های بزرگ", "power"), ("equal", "برابری رأی همهٔ کشورها", "peace"), ("charter", "منشور حقوقی قوی", "order")]),
+]
+CONFERENCE_REWARDS = [
+    {"money": 120000, "satisfaction": 2, "power": 25, "prestige": 10},
+    {"money": 70000, "satisfaction": 1, "power": 15, "prestige": 6},
+    {"money": 40000, "satisfaction": 1, "power": 8, "prestige": 4},
+    {"money": 20000, "satisfaction": 0, "power": 5, "prestige": 2},
+]
+CONFERENCE_LOSER_REWARD = {"prestige": 1}
+REWARDS["conference"] = CONFERENCE_REWARDS
+
+
+def conference_for(year):
+    year = max(1934, _int(year, 1934))
+    exact = next((c for c in CONFERENCES if c[0] == year), None)
+    if exact:
+        return exact
+    later = [c for c in CONFERENCES if c[0] <= year]
+    base = CONFERENCES[(year - 1934) % len(CONFERENCES)] if year > CONFERENCES[-1][0] else (later[-1] if later else CONFERENCES[0])
+    return (year, base[1], base[2], base[3])
+
 PLACE_FA = {1: "رتبه نخست", 2: "رتبه دوم", 3: "رتبه سوم", 4: "نیمه‌نهایی"}
 STAGE_FA = {2: "فینال", 4: "نیمه‌نهایی", 8: "یک‌چهارم نهایی", 16: "یک‌هشتم نهایی", 32: "دور نخست", 64: "دور مقدماتی"}
 
@@ -217,6 +272,13 @@ def event_definitions(year):
             "year": expo_year, "fee": 40000, "family": "industry",
         },
     ])
+    conf_year, conf_title, conf_desc, stances = conference_for(year)
+    events.append({
+        "id": f"conference-{year}", "type": "conference", "title": conf_title, "category_fa": "دیپلماسی · قطعنامه",
+        "description": conf_desc + " هر هیئت از یک موضع حمایت می‌کند؛ موضعی که بیشترین وزن دیپلماتیک را داشته باشد قطعنامهٔ نهایی می‌شود و حامیانش پاداش می‌گیرند.",
+        "year": year, "fee": 25000, "family": "peace",
+        "stances": [{"id": sid, "fa": sfa, "bonus": bonus, "bonus_fa": STANCE_BONUS[bonus]["fa"]} for sid, sfa, bonus in stances],
+    })
     for kind, base, step, title, category, description, fee, family in EXTRA_EVENTS:
         event_year = _next_cycle(base, step, year)
         events.append({
@@ -277,6 +339,8 @@ def _eligibility(event, player):
         return False, "برای حضور در کنگره، دست‌کم دو فناوری را تکمیل کنید."
     elif kind == "cinema" and m["satisfaction"] < 40:
         return False, "برای تولید فیلم جشنواره‌ای، رضایت عمومی باید دست‌کم ۴۰ باشد."
+    elif kind == "conference" and m["satisfaction"] < 30:
+        return False, "کشوری با رضایت عمومی زیر ۳۰ هیئت معتبری به کنفرانس نمی‌فرستد."
     elif kind == "expo" and m["mines"] < 1 and m["factories"] < 1 and m["research"] < 1:
         return False, "برای حضور در نمایشگاه، دست‌کم یک معدن، کارخانه یا فناوری لازم است."
     return True, "شرایط اولیه ثبت‌نام فراهم است."
@@ -307,6 +371,8 @@ def strength(event, player, tier="basic"):
         base = 12 + m["research"] * 5 + m["satisfaction"] * 0.35 + m["prestige"] * 0.5 + people * 0.4
     elif kind == "cinema":
         base = 12 + m["leisure"] * 6 + m["satisfaction"] * 0.55 + m["prestige"] * 0.45 + math.sqrt(m["income"] / 1000.0)
+    elif kind == "conference":
+        base = 15 + m["prestige"] * 1.2 + m["satisfaction"] * 0.3 + m["research"] * 2 + math.sqrt(m["income"] / 1000.0) * 1.5 + people * 0.6
     elif kind == "congress":
         base = 10 + m["research"] * 11 + m["satisfaction"] * 0.1 + m["prestige"] * 0.3
     else:
@@ -321,7 +387,11 @@ def _rng(event_id, season):
 
 def _apply_reward(player, reward):
     player["money"] = max(0, _int(player.get("money"))) + _int(reward.get("money"))
-    player["satisfaction"] = min(100, max(0, _int(player.get("satisfaction"), 50)) + _int(reward.get("satisfaction")))
+    try:
+        current = float(player.get("satisfaction"))
+    except (TypeError, ValueError):
+        current = 50.0
+    player["satisfaction"] = min(100.0, max(0.0, current) + _int(reward.get("satisfaction")))
     try:
         power = float(player.get("power") or 0)
     except (TypeError, ValueError):
@@ -426,6 +496,39 @@ def _resolve_podium(record, entrants, rng, kind):
     return order, standings, {}, payouts
 
 
+def _resolve_conference(record, entrants, rng, participants):
+    stances = {s["id"]: s for s in record.get("stances") or []}
+    weights = {}
+    rolled = []
+    for code, s, *_ in entrants:
+        stance = str((participants.get(code) or {}).get("stance") or "")
+        if stance not in stances:
+            stance = next(iter(stances), "")
+        weight = s * rng.uniform(0.9, 1.1)
+        weights[stance] = weights.get(stance, 0.0) + weight
+        rolled.append((weight, code, stance))
+    adopted = max(weights, key=lambda k: (weights[k], k)) if weights else ""
+    total_weight = sum(weights.values()) or 1
+    winners = sorted([r for r in rolled if r[2] == adopted], reverse=True)
+    losers = sorted([r for r in rolled if r[2] != adopted], reverse=True)
+    bonus = STANCE_BONUS.get((stances.get(adopted) or {}).get("bonus"), {}).get("reward", {})
+    payouts, standings = {}, []
+    for rank, (weight, code, stance) in enumerate(winners + losers, start=1):
+        if stance == adopted:
+            place = rank - 1
+            reward = dict(CONFERENCE_REWARDS[min(place, len(CONFERENCE_REWARDS) - 1)])
+            _add(reward, bonus)
+            label = "رئیس کنفرانس و معمار قطعنامه" if rank == 1 else "عضو ائتلاف پیروز"
+        else:
+            reward, label = dict(CONFERENCE_LOSER_REWARD), "در اقلیت ماند"
+        payouts[code] = (rank, reward, label)
+        standings.append({"code": code, "rank": rank, "stance": stance, "score": round(weight, 1)})
+    details = {"adopted": adopted, "adopted_fa": (stances.get(adopted) or {}).get("fa", ""),
+               "votes": [{"id": k, "fa": (stances.get(k) or {}).get("fa", k), "share": round(v * 100 / total_weight, 1),
+                          "countries": sum(1 for r in rolled if r[2] == k)} for k, v in sorted(weights.items(), key=lambda kv: -kv[1])]}
+    return [c for _, c, _ in winners + losers], standings, details, payouts
+
+
 def world_events_process(year, kget, kset, pget, pset, on_resolved=None):
     """Resolve every event whose year has ended; pays rewards exactly once."""
     year = _int(year, 1934)
@@ -459,6 +562,8 @@ def world_events_process(year, kget, kset, pget, pset, on_resolved=None):
             order, standings, details, payouts = _resolve_olympics(record, entrants, rng)
         elif kind == "worldcup":
             order, standings, details, payouts = _resolve_worldcup(record, entrants, rng)
+        elif kind == "conference":
+            order, standings, details, payouts = _resolve_conference(record, entrants, rng, participants)
         else:
             order, standings, details, payouts = _resolve_podium(record, entrants, rng, kind)
         by_code = {code: (uid, player) for code, _, uid, player in entrants}
@@ -520,11 +625,18 @@ def world_event_join(uid, player, body, year, kget, kset):
     eligible, reason = _eligibility(event, player)
     if not eligible:
         return reason
+    stance = ""
+    if event["type"] == "conference":
+        stance = str((body or {}).get("stance") or "").strip()
+        if stance not in {s["id"] for s in event.get("stances") or []}:
+            return "موضع هیئت خود را در این کنفرانس انتخاب کنید."
     fee = int(event["fee"] * TIERS[tier]["fee_mult"])
     if _int(player.get("money")) < fee:
         return f"برای ثبت‌نام {TIERS[tier]['fa']} به {fee:,} دلار نیاز دارید."
     player["money"] = _int(player.get("money")) - fee
     participants[code] = {"uid": _int(uid), "registered_at": int(time.time()), "tier": tier, "fee": fee}
+    if stance:
+        participants[code]["stance"] = stance
     _save(state, kset)
     return None
 
@@ -573,8 +685,15 @@ def world_events_snapshot(uid, player, year, kget, pget=None):
             rivals = [value for code, value in field_strengths.items() if code != current_code]
         field = len(rivals) + 1
         projected_rank = 1 + sum(1 for value in rivals if value > my_strength)
+        stance_counts = {}
+        if event["type"] == "conference":
+            for entry in participants.values():
+                if isinstance(entry, dict) and entry.get("stance"):
+                    stance_counts[entry["stance"]] = stance_counts.get(entry["stance"], 0) + 1
         events_out.append({
             **event,
+            "my_stance": (participants.get(current_code) or {}).get("stance") if registered else None,
+            "stance_counts": stance_counts,
             "participants": len(participants),
             "participant_codes": sorted(participants)[:40],
             "registered": registered, "my_tier": my_tier,
