@@ -929,7 +929,7 @@
     .live-bottom-nav { position:fixed; z-index:1000; inset-inline:0; bottom:0; display:flex; justify-content:space-around; gap:8px; padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); background:rgba(7,13,24,.96); border-top:1px solid var(--border-bright); backdrop-filter:blur(18px); box-shadow:0 -8px 24px rgba(0,0,0,.22); }
     .live-bottom-nav button { appearance:none; border:1px solid transparent; border-radius:12px; background:transparent; color:var(--text-muted); flex:1; min-width:0; min-height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; }
     .live-bottom-nav button img { width:22px; height:22px; object-fit:contain; opacity:.78; }
-    .live-bottom-nav button small { font-size:11px; }
+    .live-bottom-nav button small { font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
     .live-bottom-nav button.active { color:#fbbf24; background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.3); }
     body { padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
     .political-support-panel{margin-top:16px;padding:16px;border:1px solid rgba(148,163,184,.28);border-radius:16px;background:radial-gradient(ellipse at 90% 0%,rgba(30,64,105,.28),transparent 55%),linear-gradient(145deg,rgba(17,28,48,.98),rgba(7,13,24,.98));box-shadow:0 12px 30px rgba(0,0,0,.18);overflow:hidden}
@@ -1773,9 +1773,10 @@
 
   <nav id="live-bottom-nav" class="live-bottom-nav" aria-label="ناوبری ستاد فرماندهی" style="display:none">
     <button type="button" data-live-tab="home" class="active" onclick="setLiveTab('home')"><img src="static/ui/home.svg" alt=""><small>خانه</small></button>
-    <button type="button" data-live-tab="manage" onclick="setLiveTab('manage')"><img src="static/ui/command.svg" alt=""><small>مدیریت کشور</small></button>
-    <button type="button" data-live-tab="statement" onclick="setLiveTab('statement')"><img src="static/ui/world.svg" alt=""><small>صدور بیانیه</small></button>
+    <button type="button" data-live-tab="manage" onclick="setLiveTab('manage')"><img src="static/ui/command.svg" alt=""><small>مدیریت</small></button>
+    <button type="button" data-live-tab="statement" onclick="setLiveTab('statement')"><img src="static/ui/world.svg" alt=""><small>بیانیه</small></button>
     <button type="button" data-live-tab="faction" onclick="setLiveTab('faction')"><img src="static/ui/faction.svg" alt=""><small>جناح</small></button>
+    <button type="button" data-live-tab="map" onclick="setLiveTab('map')"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><small>نقشه</small></button>
     <button type="button" data-live-tab="feedback" onclick="setLiveTab('feedback')"><span aria-hidden="true" style="font-size:21px;line-height:22px">✎</span><small>بازخورد</small></button>
   </nav>
 
@@ -3541,6 +3542,7 @@
           S.revolution = data.s.revolution || S.revolution;
           S.starting_profiles = data.s.starting_profiles || S.starting_profiles;
           S.government = data.s.government || null;
+          S.trade = data.s.trade || null;
           S.crises = data.s.crises || null;
           S.stateError = false;
           if (data.s.bg_music) S.bg_music = data.s.bg_music;
@@ -3683,7 +3685,7 @@
       if (cards) cards.style.display = canChoose && currentViewMode === 'cards' ? 'block' : 'none';
       if (map) map.style.display = canChoose && currentViewMode === 'map' ? 'block' : 'none';
       if (S.season === 'live') { try { renderLiveTab(liveTab); } catch (err) { console.error('renderLiveTab failed', err); } }
-      else { const liveNav = document.getElementById('live-bottom-nav'); if (liveNav) liveNav.style.display = 'none'; const a = document.getElementById('btn-view-cards'); if (a) a.style.display = 'inline-flex'; }
+      else { if (window.bkMapHide) window.bkMapHide(); const liveNav = document.getElementById('live-bottom-nav'); if (liveNav) liveNav.style.display = 'none'; const a = document.getElementById('btn-view-cards'); if (a) a.style.display = 'inline-flex'; }
     }
 
     function toggleFeedbackFields(kind){
@@ -3851,6 +3853,7 @@
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'economy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/1930-67B.png?width=1280','اقتصاد و رفاهیات')+'<span><small>مدیریت منابع کشور</small><strong>اقتصاد و رفاهیات</strong><em>بانک، معادن، نفت، مالیات، کشاورزی و خدمات عمومی</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'government\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/Signing_Of_The_Social_Security_Act.jpg?width=1280','دولت و حکومت')+'<span><small>ساختار قدرت</small><strong>دولت و حکومت</strong><em>'+(({democracy:'هیئت دولت، انتخابات و مجلس قانون‌گذاری',fascism:'هیئت دولت، اقتدار پیشوا و کارزارهای ملی',communism:'هیئت دولت، برنامهٔ پنج‌ساله و وحدت حزب',monarchy:'هیئت دولت و دربار سلطنتی'})[(S.government||{}).type]||'هیئت دولت و سازوکار حکومت')+'</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'diplomacy\')">'+image('https://commons.wikimedia.org/wiki/Special:FilePath/League_of_Nations_Session_Manchurian_Crisis_1932.jpeg?width=1280','دیپلماسی')+'<span><small>ارتباط با جهان</small><strong>دیپلماسی</strong><em>مشاهده کشورهای فعال و فرمانروایان</em></span><b>‹</b></button>'+
+        '<button class="management-root-card" type="button" onclick="setManagementSection(\'trade\')">'+image(window.bktHero||'','بارگیری کشتی تجاری در بندر گدینیا، ۱۹۳۹')+'<span><small>کاروان‌های زمینی، دریایی و هوایی</small><strong>تجارت</strong><em>'+(()=>{const t=S.trade,me=String(r.c||'').toUpperCase();if(!t)return 'مبادلهٔ منابع و تسلیحات با کشورهای دیگر';const inb=(t.trades||[]).filter(x=>x.status==='pending'&&x.to_code===me).length,mov=(t.trades||[]).filter(x=>x.status==='in_transit'||x.status==='returning').length;return (inb?num(inb)+' پیشنهاد تازه · ':'')+(mov?num(mov)+' محموله در راه · ':'')+'مبادلهٔ منابع و تسلیحات';})()+'</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'internal\')">'+image('https://upload.wikimedia.org/wikipedia/commons/5/52/Canadian_House_of_Commons_-_March_10_1938.jpg','تصمیمات داخلی')+'<span><small>سیاست داخلی کشور</small><strong>تصمیمات داخلی</strong><em>انقلاب، تغییر نظام حاکم و اصلاحات داخلی</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'intelligence\')">'+image(INTELLIGENCE_BUILDING_IMAGE,'ساختمان مرکزی سازمان اطلاعات')+'<span><small>امنیت ملی</small><strong>سرویس اطلاعات</strong><em>شناخت تهدیدها و حفاظت از منافع کشور</em></span><b>‹</b></button>'+
         '<button class="management-root-card" type="button" onclick="setManagementSection(\'military\')">'+image('https://upload.wikimedia.org/wikipedia/commons/4/4c/A_United_States_Army_truck_convoy_carrying_supplies_for_Russia.jpg','نیروی نظامی')+'<span><small>ارتش و تدارکات</small><strong>نیروی نظامی</strong><em>تولید تجهیزات، آموزش یگان و موجودی ارتش</em></span><b>‹</b></button>'+
@@ -3867,6 +3870,7 @@
         body=back+sectionTitle('ارتش و تدارکات','نیروی نظامی')+managementHero('نیروی نظامی','ارتش کشور','تجهیزات تاریخی کشور را در کارخانه‌های نظامی تولید کنید و با نیروی انسانی روزانه و تجهیزات انبار، گردان‌های پیاده‌نظام، توپخانه و زرهی آموزش دهید.','https://upload.wikimedia.org/wikipedia/commons/4/4c/A_United_States_Army_truck_convoy_carrying_supplies_for_Russia.jpg','تصویر نیروی نظامی')+renderMilitaryStore(r,S.military_catalog||{},num);
         heading='نیروی نظامی';
       }
+      if(managementSection==='trade'){body=back+sectionTitle('اقتصاد بین‌الملل','تجارت')+managementHero('تجارت بین‌الملل','کاروان‌ها و بازرگانی','منابع و تسلیحات را با کشورهای دیگر مبادله کنید: کالا در برابر کالا، یا پول در برابر کالا وقتی هر دو کشور بانک ملی دارند. محموله‌ها با کامیون و قطار، کشتی باری یا هواپیمای ترابری حمل می‌شوند و زمان رسیدنشان به مسافت و مسیر بستگی دارد.',window.bktHero||'','بارگیری کشتی تجاری «مورسکا وولا» در بندر گدینیا، ۱۹۳۹')+'<div id="bkt-mount"><div class="management-empty"><strong>در حال بارگذاری تجارت...</strong></div></div>';heading='تجارت';}
       if(managementSection==='government'){body=back+sectionTitle('ساختار قدرت','دولت و حکومت')+managementHero('دولت و حکومت','اداره کشور','وزیران هیئت دولت را منصوب کنید و سازوکار ویژهٔ نظام حاکم را پیش ببرید: انتخابات و مجلس در دموکراسی‌ها، اقتدار پیشوا در فاشیسم، برنامهٔ پنج‌ساله در کمونیسم و دربار سلطنتی در پادشاهی‌ها.','https://commons.wikimedia.org/wiki/Special:FilePath/Signing_Of_The_Social_Security_Act.jpg?width=1280','امضای قانون تأمین اجتماعی آمریکا، ۱۹۳۵')+'<div id="bkg-gov-mount"><div class="management-empty"><strong>در حال بارگذاری دولت...</strong></div></div>';heading='دولت و حکومت';}
       if(managementSection==='economy'){body=back+sectionTitle('بخش اصلی','اقتصاد و رفاهیات')+managementHero('اقتصاد و رفاهیات','مدیریت منابع کشور','سامان‌دهی خزانه، تولید، زیرساخت و خدمات عمومی برای پایداری اقتصادی و بهبود زندگی شهروندان.','https://commons.wikimedia.org/wiki/Special:FilePath/1930-67B.png?width=1280','تصویر اقتصاد و رفاهیات')+economyMenu;heading='اقتصاد و رفاهیات';}
       if(managementSection==='bank'){
@@ -4125,7 +4129,7 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.detained_spies=Array.isArray(data.s.detained_spies)?data.s.detained_spies:S.detained_spies;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;if('government' in data.s)S.government=data.s.government;if('crises' in data.s)S.crises=data.s.crises;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.detained_spies=Array.isArray(data.s.detained_spies)?data.s.detained_spies:S.detained_spies;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;if('government' in data.s)S.government=data.s.government;if('trade' in data.s)S.trade=data.s.trade;if('crises' in data.s)S.crises=data.s.crises;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
         if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(liveTab==='statement'||liveTab==='feedback'){/* composer clears itself */}else showWaitingRoom();
@@ -4302,6 +4306,8 @@
       if(cards)cards.style.display='none';
       if(map)map.style.display='none';
       if(selection)selection.style.display='none';
+      if(tab==='map'){if(waitScreen)waitScreen.style.display='none';if(window.bkMapShow)window.bkMapShow();return;}
+      if(window.bkMapHide)window.bkMapHide();
       if(waitScreen)waitScreen.style.display='block';
       if(tab==='manage'){const d=document.getElementById('player-command-dossier');if(d)d.style.display='block';showManagementView();return;}
       if(!force&&(tab==='home'||tab==='country')&&S.p&&S.p.c)restoreViewScroll(captureViewScroll());
@@ -5011,7 +5017,9 @@
   <script src="/static/bk_military_extra.js?v=20261211forces1"></script>
   <script src="/static/bk_military.js?v=20261211forces2"></script>
   <script src="/static/bk_research.js?v=20261211tech3"></script>
-  <script src="/static/bk_government.js?v=20261217gov3"></script>
+  <script src="/static/bk_government.js?v=20261218gov4"></script>
+  <script src="/static/bk_trade.js?v=20261218t1"></script>
+  <script src="/static/bk_map.js?v=20261218m1"></script>
   <script src="/static/bk_focus.js?v=20261214focus3"></script>
   
   <script src="/static/bk_crises.js?v=20261216cr1"></script>

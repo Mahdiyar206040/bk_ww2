@@ -323,22 +323,53 @@
 
   // ---------------------------------------------------------------- government page (management) + home summary
   var govTab = null;
+  var REG_COLOR = { democracy: "#3b82f6", fascism: "#a16207", communism: "#dc2626", monarchy: "#8b5cf6" };
+  var FEATURES = [
+    { id: "cabinet", fa: "هیئت دولت", who: "all", desc: "انتصاب وزیران و مشاوران با اثر دائمی" },
+    { id: "election", fa: "انتخابات سراسری", who: "democracy", desc: "نامزدها، نظرسنجی و کمپین انتخاباتی" },
+    { id: "congress", fa: "مجلس و قانون‌گذاری", who: "democracy", desc: "فراکسیون‌ها، لوایح و رأی‌گیری" },
+    { id: "regime", fa: "اقتدار پیشوا", who: "fascism", desc: "بسیج ملی، کارزارها و اقتدار" },
+    { id: "regime", fa: "برنامهٔ پنج‌ساله", who: "communism", desc: "اهداف تولید و وحدت حزب" },
+    { id: "regime", fa: "دربار سلطنتی", who: "monarchy", desc: "وفاداری طبقات و مشروعیت سلطنت" }
+  ];
+  function whoFa(w) { return w === "all" ? "همهٔ حکومت‌ها" : "فقط " + regimeFa(w); }
   function tabsFor(gov) {
     var t = [];
     if (gov.type === "democracy") {
-      if (gov.election && gov.election.enabled) t.push(["election", "انتخابات"]);
-      if (gov.congress && gov.congress.enabled) t.push(["congress", "مجلس"]);
-    } else if (gov.regime && gov.regime.enabled) t.push(["regime", gov.regime.title]);
-    t.push(["cabinet", "هیئت دولت"]);
+      if (gov.election && gov.election.enabled) t.push(["election", "انتخابات", "دموکراسی"]);
+      if (gov.congress && gov.congress.enabled) t.push(["congress", "مجلس", "دموکراسی"]);
+    } else if (gov.regime && gov.regime.enabled) t.push(["regime", gov.regime.title, regimeFa(gov.type)]);
+    t.push(["cabinet", "هیئت دولت", "همهٔ حکومت‌ها"]);
     return t;
+  }
+  function bannerHtml(gov) {
+    var code = String((S.p || {}).c || "").toUpperCase();
+    var C = (typeof COUNTRIES !== "undefined" && COUNTRIES[code]) || {};
+    var color = REG_COLOR[gov.type] || "#f59e0b";
+    var cab = gov.cabinet || {}, roles = cab.roles || [];
+    var filled = roles.filter(function (r) { return r.current; }).length;
+    var stats = [["قدرت سیاسی", fa((S.p || {}).power, 0)], ["رضایت عمومی", fa((S.p || {}).satisfaction, 0) + "٪"], ["کرسی‌های دولت", fa(filled, 0) + "/" + fa(roles.length, 0)]];
+    if (gov.type === "democracy" && gov.election && gov.election.enabled) stats.push(["انتخابات بعدی", "سال " + yr(gov.election.next_year)]);
+    var rg = gov.regime || {};
+    if (gov.type === "fascism" && rg.enabled) stats.push(["اقتدار", fa(rg.authority, 0) + "/۱۰۰"]);
+    if (gov.type === "communism" && rg.enabled) stats.push(["وحدت حزب", fa(rg.unity, 0) + "/۱۰۰"]);
+    if (gov.type === "monarchy" && rg.enabled) stats.push(["مشروعیت", fa(rg.legitimacy, 0) + "/۱۰۰"]);
+    var features = FEATURES.filter(function (f) { return f.who === "all" || f.who === gov.type; }).concat(FEATURES.filter(function (f) { return f.who !== "all" && f.who !== gov.type; }));
+    var fmap = features.map(function (f) {
+      var on = f.who === "all" || f.who === gov.type;
+      return '<li class="' + (on ? "is-on" : "is-off") + '"><i style="--c:' + (REG_COLOR[f.who] || "#f59e0b") + '"></i><span><strong>' + esc(f.fa) + "</strong><small>" + esc(f.desc) + '</small></span><em>' + esc(whoFa(f.who)) + "</em></li>";
+    }).join("");
+    return '<section class="bkg-banner" style="--rc:' + color + '"><div class="bkg-banner-top"><img src="' + esc(C.flag_url || "") + '" alt="" onerror="this.style.visibility=\'hidden\'"><div><small>' + esc(regimeFa(gov.type)) + "</small><strong>" + esc(C.name_fa || code) + "</strong><span>" + esc(C.regime_fa || "") + '</span></div></div><div class="bkg-banner-stats">' +
+      stats.map(function (x) { return "<div><small>" + esc(x[0]) + "</small><b>" + esc(x[1]) + "</b></div>"; }).join("") + '</div><div class="bkg-total is-banner"><span>اثر کل دولت</span><div class="bkg-chips">' + effectChips(cab.effects || {}) + "</div></div>" +
+      '<details class="bkg-features"><summary>سازوکارهای حکومت و اینکه برای کدام نظام‌اند</summary><ul>' + fmap + '</ul><p>با انقلاب و تغییر نظام حاکم، سازوکارهای ویژهٔ نظام جدید جایگزین می‌شوند؛ هیئت دولت در همهٔ نظام‌ها باقی می‌ماند.</p></details></section>';
   }
   function pageHtml(gov) {
     var tabs = tabsFor(gov);
     if (!govTab || !tabs.some(function (t) { return t[0] === govTab; })) govTab = tabs[0][0];
-    var bar = '<div class="bkg-tabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="' + (t[0] === govTab ? "is-on" : "") + '" onclick="bkgTab(\'' + t[0] + '\')">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
+    var bar = '<div class="bkg-tabs" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="' + (t[0] === govTab ? "is-on" : "") + '" onclick="bkgTab(\'' + t[0] + '\')"><span>' + esc(t[1]) + "</span><small>" + esc(t[2]) + "</small></button>"; }).join("") + "</div>";
     var body = govTab === "election" ? electionHtml(gov) : govTab === "congress" ? congressHtml(gov) : govTab === "regime" ? regimeHtml(gov) : cabinetHtml(gov);
-    var total = (gov.cabinet || {}).effects || {};
-    return '<div class="bkg-root"><div class="bkg-total is-top"><span>اثر کل دولت بر کشور</span><div class="bkg-chips">' + effectChips(total) + "</div></div>" + bar + body + "</div>";
+    var only = govTab === "cabinet" ? "در همهٔ حکومت‌ها فعال است" : "فقط در حکومت " + regimeFa(gov.type === "democracy" ? "democracy" : gov.type) + " فعال است";
+    return '<div class="bkg-root">' + bannerHtml(gov) + bar + '<div class="bkg-scope"><i></i>' + esc(only) + "</div>" + body + "</div>";
   }
   function summaryHtml(gov) {
     var cab = gov.cabinet || {}, roles = cab.roles || [];
@@ -380,7 +411,8 @@
   }
   function renderMount() {
     try {
-      var mount = document.getElementById("bkg-gov-mount");
+      var dossier = document.getElementById("player-command-dossier");
+      var mount = (dossier && dossier.querySelector("#bkg-gov-mount")) || document.getElementById("bkg-gov-mount");
       if (!mount || !ready()) return;
       mount.innerHTML = pageHtml(S.government);
       loadPortraits(mount);
@@ -469,6 +501,19 @@
     ".bkr-help{margin-top:12px;font-size:11.5px;color:#cbd5e1}.bkr-help summary{cursor:pointer;color:#fde68a;font-weight:700}.bkr-rules{margin:8px 0 0;padding-right:18px;line-height:1.9}" +
     ".bkr-fascism:before{background:linear-gradient(90deg,transparent,#9ca3af,transparent)}.bkr-communism:before{background:linear-gradient(90deg,transparent,#ef4444,transparent)}.bkr-monarchy:before{background:linear-gradient(90deg,transparent,#a78bfa,transparent)}";
   var style3 = document.createElement("style"); style3.textContent = css3; document.head.appendChild(style3);
+
+  var css4 = ".bkg-banner{position:relative;border-radius:18px;overflow:hidden;border:1px solid color-mix(in srgb,var(--rc) 45%,transparent);background:linear-gradient(165deg,color-mix(in srgb,var(--rc) 22%,#0b1220) 0%,#0b1220 62%);padding:14px;display:grid;gap:12px;box-shadow:0 12px 30px rgba(0,0,0,.35)}" +
+    ".bkg-banner:before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:var(--rc)}" +
+    ".bkg-banner-top{display:flex;align-items:center;gap:12px}.bkg-banner-top img{width:64px;height:43px;border-radius:5px;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 6px 14px rgba(0,0,0,.4)}.bkg-banner-top small{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;background:var(--rc);padding:2px 9px;border-radius:999px}.bkg-banner-top strong{display:block;font-size:18px;color:#f8fafc;margin-top:4px}.bkg-banner-top span{display:block;font-size:11.5px;color:#cbd5e1}" +
+    ".bkg-banner-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}.bkg-banner-stats div{padding:8px;border-radius:11px;background:rgba(2,6,23,.45);border:1px solid rgba(148,163,184,.12);min-width:0}.bkg-banner-stats small{display:block;font-size:10px;color:#94a3b8}.bkg-banner-stats b{display:block;font-size:14px;color:#fde68a;margin-top:2px}" +
+    ".bkg-total.is-banner{margin:0;background:rgba(2,6,23,.35)}" +
+    ".bkg-features{border-radius:12px;background:rgba(2,6,23,.35);border:1px solid rgba(148,163,184,.12);padding:0 10px}.bkg-features summary{cursor:pointer;padding:10px 0;font-size:12px;font-weight:700;color:#fde68a;list-style:none}.bkg-features summary::-webkit-details-marker{display:none}.bkg-features summary:after{content:'+';float:left;color:#94a3b8}.bkg-features[open] summary:after{content:'−'}" +
+    ".bkg-features ul{list-style:none;margin:0;padding:0 0 6px;display:grid;gap:5px}.bkg-features li{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;background:rgba(255,255,255,.03)}.bkg-features li i{width:8px;height:28px;border-radius:4px;background:var(--c);flex:0 0 8px}.bkg-features li span{flex:1;min-width:0}.bkg-features li strong{display:block;font-size:12px;color:#f1f5f9}.bkg-features li small{display:block;font-size:10px;color:#94a3b8}.bkg-features li em{font-style:normal;font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid rgba(148,163,184,.3);color:#cbd5e1;white-space:nowrap}.bkg-features li.is-on em{border-color:rgba(34,197,94,.45);color:#86efac;background:rgba(34,197,94,.08)}.bkg-features li.is-off{opacity:.5}.bkg-features p{margin:4px 0 10px;font-size:10.5px;color:#94a3b8;line-height:1.8}" +
+    ".bkg-tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.3}.bkg-tabs button small{font-size:9.5px;font-weight:600;opacity:.75}" +
+    ".bkg-scope{display:flex;align-items:center;gap:7px;font-size:11px;color:#94a3b8;margin:-4px 4px 0}.bkg-scope i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e}" +
+    ".bkg-panel{border-radius:18px}.bkg-head h3{font-size:17px}" +
+    "@media(max-width:480px){.bkg-banner{padding:12px}.bkg-banner-top strong{font-size:16px}.bkg-banner-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bkg-features li em{display:none}}";
+  var style4 = document.createElement("style"); style4.textContent = css4; document.head.appendChild(style4);
 
   function install() {
     var done = true;

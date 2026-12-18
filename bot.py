@@ -920,6 +920,7 @@ from government import (cabinet_action, cabinet_payload, election_action, electi
                         process_election, congress_action, congress_payload, process_congress)
 from crises import process_crises, crisis_respond, crisis_donate, crises_payload
 from regimes import regime_action, regime_daily, regime_payload
+import trade as trade_mod
 
 
 def player_government(player):
@@ -972,7 +973,74 @@ def military_catalog_for(player):
         entry["requires_tech"] = tech
         entry["requires_tech_name"] = TECHS[tech]["fa"] if tech in TECHS else ""
         entry["unlocked"] = researched(player, tech)
+    # Equipment received through trade: usable for training, but the receiving
+    # country cannot build a factory for it (no blueprints).
+    inventory = (player or {}).get("military_inventory") or {}
+    foreign = (player or {}).get("foreign_equipment") or {}
+    for item_id, qty in inventory.items():
+        if item_id in catalog or safe_int(qty) <= 0:
+            continue
+        origin = foreign.get(item_id) or global_item_origin(item_id)
+        item = foreign_item(item_id, origin)
+        if not item:
+            continue
+        item["foreign"] = True
+        item["origin"] = origin
+        item["origin_name"] = COUNTRIES.get(origin, {}).get("name_fa", origin)
+        item["unlocked"] = True
+        catalog[item_id] = item
     return catalog
+
+
+_GLOBAL_ITEM_ORIGIN = {}
+
+
+def global_item_origin(item_id):
+    if not _GLOBAL_ITEM_ORIGIN:
+        from military_forces import FORCES
+        for code, items in FORCES.items():
+            for item in items:
+                _GLOBAL_ITEM_ORIGIN[item["id"]] = code
+        for key, item in TECH_ITEMS.items():
+            countries = item.get("countries") or []
+            if countries:
+                _GLOBAL_ITEM_ORIGIN.setdefault(key, countries[0])
+    return _GLOBAL_ITEM_ORIGIN.get(item_id, "")
+
+
+def foreign_item(item_id, origin):
+    if not origin:
+        return None
+    item = country_catalog(origin).get(item_id)
+    if item:
+        return dict(item)
+    tech_item = TECH_ITEMS.get(item_id)
+    if tech_item:
+        entry = {k: v for k, v in tech_item.items() if k not in ("tech", "countries")}
+        entry["manufacturer"] = ""
+        entry.update(production_fields(tech_item))
+        entry["requires_tech"] = ""
+        return entry
+    return None
+
+
+def trade_item_info(player, item_id):
+    item = military_catalog_for(player).get(item_id)
+    if not item:
+        return None
+    category = item.get("category")
+    kind = "sea" if category == "sea" else "air" if category == "air" else (equipment_class(item) or "land")
+    own = str((player or {}).get("c") or "").upper()
+    origin = item.get("origin") or item.get("country") or ""
+    if not origin and item_id not in MILITARY_CATALOG:
+        origin = global_item_origin(item_id) or own
+    return {"name": item.get("name") or item_id, "kind": kind, "origin": origin or "", "category": category,
+            "attack": safe_int(item.get("attack")), "image": item.get("image") or ""}
+
+
+def trade_context():
+    return trade_mod.TradeContext(pget, pset, find_player_by_country, kget, kset, trade_item_info,
+                                  resource_stock, change_resource, COUNTRIES, all_players)
 
 
 MILITARY_FACTORY_BUILD_LIMIT = 10
@@ -999,6 +1067,8 @@ def military_factory_build(player, body):
     item = military_catalog_for(player).get(item_id)
     if not item or not 1 <= amount <= MILITARY_FACTORY_BUILD_LIMIT:
         return "محصول یا تعداد کارخانهٔ انتخاب‌شده معتبر نیست."
+    if item.get("foreign"):
+        return "این تجهیزات از راه تجارت وارد شده است؛ نقشهٔ ساخت آن را ندارید و فقط می‌توانید از موجودی آن استفاده کنید."
     if not item.get("unlocked", True):
         return "برای تولید این محصول ابتدا باید فناوری «" + str(item.get("requires_tech_name") or "") + "» را در بخش پژوهش‌ها و فناوری‌ها تحقیق کنید."
     cost = safe_int(item.get("factory_cost")) * amount
@@ -1923,8 +1993,9 @@ def faction_state_for(uid, player, players=None):
         ]
         clean_members = list(dict.fromkeys(explicit_members + historical_members))
         leader_code = str(group.get("leader_code") or "").upper()
-        if leader_code and leader_code in active_by_code and leader_code not in clean_members:
-            clean_members.insert(0, leader_code)
+        if leader_code and leader_code in active_by_code:
+            # The leader's country always heads the member list.
+            clean_members = [leader_code] + [m for m in clean_members if m != leader_code]
         if clean_members != group.get("member_codes", []):
             group["member_codes"] = clean_members
             changed = True
@@ -3047,6 +3118,7 @@ def get_api_state(uid, player, season, membership_info=None):
         "army_equipment": {item_id: equipment_class(item) for item_id, item in catalog.items() if equipment_class(item)},
         "revolution": revolution_status(player) if player else None,
         "government": government_state_payload(player),
+        "trade": trade_mod.trade_payload(trade_context(), uid, player) if player and player.get("c") else None,
         "crises": crises_state_payload(uid, player, players),
         "starting_profiles": public_profiles(COUNTRIES.keys()),
         "taken": taken_codes,
@@ -3297,6 +3369,10 @@ async def _api_handler_impl(request):
                 player["username"] = fresh_username
                 pset(uid, player)
         world_events_process(year_info(kget)["year"], kget, kset, pget, pset, on_resolved=queue_world_event_announcement)
+        try:
+            trade_mod.tick(trade_context())
+        except Exception as exc:
+            print(f"[trade-tick-error] {exc}")
         player = pget(uid) or player
         if player and absorb_party_bonus(player):
             pset(uid, player)
@@ -3367,6 +3443,19 @@ async def _api_handler_impl(request):
                                             election_campaign_money(player))
                 if error is None:
                     pset(uid, player)
+
+        elif action in ("trade_propose", "trade_accept", "trade_decline", "trade_cancel"):
+            if not player or not player.get("c"):
+                error = "ابتدا باید یک کشور انتخاب کنید."
+            elif player.get("alive", True) is False:
+                error = "کشور شما از بازی خارج شده است."
+            else:
+                apply_daily_economy(player)
+                pset(uid, player)
+                error, touched = trade_mod.trade_action(trade_context(), uid, player, action, body)
+                for touched_uid, touched_player in touched.items():
+                    pset(touched_uid, touched_player)
+                player = pget(uid) or player
 
         elif action == "regime_action":
             if not player or not player.get("c"):
@@ -4612,6 +4701,21 @@ def _economy_tick():
     world_events_process(year_info(kget)["year"], kget, kset, pget, pset, on_resolved=queue_world_event_announcement)
 
 
+def _trade_tick():
+    trade_mod.tick(trade_context())
+
+
+async def trade_scheduler():
+    """Deliver arriving convoys even when nobody has the Mini App open."""
+    while True:
+        await asyncio.sleep(60)
+        try:
+            async with ACTION_LOCK:
+                await asyncio.to_thread(_trade_tick)
+        except Exception as exc:
+            print(f"[trade-scheduler-error] {exc}")
+
+
 async def economy_scheduler():
     """Daily settlement for every country at 00:00 Tehran time (plus catch-up)."""
     while True:
@@ -4648,6 +4752,7 @@ async def main():
     global _MAIN_LOOP
     _MAIN_LOOP = asyncio.get_running_loop()
     economy_task = asyncio.create_task(economy_scheduler())
+    trade_task = asyncio.create_task(trade_scheduler())
     polling_task = None
     app = web.Application(client_max_size=6 * 1024 * 1024)
     app.router.add_get("/health", health_handler)
