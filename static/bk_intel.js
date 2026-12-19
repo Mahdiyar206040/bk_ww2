@@ -225,7 +225,7 @@
     var q = (search[page] || "").trim().toLowerCase();
     var sel = page === "sabotage" ? sabotageTarget : (g("intelTargetSelections", {}) || {})[page];
     var rows = m.targets.filter(function (x) { var hay = ((x.name_fa || "") + " " + (x.name_en || "") + " " + x.code + " " + (x.ruler || "")).toLowerCase(); return !q || hay.indexOf(q) >= 0; }).map(function (x) {
-      return '<button type="button" class="ix-row' + (x.code === sel ? " is-on" : "") + "\" onclick=\"bkIntelPick('" + page + "','" + x.code + "')\"><img src=\"" + esc(x.flag_url || flagOf(x.code)) + '" alt="" onerror="this.src=\'' + g("FALLBACK_FLAG", "") + '\'"><span class="ix-row-main"><strong>' + esc(x.name_fa || x.code) + "</strong><small>" + esc(x.ruler || "") + "</small>" + (page === "influence" ? stack(x) : "") + "</span>" + (page !== "sources" ? bandTag(x) : "") + "</button>";
+      return '<button type="button" class="ix-row' + (x.code === sel ? " is-on" : "") + "\" onclick=\"bkIntelPick('" + page + "','" + x.code + "')\"><img src=\"" + esc(x.flag_url || flagOf(x.code)) + '" alt="" onerror="this.src=\'' + g("FALLBACK_FLAG", "") + '\'"><span class="ix-row-main"><strong>' + esc(x.name_fa || x.code) + "</strong><small>" + esc(x.ruler || "") + "</small>" + (page === "influence" ? stack(x) : "") + "</span>" + "" + "</button>";
     }).join("");
     return '<div class="ix-picker"><input class="ix-search" type="search" value="' + esc(search[page]) + '" placeholder="جست‌وجوی کشور یا فرمانروا" oninput="bkIntelSearch(\'' + page + "',this.value)\"><div class=\"ix-rows\" id=\"ix-rows-" + page + '">' + (rows || empty(m.targets.length ? "کشوری با این نام پیدا نشد." : "کشور فعال دیگری در بازی نیست.")) + "</div></div>";
   }
