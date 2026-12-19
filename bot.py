@@ -802,6 +802,8 @@ def perform_revolution(uid, player, body):
     _flag_meta = REVOLUTION_FLAG_META.get(code, {}).get(target)
     country["flag_url"] = (_flag_meta or {}).get("url") or ""
     print(f"[revolution] country={code} from={previous} to={target} actor={uid}")
+    report_news("revolution", f"انقلاب در {country.get('name_fa') or code}",
+                f"نظام {REGIME_FA.get(str(previous), previous)} برچیده شد و حکومت {REGIME_FA.get(target, target)} قدرت را به دست گرفت.", [code])
     return None
 
 
@@ -918,7 +920,7 @@ from military_forces import country_catalog, production_fields
 from country_profiles import POLITICAL_POWER_CAP, daily_rates, public_profiles, starting_profile
 from government import (cabinet_action, cabinet_payload, election_action, election_payload, government_effects,
                         process_election, congress_action, congress_payload, process_congress)
-from crises import process_crises, crisis_respond, crisis_donate, crises_payload
+from crises import process_crises, crisis_respond, crisis_donate, crises_payload, CRISIS_BY_ID
 from regimes import regime_action, regime_daily, regime_payload
 import trade as trade_mod
 
@@ -938,8 +940,17 @@ def refresh_election(player):
         return False
     before = json.dumps([player.get("election"), player.get("congress")], sort_keys=True, ensure_ascii=False)
     year = research_game_year(kget)
-    process_election(player, year, safe_float)
-    process_congress(player, year, safe_float)
+    code = str(player.get("c") or "").upper()
+    held = process_election(player, year, safe_float)
+    if held:
+        report_news("election", f"انتخابات {country_name_fa(code)}: پیروزی {held.get('winner_fa')}",
+                    f"{held.get('winner_fa')} از {held.get('party_fa')} در انتخابات سال {held.get('year')} پیروز شد و دولت تازه را تشکیل می‌دهد.",
+                    [code], dedupe=f"election-{code}-{held.get('year')}")
+    voted = process_congress(player, year, safe_float)
+    if voted:
+        report_news("congress", f"مجلس {country_name_fa(code)} لایحهٔ «{voted.get('name_fa')}» را {'تصویب کرد' if voted.get('passed') else 'رد کرد'}",
+                    f"{voted.get('yes')} رأی موافق در برابر {voted.get('no')} رأی مخالف.", [code],
+                    dedupe=f"congress-{code}-{voted.get('bill_id')}-{voted.get('at')}")
     return json.dumps([player.get("election"), player.get("congress")], sort_keys=True, ensure_ascii=False) != before
 
 
@@ -948,11 +959,33 @@ def refresh_crises(player):
     if not player or not player.get("c"):
         return False
     before = json.dumps(player.get("crises"), sort_keys=True, ensure_ascii=False)
-    process_crises(player, research_game_year(kget), safe_float, safe_int, safe_int(player.get("income_base")))
+    new_ids = process_crises(player, research_game_year(kget), safe_float, safe_int, safe_int(player.get("income_base"))) or []
+    for cid in new_ids:
+        crisis = CRISIS_BY_ID.get(cid) or {}
+        code = str(player.get("c") or "").upper()
+        report_news("crisis", f"{crisis.get('title_fa') or 'بحران'} در {country_name_fa(code)}",
+                    f"{crisis.get('place_fa') or ''} — {crisis.get('desc') or ''}".strip(" —"), [code], dedupe=f"crisis-{cid}-{code}")
     return json.dumps(player.get("crises"), sort_keys=True, ensure_ascii=False) != before
 from research import (BUILDING_TECH, TECHS, TECH_BRANCHES, TECH_ITEMS, tech_items_for, advance_research, required_tech_for, research_action,
                       research_slots, researched, reset_game_clock, start_game_clock, tech_tree_payload, year_info,
                       game_year as research_game_year, sync_game_clock)
+from news import news_add as _news_add, news_payload
+
+REGIME_FA = {"democracy": "دموکراسی", "fascism": "فاشیسم", "communism": "کمونیسم", "monarchy": "پادشاهی"}
+
+
+def country_name_fa(code):
+    code = str(code or "").upper()
+    return (COUNTRIES.get(code) or {}).get("name_fa") or code
+
+
+def report_news(kind, headline, body="", codes=None, dedupe=""):
+    """Print one story in the world newspaper; never breaks the calling action."""
+    try:
+        _news_add(kget, kset, kind, headline, body, codes, research_game_year(kget), dedupe)
+    except Exception as exc:
+        print(f"[news-error] {exc}")
+
 sync_game_clock(kget, kset)
 
 
@@ -1100,6 +1133,8 @@ def run_military_factories(player):
         if not item or count <= 0:
             continue
         wanted = count * max(1, safe_int(item.get("factory_output"), 1))
+        if safe_int(player.get("sabotage_until")) > int(time.time()):
+            wanted = max(1, int(wanted * 0.85))   # foreign sabotage: 15% less output for a day
         recipe = item.get("recipe") or {}
         possible = wanted
         for res, need in recipe.items():
@@ -1601,6 +1636,7 @@ async def publish_statement(uid, user, player, body):
         print(f"[statement-delivery-error] {exc}")
         return "ارسال بیانیه انجام نشد؛ دسترسی ربات به کانال را بررسی کنید."
     history.append({"time": now, "hash": digest})
+    report_news("statement", f"بیانیهٔ رسمی {country_name}", text[:420], [player.get("c")])
     player["statement_history"] = history
     player["statement_strikes"] = max(0, safe_int(player.get("statement_strikes")) - 1)
     pset(uid, player)
@@ -1874,6 +1910,8 @@ def faction_action(uid, player, action, body):
         if code == str(group.get("leader_code") or "").upper():
             group["leader_code"] = next((member for member in group["member_codes"] if find_player_by_country(member)[1]), "")
         save_faction_system(state)
+        report_news("faction", f"{country_name_fa(code)} از جناح {group.get('name') or FACTIONS.get(faction_id, {}).get('fa') or faction_id} خارج شد",
+                    "سفارت‌های خودکار این کشور با اعضای جناح بسته شد.", [code])
         return None
 
     if code != str(group.get("leader_code") or "").upper():
@@ -1930,6 +1968,8 @@ def faction_action(uid, player, action, body):
                 return "نوع حکومت کشور درخواست‌دهنده دیگر با قوانین عضویت جناح مطابقت ندارد."
             group.setdefault("member_codes", []).append(applicant_code)
             request["status"] = "accepted"
+            report_news("faction", f"{country_name_fa(applicant_code)} به جناح {group.get('name') or FACTIONS.get(group.get('id'), {}).get('fa') or ''} پیوست",
+                        f"درخواست عضویت با موافقت رهبر جناح، {country_name_fa(code)}، پذیرفته شد.", [applicant_code, code])
         else:
             request["status"] = "declined"
         request["responded_at"] = now
@@ -2124,7 +2164,58 @@ INTELLIGENCE_OPERATIONS = {
     "counterintel": {"cost": 6_000, "duration": 3600},
     "influence": {"cost": 10_000},
     "sources": {"cost": 7_000, "duration": 1800},
+    "sabotage": {"cost": 12_000, "duration": 2700},
+    "spy_hunt": {"cost": 8_000, "duration": 1800},
 }
+COUNTERINTEL_ALERT_SECONDS = 24 * 3600   # a finished counter-intelligence sweep keeps +15 security for a day
+COUNTERINTEL_ALERT_BONUS = 15
+
+
+def intel_effective_security(target, now=None):
+    """Counter-intelligence actually faced by foreign spies: the security index,
+    a temporary alert bonus after a sweep, and +1 per agency level above 1."""
+    if not isinstance(target, dict):
+        return 0
+    now = now or int(time.time())
+    intel = target.get("intelligence") if isinstance(target.get("intelligence"), dict) else {}
+    security = max(0, min(100, safe_int(intel.get("security_index"))))
+    if safe_int(intel.get("counterintel_until")) > now:
+        security += COUNTERINTEL_ALERT_BONUS
+    if target.get("intelligence_agency_established"):
+        security += max(0, min(10, safe_int(intel.get("level"), 1)) - 1)
+    return max(0, min(100, security))
+
+
+def counterintel_influence_factor(security):
+    """Share of the planned political influence that gets through the target's counter-intelligence."""
+    return round(max(0.25, 1 - max(0, min(100, safe_int(security))) / 130), 2)
+
+
+def counterintel_band(security):
+    security = safe_int(security)
+    for floor, label in ((80, "نفوذناپذیر"), (55, "قوی"), (30, "متوسط"), (1, "ضعیف")):
+        if security >= floor:
+            return label
+    return "بی‌دفاع"
+
+
+def detain_spy(uid, player, spy, target_uid, target, now):
+    """Move one of `player`'s spies into `target`'s detention centre (both records are saved by the caller / here)."""
+    spy["status"] = "detained"
+    spy["captured_by"] = target.get("c")
+    spy["captured_at"] = now
+    for key in ("mission_id", "infiltration_id"):
+        spy.pop(key, None)
+    target_intel = intelligence_data(target)
+    detained = [x for x in target_intel.setdefault("detained_spies", [])
+                if not (isinstance(x, dict) and x.get("id") == str(spy.get("id") or "") and x.get("source_uid") == int(uid))]
+    detained.append({
+        "id": str(spy.get("id") or ""), "source_uid": int(uid),
+        "source_code": str(player.get("c") or "").upper(),
+        "source_name": country_name_fa(player.get("c")),
+        "portrait": safe_int(spy.get("portrait")), "captured_at": now, "detention_held": False,
+    })
+    target_intel["detained_spies"] = detained[-100:]
 
 
 def intelligence_data(player):
@@ -2311,6 +2402,62 @@ def intelligence_security_decay_rate(player, now):
     return 3 if at_war else 1
 
 
+def run_spy_hunt(uid, player, now, test_players=None):
+    """Counter-intelligence sweep against foreign influence networks inside this country.
+
+    Each active foreign network is found with a chance set by our effective security;
+    a found network loses one spy to our detention centre and is dismantled, and its
+    origin is written into our reports either way the hunt goes."""
+    my_code = str(player.get("c") or "").upper()
+    security = intel_effective_security(player, now)
+    chance = min(90, 20 + round(security * 0.7))
+    rows = list(test_players.items()) if isinstance(test_players, dict) else all_players()
+    found, dismantled, suspects = 0, 0, []
+    intel = intelligence_data(player)
+    for source_uid, source in rows:
+        if not isinstance(source, dict) or safe_int(source_uid) == safe_int(uid) or not source.get("c"):
+            continue
+        source_intel = source.get("intelligence") if isinstance(source.get("intelligence"), dict) else {}
+        touched = False
+        for net in source_intel.get("infiltrations", []) or []:
+            if not isinstance(net, dict) or net.get("status") != "active" or str(net.get("target_code") or "").upper() != my_code:
+                continue
+            found += 1
+            suspects.append(str(source.get("c") or "").upper())
+            if random.randint(1, 100) > chance:
+                continue
+            spies = [spy for spy in source_intel.get("spy_roster", []) if isinstance(spy, dict) and spy.get("id") in (net.get("spy_ids") or [])]
+            caught = random.choice(spies) if spies else None
+            for spy in spies:
+                if spy is not caught:
+                    spy["status"] = "available"
+                    spy.pop("infiltration_id", None)
+            if caught:
+                detain_spy(source_uid, source, caught, uid, player, now)
+            net["status"] = "captured"
+            net["ended_at"] = now
+            net["result"] = f"ضد اطلاعات {country_name_fa(my_code)} شبکهٔ نفوذ شما را کشف و متلاشی کرد."
+            source_intel.setdefault("reports", []).append({"type": "capture", "country": my_code, "created_at": now,
+                                                            "captured_spy": (caught or {}).get("id"), "ideology": net.get("ideology")})
+            source_intel["reports"] = source_intel["reports"][-10:]
+            dismantled += 1
+            touched = True
+            report_news("espionage", f"ضد اطلاعات {country_name_fa(my_code)} شبکهٔ نفوذ {country_name_fa(source.get('c'))} را متلاشی کرد",
+                        "عملیات شکار جاسوس به بازداشت یک مأمور خارجی و برچیده شدن شبکهٔ نفوذ سیاسی انجامید.", [my_code, source.get("c")])
+        if touched:
+            if isinstance(test_players, dict):
+                test_players[source_uid] = source
+            else:
+                pset(source_uid, source)
+    intel.setdefault("reports", []).append({"type": "hunt", "country": my_code, "created_at": now, "found": found,
+                                            "dismantled": dismantled, "suspects": sorted(set(suspects)), "chance": chance})
+    intel["reports"] = intel["reports"][-10:]
+    if not found:
+        return "شکار جاسوس پایان یافت؛ هیچ شبکهٔ نفوذ خارجی فعالی در کشور پیدا نشد."
+    names = "، ".join(country_name_fa(code) for code in sorted(set(suspects)))
+    return f"{found} شبکهٔ نفوذ خارجی شناسایی شد ({names})؛ {dismantled} شبکه متلاشی شد و مأمورانش بازداشت شدند."
+
+
 def refresh_intelligence(uid, player, test_players=None):
     if not isinstance(player, dict) or not player.get("c"):
         return False
@@ -2388,9 +2535,15 @@ def refresh_intelligence(uid, player, test_players=None):
             target_code = str(infiltration.get("target_code") or target.get("c") or "").upper()
             ideology = str(infiltration.get("ideology") or "")
             spy_count = max(1, safe_int(infiltration.get("spies_used"), 1))
+            target_security = intel_effective_security(target, now)
+            factor = counterintel_influence_factor(target_security)
+            infiltration["counterintel_factor"] = factor
             if target_code in COUNTRIES and ideology in INTELLIGENCE_IDEOLOGIES:
                 values = party_popularity_for(target_code)
-                gain = min(INFLUENCE_CAP - values[ideology], INFLUENCE_RATE_PER_SPY * spy_count * elapsed_hours)
+                planned = INFLUENCE_RATE_PER_SPY * spy_count * elapsed_hours * factor + safe_float(infiltration.get("gain_carry"))
+                whole = int(planned)
+                infiltration["gain_carry"] = round(planned - whole, 3)
+                gain = min(INFLUENCE_CAP - values[ideology], whole)
                 if gain > 0:
                     saved = save_party_popularity(target_code, shift_party_popularity(values, ideology, gain))
                     actual = saved[ideology] - values[ideology]
@@ -2402,7 +2555,7 @@ def refresh_intelligence(uid, player, test_players=None):
                     infiltration["at_cap"] = True
             # Infiltrating spies also face an abstract hourly capture risk.
             # A captured spy remains in the total roster/capacity but leaves the network.
-            risk = max(0, min(100, safe_int((target.get("intelligence") or {}).get("security_index")) - 6 * (spy_count - 1) - 2 * (safe_int(intel.get("level"), 1) - 1)))
+            risk = max(0, min(100, target_security - 6 * (spy_count - 1) - 2 * (safe_int(intel.get("level"), 1) - 1)))
             hourly_capture_chance = min(15, round(risk * 0.15))
             captured_spy = None
             if hourly_capture_chance > 0:
@@ -2439,6 +2592,9 @@ def refresh_intelligence(uid, player, test_players=None):
                 infiltration["ended_at"] = now
                 infiltration["captured_spy_id"] = captured_spy.get("id")
                 infiltration["result"] = "ضد اطلاعات کشور هدف یکی از جاسوسان شبکه نفوذ را شناسایی و دستگیر کرد؛ سایر جاسوسان بازگشتند."
+                report_news("espionage", f"افشای شبکهٔ نفوذ {country_name_fa(player.get('c'))} در {country_name_fa(target_code)}",
+                            f"ضد اطلاعات {country_name_fa(target_code)} یک مأمور خارجی را که برای تقویت جریان {REGIME_FA.get(ideology, ideology)} فعالیت می‌کرد بازداشت کرد.",
+                            [target_code, player.get("c")])
                 intel.setdefault("reports", []).append({
                     "type": "capture", "country": target_code, "created_at": now,
                     "captured_spy": captured_spy.get("id"), "ideology": ideology,
@@ -2505,8 +2661,11 @@ def refresh_intelligence(uid, player, test_players=None):
                 mission["result"] = "ثبات داخلی بهبود یافت و شاخص ناآرامی کاهش پیدا کرد."
             elif kind == "counterintel":
                 intel["security_index"] = min(100, safe_int(intel.get("security_index")) + 15)
-                mission["result"] = f"شاخص امنیت ضد اطلاعاتی کشور به {intel['security_index']} از ۱۰۰ رسید."
-            elif kind in ("influence", "sources"):
+                intel["counterintel_until"] = now + COUNTERINTEL_ALERT_SECONDS
+                mission["result"] = f"شاخص امنیت ضد اطلاعاتی کشور به {intel['security_index']} از ۱۰۰ رسید و وضعیت هشدار امنیتی تا ۲۴ ساعت +{COUNTERINTEL_ALERT_BONUS} دیگر می‌دهد."
+            elif kind == "spy_hunt":
+                mission["result"] = run_spy_hunt(uid, player, now, test_players)
+            elif kind in ("influence", "sources", "sabotage"):
                 target_uid = safe_int(mission.get("target_uid"))
                 target = (test_players or {}).get(target_uid) or pget(target_uid) or {}
                 if not target or target.get("alive", True) is False:
@@ -2517,9 +2676,7 @@ def refresh_intelligence(uid, player, test_players=None):
                     mission["result"] = "کشور هدف دیگر در بازی فعال نیست؛ مأموریت ناموفق بود."
                     continue
                 target_intel = target.get("intelligence") if isinstance(target.get("intelligence"), dict) else {}
-                security = max(0, min(100, safe_int(target_intel.get("security_index"))))
-                if safe_int(target_intel.get("counterintel_until")) > now:
-                    security = min(100, security + 15)
+                security = intel_effective_security(target, now)
                 deployed = max(1, min(10, safe_int(mission.get("spies_used"), 1)))
                 attacker_level = max(1, min(10, safe_int(mission.get("agency_level"), 1)))
                 risk = max(0, min(100, security - 6 * (deployed - 1) - 2 * (attacker_level - 1)))
@@ -2562,6 +2719,9 @@ def refresh_intelligence(uid, player, test_players=None):
                     target_intel["detained_spies"] = target_detained[-100:]
                     pset(target_uid, target)
                     mission["result"] = f"شبکه اطلاعاتی کشور هدف {captured} جاسوس را شناسایی و دستگیر کرد."
+                    report_news("espionage", f"بازداشت جاسوسان {country_name_fa(player.get('c'))} در {country_name_fa(target.get('c'))}",
+                                f"ضد اطلاعات {country_name_fa(target.get('c'))} {captured} مأمور خارجی را هنگام عملیات {'خرابکاری' if kind == 'sabotage' else 'جاسوسی'} دستگیر کرد.",
+                                [target.get("c"), player.get("c")])
                     attacker_code = str(player.get("c") or "")
                     defender_code = str(target.get("c") or mission.get("target_code") or "")
                     attacker_name = COUNTRIES.get(attacker_code, {}).get("name_fa") or attacker_code or "کشور ناشناس"
@@ -2596,6 +2756,24 @@ def refresh_intelligence(uid, player, test_players=None):
                         mission["party_popularity"] = saved
                     else:
                         mission["result"] = "اطلاعات سیاسی کشور هدف در دسترس نبود؛ مأموریت ناموفق شد."
+                elif kind == "sabotage":
+                    target_code = str(target.get("c") or mission.get("target_code") or "").upper()
+                    power_loss = min(safe_float(target.get("power")), 12 + 2 * attacker_level)
+                    target["power"] = round(safe_float(target.get("power")) - power_loss, 1)
+                    target["satisfaction"] = max(0.0, safe_float(target.get("satisfaction")) - 4)
+                    target["sabotage_until"] = now + 24 * 3600
+                    if isinstance(test_players, dict):
+                        test_players[target_uid] = target
+                    else:
+                        pset(target_uid, target)
+                    mission["result"] = f"خرابکاری موفق بود؛ {country_name_fa(target_code)} {round(power_loss)} قدرت سیاسی و ۴ واحد رضایت از دست داد و تولید کارخانه‌هایش تا ۲۴ ساعت ۱۵٪ کمتر است."
+                    report_news("espionage", f"انفجار مرموز در تأسیسات صنعتی {country_name_fa(target_code)}",
+                                "منابع محلی از آتش‌سوزی گسترده در کارخانه‌ها خبر می‌دهند؛ عاملان این خرابکاری شناسایی نشده‌اند.", [target_code])
+                    if bot and not isinstance(test_players, dict):
+                        try:
+                            asyncio.create_task(bot.send_message(target_uid, "🚨 تأسیسات صنعتی کشور شما هدف خرابکاری یک سرویس اطلاعاتی خارجی قرار گرفت. ضد اطلاعات خود را تقویت کنید."))
+                        except Exception as exc:
+                            print(f"[intelligence-sabotage-notification-error] {exc}")
                 elif kind == "sources":
                     target_code = str(target.get("c") or mission.get("target_code") or "")
                     country_info = COUNTRIES.get(target_code, {})
@@ -2742,6 +2920,8 @@ def intelligence_action(uid, player, action, body, test_players=None):
         "intelligence_counterintel": "counterintel",
         "intelligence_sources": "sources",
         "intelligence_influence": "influence",
+        "intelligence_sabotage": "sabotage",
+        "intelligence_spy_hunt": "spy_hunt",
     }.get(action)
     if not operation:
         return "عملیات سازمان اطلاعاتی معتبر نیست."
@@ -2751,12 +2931,15 @@ def intelligence_action(uid, player, action, body, test_players=None):
     if available < 1:
         return "جاسوس آزاد برای انجام این عملیات ندارید."
     deployed = 1 if operation in ("protest", "counterintel") else max(1, min(available, safe_int(body.get("spy_count"), 1)))
+    if any(item.get("status") == "active" and item.get("kind") == operation and operation in ("protest", "counterintel", "spy_hunt")
+           for item in intel.get("missions", []) if isinstance(item, dict)):
+        return "این عملیات هم‌اکنون در جریان است."
     config = INTELLIGENCE_OPERATIONS[operation]
     if safe_int(player.get("money")) < config["cost"]:
         return f"برای این عملیات به {config['cost']:,} دلار نیاز دارید."
     selected_spies = available_spies[:deployed]
     selected_ids = [spy.get("id") for spy in selected_spies]
-    if operation in ("influence", "sources"):
+    if operation in ("influence", "sources", "sabotage"):
         code = str(body.get("target_code") or "").strip().upper()
         if test_players is not None:
             target_uid, target = next(((candidate_uid, candidate) for candidate_uid, candidate in test_players.items() if str(candidate.get("c") or "").upper() == code), (None, None))
@@ -2775,7 +2958,8 @@ def intelligence_action(uid, player, action, body, test_players=None):
                 return f"محبوبیت این جریان در کشور هدف به سقف {INFLUENCE_CAP}٪ نفوذ خارجی رسیده است."
             # Apply a visible first increment when the network is established;
             # later increments continue hourly while the network remains active.
-            initial_gain = min(INFLUENCE_RATE_PER_SPY * deployed, INFLUENCE_CAP - current_values.get(ideology, 0))
+            initial_factor = counterintel_influence_factor(intel_effective_security(target, now))
+            initial_gain = min(int(INFLUENCE_RATE_PER_SPY * deployed * initial_factor), INFLUENCE_CAP - current_values.get(ideology, 0))
             initial_saved = save_party_popularity(code, shift_party_popularity(current_values, ideology, initial_gain)) if initial_gain > 0 else current_values
             initial_actual = max(0, initial_saved.get(ideology, 0) - current_values.get(ideology, 0))
             infiltration = {
@@ -2783,7 +2967,9 @@ def intelligence_action(uid, player, action, body, test_players=None):
                 "status": "active", "target_code": code, "target_uid": target_uid,
                 "ideology": ideology, "spy_ids": selected_ids, "spies_used": deployed,
                 "started_at": now, "last_tick": now,
-                "start_popularity": current_values, "party_popularity": initial_saved, "total_gain": initial_actual
+                "start_popularity": current_values, "party_popularity": initial_saved, "total_gain": initial_actual,
+                "counterintel_factor": initial_factor,
+                "gain_carry": round(INFLUENCE_RATE_PER_SPY * deployed * initial_factor - int(INFLUENCE_RATE_PER_SPY * deployed * initial_factor), 3),
             }
             intel.setdefault("infiltrations", []).append(infiltration)
             for spy in selected_spies:
@@ -2797,7 +2983,7 @@ def intelligence_action(uid, player, action, body, test_players=None):
     mission = {"kind": operation, "status": "active", "started_at": now,
                "finish_at": now + config["duration"], "spies_used": deployed,
                "spy_ids": selected_ids, "agency_level": max(1, safe_int(intel.get("level"), 1))}
-    if operation == "sources":
+    if operation in ("sources", "sabotage"):
         mission["target_code"] = code
         mission["target_uid"] = target_uid
     player["money"] = safe_int(player.get("money")) - config["cost"]
@@ -3007,6 +3193,8 @@ def get_api_state(uid, player, season, membership_info=None):
                 "party_popularity": party_popularity_for(c, p),
                 "ruling_party": (COUNTRIES[c].get("government_type") if COUNTRIES[c].get("government_type") in (INTELLIGENCE_IDEOLOGIES | {"monarchy"}) else COUNTRIES[c].get("ideology", "")),
                 "political_support": political_support_for(c, p),
+                "counterintel_band": counterintel_band(intel_effective_security(p)),
+                "counterintel_factor": counterintel_influence_factor(intel_effective_security(p)),
                 "banned_parties": sorted(active_party_bans(c)),
                 "banned_parties_until": active_party_bans(c),
             })
@@ -3111,6 +3299,10 @@ def get_api_state(uid, player, season, membership_info=None):
         "season": season,
         "uid": uid,
         "influence_rules": {"rate_per_spy": INFLUENCE_RATE_PER_SPY, "cap": INFLUENCE_CAP},
+        "intel_self": {"effective_security": intel_effective_security(player or {}),
+                       "alert_until": safe_int(((player or {}).get("intelligence") or {}).get("counterintel_until")),
+                       "influence_factor": counterintel_influence_factor(intel_effective_security(player or {}))},
+        "newspaper": news_payload(kget),
         "detained_spies": detained_spies,
         "p": player,
         "economy_info": economy_info,
@@ -3881,6 +4073,7 @@ async def _api_handler_impl(request):
                     fac_name = FACTIONS.get(c_info.get("faction", ""), {}).get("fa", "")
                     print(f"[PICK] {uid} claimed {code} ({c_name})")
 
+                    report_news("ruler", f"فرماندهی تازه در {c_name}", f"{full_name} زمام امور {c_name} را به دست گرفت" + (f" و در ائتلاف {fac_name} قرار گرفت." if fac_name else "."), [code])
                     if bot and ANNOUNCE_CHANNEL:
                         asyncio.create_task(send_channel_announcement(full_name, username, c_name, fac_name))
 
@@ -3922,6 +4115,12 @@ def world_event_result_text(record, uid_by_code=None):
 
 def queue_world_event_announcement(record, uid_by_code):
     """Called when a world event is resolved: post to the channel and DM entrants."""
+    _res = record.get("result") or {}
+    if _res.get("winner_code"):
+        _podium = "، ".join(f"{row.get('rank')}. {country_name_fa(row.get('code'))}" for row in ((_res.get("standings") or [])[:3]))
+        report_news("world", f"{country_name_fa(_res['winner_code'])} قهرمان {record.get('title') or 'رویداد جهانی'} {record.get('year') or ''}",
+                    f"رده‌بندی برتر: {_podium}. {_res.get('participants', len(_res.get('standings') or []))} کشور شرکت کردند.", [_res["winner_code"]],
+                    dedupe=f"world-{record.get('id') or record.get('title')}-{record.get('year')}")
     if not bot:
         return
     text = world_event_result_text(record, uid_by_code)
@@ -4501,6 +4700,7 @@ if dp:
         c_name = country.get("name_fa", code)
         fac_name = FACTIONS.get(country.get("faction", ""), {}).get("fa", "")
         print(f"[ASSIGN] admin={msg.from_user.id} uid={target_uid} country={code}")
+        report_news("ruler", f"فرماندهی تازه در {c_name}", f"{name} زمام امور {c_name} را به دست گرفت.", [code])
         if bot and ANNOUNCE_CHANNEL:
             asyncio.create_task(send_channel_announcement(name, username, c_name, fac_name))
         if bot:

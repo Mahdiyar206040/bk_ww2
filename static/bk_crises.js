@@ -84,7 +84,7 @@
     }
     const others = archive.filter(c => !myIds.has(c.id));
     if (others.length) {
-      html += head('WORLD CHRONICLE', 'رویدادهای تاریخی جهان', 'بلایایی که تا سال ' + yr(d.year) + ' در جهان رخ داده است');
+      html += head('WORLD CHRONICLE', 'رویدادهای تاریخی جهان', 'بلایایی که در سال ' + yr(d.year) + ' در جهان رخ می‌دهد');
       html += '<div class="cr-chronicle">' + others.map(c => '<article class="cr-mini">' + media(c) + '<div><strong>' + esc(c.title_fa) + '</strong>' + where(c) + '<p>' + esc(c.desc) + '</p></div></article>').join('') + '</div>';
     }
     return html + '</section>';

@@ -15,14 +15,24 @@
   function country(code) { return (typeof COUNTRIES !== "undefined" && COUNTRIES[code]) || {}; }
   function myCode() { return String(((S_().p) || {}).c || "").toUpperCase(); }
   function factionGroups() { var f = S_().factions; return (f && f.groups) || []; }
-  function factionOf(code, act) { var a = act[code]; return (a && a.faction) || "neutral"; }
-  function factionColor(id) {
-    if (FAC[id]) return FAC[id];
-    var g = factionGroups().find(function (x) { return x.id === id; }); if (g && g.color) return g.color;
-    var h = 0; String(id).split("").forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 360; }); return "hsl(" + h + ",55%,48%)";
+  function FX() { return (typeof FACTIONS !== "undefined" && FACTIONS) || {}; }
+  /* faction and government come from the same tags the rest of the app shows for the country */
+  function factionOf(code, act) { var a = act[code] || {}, c = country(code); return String(c.faction || a.faction || "neutral"); }
+  function factionInfo(id) {
+    var f = FX()[id]; if (f) return { name: f.fa, color: f.color, badge: f.badge_url };
+    var g = factionGroups().find(function (x) { return x.id === id; });
+    var h = 0; String(id).split("").forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 360; });
+    return { name: g ? g.name : id, color: (g && g.color) || "hsl(" + h + ",55%,48%)", badge: (FX().neutral || {}).badge_url || "" };
   }
-  function factionName(id) { if (id === "neutral") return "بی‌طرف"; var g = factionGroups().find(function (x) { return x.id === id; }); return g ? g.name : id; }
-  function govOf(code, act) { var a = act[code] || {}, c = country(code); return String(a.government_type || c.government_type || "democracy").toLowerCase(); }
+  function factionColor(id) { return factionInfo(id).color; }
+  function factionName(id) { return factionInfo(id).name; }
+  function regimeOf(code, act) {
+    var info = Object.assign({ code: code }, country(code), act[code] || {});
+    if (typeof getRegimeCategory === "function") { var r = getRegimeCategory(info); return { key: r.key, name: r.label, color: r.color, badge: r.badge_url }; }
+    var k = String(info.government_type || "democracy").toLowerCase(), G = GOV[k] || ["—", "#64748b"];
+    return { key: k, name: G[0], color: G[1], badge: "" };
+  }
+  function govOf(code, act) { return regimeOf(code, act).key; }
 
   function ensureRoot() {
     if (root) return root;
@@ -90,16 +100,16 @@
     var act = active(), me = myCode(), legend = {};
     Object.keys(paths).forEach(function (c) {
       var el = paths[c].el, owned = !!act[c], fill;
-      if (mode === "faction") { var fid = factionOf(c, act); fill = owned ? factionColor(fid) : "#243041"; if (owned) legend[fid] = [factionName(fid), factionColor(fid)]; }
-      else if (mode === "government") { var g = govOf(c, act), G = GOV[g] || ["—", "#64748b"]; fill = G[1]; legend[g] = G; }
+      if (mode === "faction") { var fid = factionOf(c, act), FI = factionInfo(fid); fill = FI.color; legend[fid] = [FI.name, FI.color]; }
+      else if (mode === "government") { var R = regimeOf(c, act); fill = R.color; legend[R.key] = [R.name, R.color]; }
       else { fill = owned ? (c === me ? "#d7a84b" : "#2f7d5b") : "url(#bkm-hatch)"; }
       el.setAttribute("fill", fill);
-      el.classList.toggle("is-free", !owned && mode !== "government");
+      el.classList.toggle("is-free", !owned && mode === "owners");
+      el.classList.toggle("is-dim", !owned && mode !== "owners");
       el.classList.toggle("is-me", c === me);
       el.classList.toggle("is-selected", c === selected);
     });
     if (mode === "owners") legend = { me: ["کشور شما", "#d7a84b"], owned: ["دارای فرمانروا", "#2f7d5b"], free: ["بدون فرمانروا", "#334155"] };
-    else if (mode === "faction") legend.free = ["بدون فرمانروا", "#243041"];
     var lg = root.querySelector("#bkm-legend");
     lg.innerHTML = Object.keys(legend).map(function (k) { return '<span><i style="background:' + legend[k][1] + '"></i>' + esc(legend[k][0]) + "</span>"; }).join("");
     var year = (S_().game_year || {}).year; var y = root.querySelector("#bkm-year"); if (y && year) y.textContent = fa.format(year).replace(/٬/g, "");
@@ -141,11 +151,12 @@
     var el = root.querySelector("#bkm-sheet"), act = active(), a = act[code], C = country(code), me = myCode();
     root.classList.toggle("has-sheet", !!code);
     if (!code) { el.classList.remove("is-open"); el.innerHTML = ""; return; }
-    var fid = factionOf(code, act), g = GOV[govOf(code, act)] || ["—", "#64748b"];
+    var fid = factionOf(code, act), FI = factionInfo(fid), R = regimeOf(code, act);
+    function tag(x) { return (x.badge ? '<img class="bkm-tag" src="' + esc(x.badge) + '" alt="" onerror="this.remove()">' : '<i style="background:' + x.color + '"></i>') + '<span style="color:' + x.color + '">' + esc(x.name) + "</span>"; }
     var owner = a ? (a.ruler || "فرمانروا") + (a.username ? ' <small dir="ltr">@' + esc(a.username) + "</small>" : "") : "بدون فرمانروا";
     var canTrade = a && code !== me && me && typeof window.bktOpenWith === "function" && S_().season === "live";
     el.innerHTML = '<button type="button" class="bkm-sheet-close" aria-label="بستن">×</button><div class="bkm-sheet-head"><img src="' + esc(a && a.flag_url || C.flag_url || FLAG) + '" alt="" onerror="this.onerror=null;this.src=\'' + FLAG + '\'"><div><strong>' + esc(C.name_fa || code) + "</strong><small>" + esc(C.name_en || "") + "</small></div></div>" +
-      '<div class="bkm-facts"><div><small>فرمانروا</small><strong>' + (code === me ? "شما" : owner) + '</strong></div><div><small>جناح</small><strong><i style="background:' + (a ? factionColor(fid) : "#475569") + '"></i>' + esc(a ? factionName(fid) : "—") + '</strong></div><div><small>حکومت</small><strong><i style="background:' + g[1] + '"></i>' + esc((a && a.regime_fa) || C.regime_fa || g[0]) + "</strong></div></div>" +
+      '<div class="bkm-facts"><div><small>فرمانروا</small><strong>' + (code === me ? "شما" : owner) + '</strong></div><div><small>جناح</small><strong>' + tag(FI) + '</strong></div><div><small>حکومت</small><strong>' + tag(R) + "</strong></div></div>" +
       (canTrade ? '<button type="button" class="btn btn-gold bkm-trade" data-c="' + code + '">پیشنهاد تجارت به این کشور</button>' : (code === me ? '<p class="bkm-note">این کشور شماست.</p>' : (!a ? '<p class="bkm-note">این کشور هنوز فرمانروا ندارد و نمی‌توان با آن تجارت کرد.</p>' : "")));
     el.classList.add("is-open");
     el.querySelector(".bkm-sheet-close").addEventListener("click", function () { select(""); });
@@ -255,7 +266,7 @@
     ".bkm-legend{position:absolute;z-index:2;bottom:10px;inset-inline-start:10px;display:flex;flex-wrap:wrap;gap:4px 10px;max-width:calc(100% - 20px);padding:7px 10px;border-radius:10px;background:rgba(7,13,24,.82);font-size:10.5px;color:#cbd5e1;backdrop-filter:blur(8px)}.bkm-legend span{display:flex;align-items:center;gap:5px}.bkm-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}" +
     ".bkm-sheet{position:absolute;z-index:4;inset-inline:8px;bottom:8px;padding:14px;border-radius:16px;background:linear-gradient(180deg,rgba(15,23,42,.98),rgba(7,13,24,.98));border:1px solid rgba(215,168,75,.3);box-shadow:0 -10px 40px rgba(0,0,0,.45);transform:translateY(120%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}.bkm-sheet.is-open{transform:none}.bkm-sheet-close{position:absolute;top:8px;inset-inline-end:10px;appearance:none;border:0;background:rgba(148,163,184,.12);color:#e2e8f0;width:30px;height:30px;border-radius:50%;font-size:18px;cursor:pointer}" +
     ".bkm-sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}.bkm-sheet-head img{width:54px;height:36px;object-fit:cover;border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.14)}.bkm-sheet-head strong{display:block;font-size:15px;color:#f8fafc}.bkm-sheet-head small{font-size:11px;color:#94a3b8}" +
-    ".bkm-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bkm-facts div{padding:8px;border-radius:10px;background:rgba(2,6,23,.5);display:flex;flex-direction:column;gap:3px;min-width:0}.bkm-facts small{font-size:10px;color:#94a3b8}.bkm-facts strong{font-size:11.5px;color:#e2e8f0;display:flex;align-items:flex-start;gap:5px;line-height:1.6;overflow-wrap:anywhere}.bkm-facts i{margin-top:5px}.bkm-facts strong small{color:#64748b}.bkm-facts i{width:9px;height:9px;border-radius:2px;flex:0 0 9px}.bkm-trade{width:100%;margin-top:10px}.bkm-note{margin:10px 0 0;font-size:11px;color:#94a3b8}" +
+    ".bkm-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bkm-facts div{padding:8px;border-radius:10px;background:rgba(2,6,23,.5);display:flex;flex-direction:column;gap:3px;min-width:0}.bkm-facts small{font-size:10px;color:#94a3b8}.bkm-tag{width:16px;height:16px;object-fit:contain;flex:none;margin-top:2px}#bk-live-map path.is-dim{opacity:.55}.bkm-facts strong{font-size:11.5px;color:#e2e8f0;display:flex;align-items:flex-start;gap:5px;line-height:1.6;overflow-wrap:anywhere}.bkm-facts i{margin-top:5px}.bkm-facts strong small{color:#64748b}.bkm-facts i{width:9px;height:9px;border-radius:2px;flex:0 0 9px}.bkm-trade{width:100%;margin-top:10px}.bkm-note{margin:10px 0 0;font-size:11px;color:#94a3b8}" +
     "#bk-live-map.has-sheet .bkm-legend{display:none}";
   var st = document.createElement("style"); st.id = "bk-map-style"; st.textContent = css; document.head.appendChild(st);
 })();

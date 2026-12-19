@@ -185,9 +185,17 @@
 
   /* ---- layout: rows by year, lanes by chain ---- */
   function layout(techs) {
-    var byId = {}, lanes = {}, laneCount = 0;
+    var byId = {}, lanes = {}, laneCount = 0, tier = {};
     techs.forEach(function (t) { byId[t.id] = t; });
-    var sorted = techs.slice().sort(function (a, b) { return a.year - b.year; });
+    function depth(t, seen) {
+      if (tier[t.id] !== undefined) return tier[t.id];
+      seen = seen || {}; if (seen[t.id]) return 0; seen[t.id] = 1;
+      var d = 0;
+      t.prereqs.forEach(function (p) { if (byId[p]) d = Math.max(d, depth(byId[p], seen) + 1); });
+      return (tier[t.id] = d);
+    }
+    techs.forEach(function (t) { depth(t); });
+    var sorted = techs.slice().sort(function (a, b) { return tier[a.id] - tier[b.id] || a.year - b.year; });
     var usedFromParent = {};
     sorted.forEach(function (t) {
       var parent = null;
@@ -195,9 +203,12 @@
       if (parent && lanes[parent] !== undefined && !usedFromParent[parent]) { lanes[t.id] = lanes[parent]; usedFromParent[parent] = true; }
       else lanes[t.id] = laneCount++;
     });
-    var years = {};
-    sorted.forEach(function (t) { (years[t.year] = years[t.year] || []).push(t); });
-    return { lanes: lanes, laneCount: laneCount, years: Object.keys(years).map(Number).sort(function (a, b) { return a - b; }), byYear: years };
+    /* one row per tier, so a technology and its follow-up in the same year never share a cell */
+    var rows = {};
+    sorted.forEach(function (t) { (rows[tier[t.id]] = rows[tier[t.id]] || []).push(t); });
+    var keys = Object.keys(rows).map(Number).sort(function (a, b) { return a - b; });
+    return { lanes: lanes, laneCount: laneCount, years: keys, byYear: rows,
+      rowYear: function (k) { return Math.min.apply(null, rows[k].map(function (t) { return t.year; })); } };
   }
 
   function nodeHtml(t, st, s) {
@@ -223,8 +234,8 @@
       var cells = [];
       for (var c = 0; c < cols; c++) cells.push('<div class="tk-cell"></div>');
       L.byYear[yr].forEach(function (t) { cells[L.lanes[t.id]] = '<div class="tk-cell">' + nodeHtml(t, st, status(t, st)) + "</div>"; });
-      var cls = yr < y ? "past" : yr === y ? "now" : "future";
-      return '<div class="tk-row"><div class="tk-year ' + cls + '"><b>' + faYear(yr) + '</b></div><div class="tk-lanes' + (cols >= 3 ? " dense" : "") + '" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + cells.join("") + "</div></div>";
+      var ry = L.rowYear(yr), cls = ry < y ? "past" : ry === y ? "now" : "future";
+      return '<div class="tk-row"><div class="tk-year ' + cls + '"><b>' + faYear(ry) + '</b></div><div class="tk-lanes' + (cols >= 3 ? " dense" : "") + '" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + cells.join("") + "</div></div>";
     }).join("");
     var b = (tree().branches || []).filter(function (x) { return x.id === bid; })[0] || {};
     return '<div class="tk-board' + (bid === "nuclear" ? " nuke" : "") + '" id="tk-board"><svg class="tk-svg" id="tk-svg"></svg>' +

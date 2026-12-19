@@ -312,6 +312,10 @@ def crises_payload(player, uid, year, players, income_base):
         crisis = CRISIS_BY_ID.get(cid)
         if not crisis or not isinstance(entry, dict):
             continue
+        still_running = int(entry.get("until") or 0) > now
+        awaiting_answer = not entry.get("response") and not entry.get("ignored") and int(entry.get("deadline") or 0) > now
+        if crisis["year"] < int(year) and not still_running and not awaiting_answer:
+            continue  # its date has passed and nothing about it is open any more
         options = []
         for rid in (["full", "basic", "aid"] + (["quarantine"] if crisis["kind"] in ("epidemic", "pandemic") else [])):
             money, power = response_cost(crisis, rid, income_base)
@@ -333,7 +337,7 @@ def crises_payload(player, uid, year, players, income_base):
             requests.append(_public(crisis) | {"uid": str(other_uid), "code": other.get("c"), "aid_total": entry.get("aid_total", 0),
                                                "open_until": entry.get("aid_open_until"),
                                                "donated": str(uid) in [str(a.get("uid")) for a in entry.get("aid") or []]})
-    archive = [_public(c) for c in CRISES if c["year"] <= int(year)]
+    archive = [_public(c) for c in CRISES if c["year"] == int(year)]
     archive.sort(key=lambda c: -c["year"])
     return {"mine": mine, "requests": requests, "archive": archive, "aid_amount": aid_amount(income_base),
             "aid_reward": {"power": AID_POWER_REWARD, "prestige": AID_PRESTIGE_REWARD}, "year": int(year),

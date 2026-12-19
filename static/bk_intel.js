@@ -3,7 +3,7 @@
    server field (political_support) the target player sees on their home page. */
 (function () {
   "use strict";
-  var COSTS = { establish: 25000, recruit: 3000, protest: 4000, counterintel: 6000, influence: 10000, sources: 7000 };
+  var COSTS = { establish: 25000, recruit: 3000, protest: 4000, counterintel: 6000, influence: 10000, sources: 7000, sabotage: 12000, spy_hunt: 8000 };
   var UPGRADE = { 2: 15000, 3: 25000, 4: 40000, 5: 60000, 6: 85000, 7: 115000, 8: 150000, 9: 190000, 10: 240000 };
   var IDEO = { democracy: "دموکراسی", fascism: "فاشیسم", communism: "کمونیسم" };
   var IDEO_COLOR = { democracy: "#3b82f6", communism: "#ef4444", fascism: "#a855f7", monarchy: "#eab308" };
@@ -16,8 +16,12 @@
     "https://upload.wikimedia.org/wikipedia/commons/9/9e/Toifl_1934.jpg"
   ];
   var STATUS = { available: ["آماده", "ok"], mission: ["در مأموریت", "busy"], infiltrating: ["مستقر در شبکه", "busy"], detained: ["بازداشت", "bad"] };
-  var PAGES = [["overview", "ستاد"], ["spies", "مأموران"], ["detention", "بازداشتگاه"], ["internal", "ضد اطلاعات"], ["influence", "نفوذ سیاسی"], ["network", "گردآوری اطلاعات"], ["reports", "بایگانی"]];
-  var search = { influence: "", sources: "" };
+  var PAGES = [["overview", "ستاد"], ["spies", "مأموران"], ["detention", "بازداشتگاه"], ["internal", "ضد اطلاعات"], ["influence", "نفوذ سیاسی"], ["network", "گردآوری اطلاعات"], ["sabotage", "خرابکاری"], ["reports", "بایگانی"]];
+  var search = { influence: "", sources: "", sabotage: "" };
+  var sabotageTarget = "", sabotageCount = 1;
+  var BAND_COLOR = { "بی‌دفاع": "#94a3b8", "ضعیف": "#34d399", "متوسط": "#fbbf24", "قوی": "#fb923c", "نفوذناپذیر": "#f87171" };
+  function bandTag(t) { var b = (t && t.counterintel_band) || "بی‌دفاع"; return '<em class="ix-band" style="--c:' + (BAND_COLOR[b] || "#94a3b8") + '">ضد اطلاعات: ' + b + "</em>"; }
+  function factorOf(t) { var f = Number(t && t.counterintel_factor); return f > 0 ? f : 1; }
   var timer = null, refreshAsked = false, lastPage = null;
 
   function g(name, fallback) { try { return eval(name); } catch (e) { return fallback; } } // reads page-level let/const bindings
@@ -101,6 +105,7 @@
       security: Math.max(0, Math.min(100, Number(intel.security_index) || 0)),
       targets: (S.active_countries || []).filter(function (x) { return x.code !== p.c; }),
       rules: S.influence_rules || { rate_per_spy: 2, cap: 75 },
+      self: S.intel_self || {},
       agency: (g("INTELLIGENCE_AGENCIES", {}) || {})[p.c] || ["سازمان اطلاعات ملی", "/intel-seal/" + p.c + ".svg", "گردآوری و تحلیل اطلاعات مرتبط با امنیت ملی."]
     };
     m.capacity = level;
@@ -188,16 +193,39 @@
       return '<article class="ix-opcard">' + icon(kind === "protest" ? "overview" : "internal") + "<strong>" + title + "</strong><p>" + desc + '</p><div class="ix-meta"><span>' + icon("clock") + time + "</span><span>" + icon("coin") + money(COSTS[kind]) + "</span><span>" + icon("spies") + "۱ مأمور</span></div>" +
         (busy ? '<div class="ix-busy">در جریان · ' + countdown(Number(busy.finish_at)) + "</div>" : '<button class="ix-btn ix-btn-gold ix-wide" ' + (noSpy ? "disabled" : "") + " onclick=\"runIntelligenceOperation('" + kind + "')\">" + (noSpy ? "مأمور آماده ندارید" : "آغاز عملیات") + "</button>") + "</article>";
     }
-    return '<section class="ix-card">' + head("شاخص ضد اطلاعات", "هرچه بالاتر، مأموران خارجی بیشتر شکست می‌خورند و بازداشت می‌شوند") +
-      '<div class="ix-gauge"><div class="ix-gauge-bar"><i style="width:' + m.security + '%"></i></div><b>' + num(m.security) + " / ۱۰۰</b></div></section>" +
-      '<div class="ix-grid2">' + op("counterintel", "ضد اطلاعات", "پاک‌سازی شبکه‌های خارجی و افزایش شاخص امنیت.", "۱ ساعت") + op("protest", "مدیریت اعتراضات", "کاهش ناآرامی و بهبود ثبات داخلی.", "۳۰ دقیقه") + "</div>";
+    var self = m.self || {}, eff = Math.max(0, Math.min(100, Number(self.effective_security) || m.security));
+    var alert = Number(self.alert_until || (m.intel || {}).counterintel_until) || 0, alertOn = alert > nowS();
+    var slow = Math.round((1 - (Number(self.influence_factor) || 1)) * 100);
+    var hunts = (m.intel.reports || []).filter(function (r) { return r && r.type === "hunt"; }).slice(-3).reverse().map(function (r) {
+      return '<div class="ix-log"><strong>شکار جاسوس · ' + new Date(Number(r.created_at || 0) * 1000).toLocaleString("fa-IR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "</strong><span>" +
+        (r.found ? num(r.found) + " شبکهٔ خارجی شناسایی شد" + (r.suspects && r.suspects.length ? " (" + r.suspects.map(nameOf).map(esc).join("، ") + ")" : "") + " · " + num(r.dismantled || 0) + " شبکه متلاشی شد" : "هیچ شبکهٔ نفوذ خارجی پیدا نشد") + "</span><small>شانس کشف هر شبکه: " + num(r.chance || 0) + "٪</small></div>";
+    }).join("");
+    return '<section class="ix-card">' + head("شاخص ضد اطلاعات", "امنیتی که مأموران خارجی در کشور شما با آن روبه‌رو می‌شوند") +
+      '<div class="ix-gauge"><div class="ix-gauge-bar"><i style="width:' + eff + '%"></i></div><b>' + num(eff) + " / ۱۰۰</b></div>" +
+      '<div class="ix-ci-grid"><div><small>شاخص پایه</small><b>' + num(m.security) + '</b></div><div><small>سطح سازمان</small><b>+' + num(Math.max(0, m.level - 1)) + '</b></div><div><small>هشدار امنیتی</small><b>' + (alertOn ? "+۱۵ · " + countdown(alert) : "خاموش") + "</b></div></div>" +
+      '<div class="ix-ci-effects"><div><strong>کند شدن نفوذ سیاسی دشمن</strong><span>شبکه‌های نفوذ خارجی ' + num(slow) + '٪ کندتر محبوبیت احزاب کشور شما را تغییر می‌دهند.</span></div><div><strong>بازداشت جاسوسان</strong><span>هر چه شاخص بالاتر باشد، مأموران خارجی در مأموریت‌ها و شبکه‌های نفوذ بیشتر دستگیر می‌شوند.</span></div><div><strong>فرسایش</strong><span>شاخص در صلح روزی ۱، در جنگ ۳ و در جنگ داخلی ۴ واحد کم می‌شود.</span></div></div></section>' +
+      '<div class="ix-grid2">' + op("counterintel", "پاک‌سازی ضد اطلاعاتی", "+۱۵ شاخص امنیت و هشدار امنیتی ۲۴ ساعته (+۱۵ موقت).", "۱ ساعت") + op("spy_hunt", "شکار جاسوس", "شبکه‌های نفوذ خارجی فعال در کشور را جست‌وجو و متلاشی می‌کند؛ کشور مبدأ همیشه افشا می‌شود.", "۳۰ دقیقه") + op("protest", "مدیریت اعتراضات", "کاهش ناآرامی و بهبود ثبات داخلی.", "۳۰ دقیقه") + "</div>" +
+      (hunts ? '<section class="ix-card">' + head("نتایج شکار جاسوس") + hunts + "</section>" : "");
+  }
+
+  function sabotage(m) {
+    var t = m.targets.find(function (x) { return x.code === sabotageTarget; });
+    var count = Math.max(1, Math.min(Math.max(1, m.available), sabotageCount));
+    var running = m.missions.filter(function (x) { return x.kind === "sabotage"; }).map(function (x) { return '<div class="ix-op">' + icon("network") + '<div class="ix-op-main"><strong>' + esc(nameOf(x.target_code)) + "</strong><small>" + num(x.spies_used || 1) + " مأمور</small>" + progress(Number(x.started_at), Number(x.finish_at)) + "</div>" + countdown(Number(x.finish_at)) + "</div>"; }).join("");
+    return (running ? '<section class="ix-card">' + head("عملیات در جریان") + running + "</section>" : "") +
+      '<section class="ix-card">' + head("خرابکاری صنعتی", "انفجار در کارخانه‌ها و انبارهای کشور هدف؛ عامل آن در روزنامه افشا نمی‌شود مگر مأموران دستگیر شوند") + picker(m, "sabotage") + "</section>" +
+      '<section class="ix-card">' + (t ? '<div class="ix-target-head"><img src="' + esc(t.flag_url || flagOf(t.code)) + '" alt=""><div><small>هدف انتخاب‌شده</small><strong>' + esc(t.name_fa || t.code) + "</strong>" + bandTag(t) + "</div></div>" : empty("یک کشور را از فهرست بالا انتخاب کنید.")) +
+      '<div class="ix-ci-effects"><div><strong>اثر در صورت موفقیت</strong><span>کاهش ' + num(12 + 2 * m.level) + ' قدرت سیاسی و ۴ واحد رضایت، و ۱۵٪ تولید کمتر کارخانه‌های نظامی هدف به مدت ۲۴ ساعت.</span></div></div>' +
+      '<div class="ix-launch"><div><small>تعداد مأمور</small><div class="ix-step"><button type="button" onclick="bkIntelSabotageStep(-1,' + Math.max(1, m.available) + ')" ' + (count <= 1 ? "disabled" : "") + '>−</button><b>' + num(count) + ' مأمور</b><button type="button" onclick="bkIntelSabotageStep(1,' + Math.max(1, m.available) + ')" ' + (count >= m.available ? "disabled" : "") + '>+</button></div></div><div><small>هزینه</small><b>' + money(COSTS.sabotage) + '</b></div><div><small>مدت</small><b>۴۵ دقیقه</b></div></div>' +
+      '<p class="ix-note">ضد اطلاعات قوی‌تر در کشور هدف، خطر شکست و بازداشت را بالا می‌برد. مأموران بیشتر و سطح بالاتر سازمان این خطر را کم می‌کنند.</p>' +
+      '<button class="ix-btn ix-btn-gold ix-wide" ' + (t && m.available > 0 ? "" : "disabled") + ' onclick="bkIntelSabotage()">' + (m.available < 1 ? "مأمور آماده ندارید" : "آغاز خرابکاری") + "</button></section>";
   }
 
   function picker(m, page) {
     var q = (search[page] || "").trim().toLowerCase();
-    var sel = (g("intelTargetSelections", {}) || {})[page];
+    var sel = page === "sabotage" ? sabotageTarget : (g("intelTargetSelections", {}) || {})[page];
     var rows = m.targets.filter(function (x) { var hay = ((x.name_fa || "") + " " + (x.name_en || "") + " " + x.code + " " + (x.ruler || "")).toLowerCase(); return !q || hay.indexOf(q) >= 0; }).map(function (x) {
-      return '<button type="button" class="ix-row' + (x.code === sel ? " is-on" : "") + "\" onclick=\"bkIntelPick('" + page + "','" + x.code + "')\"><img src=\"" + esc(x.flag_url || flagOf(x.code)) + '" alt="" onerror="this.src=\'' + g("FALLBACK_FLAG", "") + '\'"><span class="ix-row-main"><strong>' + esc(x.name_fa || x.code) + "</strong><small>" + esc(x.ruler || "") + "</small>" + (page === "influence" ? stack(x) : "") + "</span></button>";
+      return '<button type="button" class="ix-row' + (x.code === sel ? " is-on" : "") + "\" onclick=\"bkIntelPick('" + page + "','" + x.code + "')\"><img src=\"" + esc(x.flag_url || flagOf(x.code)) + '" alt="" onerror="this.src=\'' + g("FALLBACK_FLAG", "") + '\'"><span class="ix-row-main"><strong>' + esc(x.name_fa || x.code) + "</strong><small>" + esc(x.ruler || "") + "</small>" + (page === "influence" ? stack(x) : "") + "</span>" + (page !== "sources" ? bandTag(x) : "") + "</button>";
     }).join("");
     return '<div class="ix-picker"><input class="ix-search" type="search" value="' + esc(search[page]) + '" placeholder="جست‌وجوی کشور یا فرمانروا" oninput="bkIntelSearch(\'' + page + "',this.value)\"><div class=\"ix-rows\" id=\"ix-rows-" + page + '">' + (rows || empty(m.targets.length ? "کشوری با این نام پیدا نشد." : "کشور فعال دیگری در بازی نیست.")) + "</div></div>";
   }
@@ -207,7 +235,7 @@
   function netRow(m, net) {
     var t = m.targets.find(function (x) { return x.code === net.target_code; }) || (m.S.active_countries || []).find(function (x) { return x.code === net.target_code; }) || {};
     var sup = supportOf(t).find(function (x) { return x.key === net.ideology; }) || { value: 0 };
-    var rate = Math.max(1, Number(net.spies_used) || 1) * m.rules.rate_per_spy;
+    var rate = Math.round(Math.max(1, Number(net.spies_used) || 1) * m.rules.rate_per_spy * (Number(net.counterintel_factor) || factorOf(t)) * 10) / 10;
     return '<div class="ix-net"><img src="' + esc(t.flag_url || flagOf(net.target_code)) + '" alt=""><div class="ix-net-main"><strong>' + esc(nameOf(net.target_code)) + ' <em style="--c:' + IDEO_COLOR[net.ideology] + '">' + (IDEO[net.ideology] || net.ideology) + "</em></strong><small>" + num(net.spies_used || 1) + " مأمور · +" + num(rate) + " واحد در ساعت · اکنون " + num(sup.value) + "٪" + (net.total_gain ? " · مجموع +" + num(net.total_gain) : "") + "</small>" + stack(t) + "</div><button class=\"ix-btn ix-btn-red\" onclick=\"cancelIntelligenceInfluence('" + esc(net.id) + "')\">لغو</button></div>";
   }
 
@@ -233,8 +261,9 @@
         var off = dup || capped;
         return '<button type="button" class="ix-choice' + (ideo === k ? " is-on" : "") + '" style="--c:' + IDEO_COLOR[k] + '" ' + (off ? "disabled" : "") + " onclick=\"bkIntelIdeo('" + k + "')\"><strong>" + IDEO[k] + "</strong><small>" + (dup ? "شبکه فعال دارید" : capped ? "به سقف رسیده" : "اکنون " + num(cur) + "٪") + "</small></button>";
       }).join("");
-      var curShare = Number(share[ideo]) || 0, room = Math.max(0, m.rules.cap - curShare), rate = count * m.rules.rate_per_spy;
-      var eta = room > 0 ? '<p class="ix-note">با ' + num(count) + " مأمور، سهم " + IDEO[ideo] + " هر ساعت حدود " + num(rate) + " واحد بیشتر می‌شود و حدود " + num(Math.ceil(room / rate)) + " ساعت تا سقف نفوذ خارجی (" + num(m.rules.cap) + "٪ سهم احزاب) فاصله دارد. سهم احزاب دیگر به نسبت کم می‌شود.</p>" : '<p class="ix-warn">این حزب به سقف نفوذ خارجی رسیده است.</p>';
+      var fac = factorOf(t);
+      var curShare = Number(share[ideo]) || 0, room = Math.max(0, m.rules.cap - curShare), rate = Math.max(0.1, count * m.rules.rate_per_spy * fac);
+      var eta = room > 0 ? '<p class="ix-note">با ' + num(count) + " مأمور، سهم " + IDEO[ideo] + " هر ساعت حدود " + num(rate) + " واحد بیشتر می‌شود و حدود " + num(Math.ceil(room / rate)) + " ساعت تا سقف نفوذ خارجی (" + num(m.rules.cap) + "٪ سهم احزاب) فاصله دارد. سهم احزاب دیگر به نسبت کم می‌شود.</p>" + '<div class="ix-ci-effects"><div><strong>ضد اطلاعات کشور هدف: ' + esc(t.counterintel_band || "بی‌دفاع") + '</strong><span>' + (fac < 1 ? "سرعت نفوذ شما به " + num(Math.round(fac * 100)) + "٪ کاهش می‌یابد و خطر بازداشت مأموران شبکه بیشتر است." : "این کشور ضد اطلاعات فعالی ندارد؛ شبکهٔ نفوذ با سرعت کامل کار می‌کند.") + "</span></div></div>" : '<p class="ix-warn">این حزب به سقف نفوذ خارجی رسیده است.</p>';
       var can = m.available > 0 && room > 0 && !m.nets.some(function (n) { return n.target_code === t.code && n.ideology === ideo; });
       detail += head("حزب مورد حمایت") + '<div class="ix-choices">' + choices + "</div>" +
         '<div class="ix-launch"><div><small>تعداد مأمور</small>' + stepper("influence", count, Math.max(1, m.available)) + "</div><div><small>هزینه استقرار</small><b>" + money(COSTS.influence) + "</b></div></div>" + eta +
@@ -264,12 +293,12 @@
   function reports(m) {
     var all = m.intel.reports || [];
     var files = all.slice(-10).map(function (r, i) { return [r, all.length - Math.min(10, all.length) + i]; }).reverse().map(function (pair) {
-      var r = pair[0], idx = pair[1], cap = r.type === "capture";
-      return '<button type="button" class="ix-file' + (cap ? " is-alert" : "") + '" onclick="openIntelReport(' + idx + ')"><img src="' + esc(flagOf(r.country)) + '" alt=""><div><small>پرونده BK-' + String(idx + 1).padStart(4, "0") + " · " + new Date(Number(r.created_at || 0) * 1000).toLocaleString("fa-IR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "</small><strong>" + esc(nameOf(r.country)) + " · " + (cap ? "بازداشت مأمور" : "گزارش وضعیت کشور") + '</strong></div><span class="ix-open">باز کردن</span></button>';
+      var r = pair[0], idx = pair[1], cap = r.type === "capture", hunt = r.type === "hunt";
+      return '<button type="button" class="ix-file' + (cap ? " is-alert" : "") + '" onclick="openIntelReport(' + idx + ')"><img src="' + esc(flagOf(r.country)) + '" alt=""><div><small>پرونده BK-' + String(idx + 1).padStart(4, "0") + " · " + new Date(Number(r.created_at || 0) * 1000).toLocaleString("fa-IR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "</small><strong>" + esc(nameOf(r.country)) + " · " + (cap ? "بازداشت مأمور" : hunt ? "شکار جاسوس" : "گزارش وضعیت کشور") + '</strong></div><span class="ix-open">باز کردن</span></button>';
     }).join("");
-    var names = { protest: "مدیریت اعتراضات", counterintel: "ضد اطلاعات", sources: "گردآوری اطلاعات" };
+    var names = { protest: "مدیریت اعتراضات", counterintel: "ضد اطلاعات", sources: "گردآوری اطلاعات", sabotage: "خرابکاری صنعتی", spy_hunt: "شکار جاسوس" };
     var done = m.done.map(function (x) {
-      var odds = x.kind === "sources" ? "<small>موفقیت " + num(x.success_chance || 0) + "٪ · بازداشت " + num(x.capture_chance || 0) + "٪" + (x.captured_spies ? " · " + num(x.captured_spies) + " مأمور بازداشت شد" : "") + "</small>" : "";
+      var odds = (x.kind === "sources" || x.kind === "sabotage") ? "<small>موفقیت " + num(x.success_chance || 0) + "٪ · بازداشت " + num(x.capture_chance || 0) + "٪" + (x.captured_spies ? " · " + num(x.captured_spies) + " مأمور بازداشت شد" : "") + "</small>" : "";
       return '<div class="ix-log"><strong>' + (names[x.kind] || x.kind) + (x.target_code ? " · " + esc(nameOf(x.target_code)) : "") + "</strong><span>" + esc(x.result || "مأموریت پایان یافت.") + "</span>" + odds + "</div>";
     }).join("");
     return '<section class="ix-card">' + head("پرونده‌های محرمانه") + (files || empty("هنوز پرونده‌ای ثبت نشده است.")) + "</section>" +
@@ -282,7 +311,7 @@
     var m = model();
     var page = g("intelligencePage", "overview");
     if (!m.established) page = "overview";
-    var views = { overview: overview, spies: spies, detention: detention, internal: internal, influence: influence, network: network, reports: reports };
+    var views = { overview: overview, spies: spies, detention: detention, internal: internal, influence: influence, network: network, sabotage: sabotage, reports: reports };
     if (!views[page]) page = "overview";
     var body = m.established ? tabs(page) + '<div class="ix-page">' + views[page](m) + "</div>" : establishView(m);
     dossier.innerHTML = '<div class="management-dashboard ix-root"><button class="management-back" onclick="setManagementSection(\'overview\')">بازگشت به مدیریت کشور</button>' + hero(m) + body + "</div>";
@@ -308,7 +337,7 @@
 
   function rerender() { if (typeof window.showManagementView === "function") window.showManagementView(); }
   window.bkIntelGo = function (page) { if (typeof window.openIntelligencePage === "function") window.openIntelligencePage(page); };
-  window.bkIntelPick = function (page, code) { var sel = g("intelTargetSelections", null); if (sel) sel[page] = code; rerender(); };
+  window.bkIntelPick = function (page, code) { if (page === "sabotage") { sabotageTarget = code; rerender(); return; } var sel = g("intelTargetSelections", null); if (sel) sel[page] = code; rerender(); };
   window.bkIntelSearch = function (page, value) {
     search[page] = value;
     var m = model(), box = document.getElementById("ix-rows-" + page);
@@ -336,6 +365,11 @@
     var sel = g("intelTargetSelections", {}) || {};
     if (!sel.influence) { if (window.showToast) showToast("کشور هدف را انتخاب کنید."); return; }
     window.gameAction("intelligence_influence", { target_code: sel.influence, ideology: g("intelSelectedIdeology", "democracy"), spy_count: Number(g("intelInfluenceCount", 1)) || 1 });
+  };
+  window.bkIntelSabotageStep = function (delta, max) { sabotageCount = Math.max(1, Math.min(max, sabotageCount + delta)); rerender(); };
+  window.bkIntelSabotage = function () {
+    if (!sabotageTarget) { if (window.showToast) showToast("کشور هدف را انتخاب کنید."); return; }
+    window.gameAction("intelligence_sabotage", { target_code: sabotageTarget, spy_count: sabotageCount });
   };
   window.bkIntelSources = function () {
     var sel = g("intelTargetSelections", {}) || {};
@@ -414,6 +448,10 @@
     ".ix-file{display:flex;align-items:center;gap:10px;width:100%;padding:11px;border-radius:12px;border:1px solid rgba(227,189,106,.18);background:linear-gradient(135deg,#1a170f,#0d0c09);font:inherit;color:inherit;text-align:right;cursor:pointer}.ix-file.is-alert{border-color:rgba(239,68,68,.35);background:linear-gradient(135deg,#1f0f10,#0d0909)}",
     ".ix-file>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ix-file small{font-size:10px;color:#a8a29e;font-family:inherit}.ix-file strong{font-size:12.5px;color:#f5f5f4}.ix-open{font-size:11px;color:var(--ix-gold)}",
     ".ix-log{display:flex;flex-direction:column;gap:3px;padding:10px;border-radius:11px;background:rgba(8,14,26,.7);border-right:3px solid rgba(227,189,106,.5)}.ix-log strong{font-size:12.5px;color:#f1f5f9}.ix-log span{font-size:11.5px;color:#cbd5e1;line-height:1.7}.ix-log small{font-size:10.5px;color:#94a3b8}",
+    ".ix-band{display:inline-block;font-style:normal;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:6px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);white-space:nowrap;align-self:flex-start}",
+    ".ix-row .ix-band{align-self:center}",
+    ".ix-ci-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ix-ci-grid>div{padding:8px 9px;border-radius:10px;background:rgba(8,14,26,.7);display:flex;flex-direction:column;gap:2px;min-width:0}.ix-ci-grid small{font-size:10px;color:#94a3b8}.ix-ci-grid b{font-size:13px;color:#f8fafc;display:flex;gap:4px;align-items:center;flex-wrap:wrap}.ix-ci-grid .ix-count{min-width:0;font-size:11px}",
+    ".ix-ci-effects{display:flex;flex-direction:column;gap:6px}.ix-ci-effects>div{padding:9px 11px;border-radius:11px;background:rgba(8,14,26,.7);border-right:3px solid #34d399;display:flex;flex-direction:column;gap:2px}.ix-ci-effects strong{font-size:12px;color:#f1f5f9}.ix-ci-effects span{font-size:11px;color:#94a3b8;line-height:1.7}",
     "@media (max-width:520px){.ix-hero-stats{grid-template-columns:1fr 1fr}.ix-grid2{grid-template-columns:1fr}.ix-perks{grid-template-columns:1fr 1fr}}"
   ].join("\n");
   document.head.appendChild(css);

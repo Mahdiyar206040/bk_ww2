@@ -185,7 +185,14 @@
     return '<div class="bkt-root">' + summaryStrip(t) + tabs(t) + '<div class="bkt-body">' + body + "</div></div>";
   }
   function mount() { var d = document.getElementById("player-command-dossier"); return d ? d.querySelector("#bkt-mount") : null; }
-  function render() { var m = mount(); if (!m) return; m.innerHTML = pageHtml(); updateSummary(); }
+  var wantPartner = "";
+  function render() {
+    var m = mount(); if (!m) return;
+    var t = T();
+    if (wantPartner && t && t.partners) { draft.partner = t.partners[wantPartner] ? wantPartner : ""; wantPartner = ""; }
+    if (draft.partner && t && t.partners && !t.partners[draft.partner]) draft.partner = "";
+    m.innerHTML = pageHtml(); updateSummary();
+  }
   window.bktHero = HERO;
   window.bktRender = render;
 
@@ -217,10 +224,11 @@
     render();
   };
   window.bktOpenWith = function (code) {
-    draft.partner = (T() && T().partners && T().partners[code]) ? code : "";
+    wantPartner = String(code || "").toUpperCase(); draft.partner = "";
     draft.route = ""; draft.mode = "barter"; resetCargo(); tab = "new";
     if (typeof setLiveTab === "function") setLiveTab("manage");
     if (typeof setManagementSection === "function") setManagementSection("trade");
+    setTimeout(function () { render(); var m = mount(); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
   };
   setInterval(function () {
     document.querySelectorAll("[data-bkt-until]").forEach(function (el) { el.textContent = left(el.getAttribute("data-bkt-until")); });

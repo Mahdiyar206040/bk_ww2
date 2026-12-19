@@ -3543,6 +3543,8 @@
           S.starting_profiles = data.s.starting_profiles || S.starting_profiles;
           S.government = data.s.government || null;
           S.trade = data.s.trade || null;
+          S.newspaper = data.s.newspaper || S.newspaper || null;
+          S.intel_self = data.s.intel_self || null;
           S.crises = data.s.crises || null;
           S.stateError = false;
           if (data.s.bg_music) S.bg_music = data.s.bg_music;
@@ -4092,7 +4094,7 @@
               '<div class="diplomacy-actions-grid">'+
               '<button class="diplomacy-action-card" onclick="openDiplomacyTool(\'transfer\')"><img src="https://upload.wikimedia.org/wikipedia/commons/8/83/Bundesarchiv_Bild_183-2007-0307-509%2C_Deutsche_Bank_Disconto_Gesellschaft%2C_Innenansicht.jpg" onerror="this.onerror=null;this.src=&quot;/static/diplomacy/transfer.svg&quot;" loading="lazy" decoding="async" alt="بانک و عملیات مالی در دهه ۱۹۳۰"><strong>انتقال پول</strong><small>ثبت مبلغ و توضیح؛ انتقال پس از تأیید کشور مقصد</small></button>'+
               '<button class="diplomacy-action-card" onclick="openDiplomacyTool(\'pact\')"><img src="https://upload.wikimedia.org/wikipedia/commons/1/1e/Tanggu_Truce.jpg" onerror="this.onerror=null;this.src=&quot;/static/diplomacy/pact.svg&quot;" loading="lazy" decoding="async" alt="امضای توافق دیپلماتیک در سال ۱۹۳۳"><strong>پیمان عدم تجاوز</strong><small>تنظیم متن و مدت پیمان و ارسال برای تأیید</small></button>'+
-              '<article class="diplomacy-action-card is-disabled"><img src="https://www.victoriaquay.com.au/images/librariesprovider2/heritage/cargo-vessels-at-north-wharf-ca-1930.jpg?sfvrsn=9b7f8b5c_2" onerror="this.onerror=null;this.src=&quot;/static/diplomacy/trade.svg&quot;" loading="lazy" decoding="async" alt="کشتی‌های باری در بندر حدود سال ۱۹۳۰"><strong>تجارت</strong><small>نیازمند بندر یا فرودگاه در هر دو کشور؛ جزئیات بعداً تکمیل می‌شود</small><span>به‌زودی</span></article>'+
+              '<button class="diplomacy-action-card" onclick="if(window.bktOpenWith)bktOpenWith(\''+selected.code+'\')"><img src="https://www.victoriaquay.com.au/images/librariesprovider2/heritage/cargo-vessels-at-north-wharf-ca-1930.jpg?sfvrsn=9b7f8b5c_2" onerror="this.onerror=null;this.src=&quot;/static/diplomacy/trade.svg&quot;" loading="lazy" decoding="async" alt="کشتی‌های باری در بندر حدود سال ۱۹۳۰"><strong>تجارت</strong><small>پیشنهاد تجارت زمینی، دریایی یا هوایی با همین کشور</small></button>'+
               '<article class="diplomacy-action-card is-disabled"><img src="https://cdn.aaihs.org/2018/04/Wiki-Addis-Ababa-Medical-Supplies.jpg" onerror="this.onerror=null;this.src=&quot;/static/diplomacy/support.svg&quot;" loading="lazy" decoding="async" alt="توزیع کمک‌های بشردوستانه در دهه ۱۹۳۰"><strong>درخواست پشتیبانی</strong><small>سامانه درخواست و زمان‌بندی هنوز در دست توسعه است</small><span>به‌زودی</span></article>'+
               '</div>'+
                '<div id="diplomacy-tool-panel" class="diplomacy-tool-panel" style="display:none"></div>'+
@@ -4129,7 +4131,7 @@
         if (!initData) { showToast('اطلاعات ورود تلگرام دریافت نشد؛ اتصال مینی‌اپ به تلگرام کامل نشد.'); return false; }
         const res=await fetch('/api/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:initData,...(payload||{})})});
         const data=await res.json();
-        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.detained_spies=Array.isArray(data.s.detained_spies)?data.s.detained_spies:S.detained_spies;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;if('government' in data.s)S.government=data.s.government;if('trade' in data.s)S.trade=data.s.trade;if('crises' in data.s)S.crises=data.s.crises;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
+        if(data.s){S.p=data.s.p||S.p;S.uid=data.s.uid||S.uid;S.influence_rules=data.s.influence_rules||S.influence_rules;S.detained_spies=Array.isArray(data.s.detained_spies)?data.s.detained_spies:S.detained_spies;S.active_countries=data.s.active_countries||S.active_countries;S.economy_buildings=data.s.economy_buildings||S.economy_buildings;S.military_catalog=data.s.military_catalog||S.military_catalog;S.tech_tree=data.s.tech_tree||S.tech_tree;S.game_year=data.s.game_year||S.game_year;S.research_slots=data.s.research_slots||S.research_slots;S.research_bonus=data.s.research_bonus||S.research_bonus;S.focus_tree=data.s.focus_tree||S.focus_tree;S.resource_types=data.s.resource_types||S.resource_types;S.diplomacy=data.s.diplomacy||S.diplomacy;S.factions=data.s.factions||S.factions;S.world_events=data.s.world_events||S.world_events;S.economy_info=data.s.economy_info||S.economy_info;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});S.army_templates=data.s.army_templates||S.army_templates;S.army_equipment=data.s.army_equipment||S.army_equipment;S.revolution=data.s.revolution||S.revolution;S.starting_profiles=data.s.starting_profiles||S.starting_profiles;if('government' in data.s)S.government=data.s.government;if('trade' in data.s)S.trade=data.s.trade;if('newspaper' in data.s)S.newspaper=data.s.newspaper;if('intel_self' in data.s)S.intel_self=data.s.intel_self;if('crises' in data.s)S.crises=data.s.crises;(data.s.active_countries||[]).forEach(country=>{if(country.code&&COUNTRIES[country.code])Object.assign(COUNTRIES[country.code],country);});}
         if(!res.ok||!data.ok){showToast(data.err||'عملیات انجام نشد.');return false;}
         showToast('عملیات با موفقیت ثبت شد.');
         if(liveTab==='manage')showManagementView();else if(liveTab==='faction')renderLiveTab('faction');else if(liveTab==='statement'||liveTab==='feedback'){/* composer clears itself */}else showWaitingRoom();
@@ -4174,7 +4176,8 @@
       const date=new Date(Number(report.created_at||0)*1000).toLocaleString('fa-IR');
       const formatNum=value=>new Intl.NumberFormat('fa-IR').format(Number(value)||0);
       const isCapture=report.type==='capture';
-      const rows=isCapture
+      let huntRows=null;if(report.type==='hunt'){const names=(report.suspects||[]).map(c=>(COUNTRIES[c]||{}).name_fa||c).join('، ')||'—';huntRows=[['نوع عملیات','شکار جاسوس'],['شبکه‌های شناسایی‌شده',formatNum(report.found)],['شبکه‌های متلاشی‌شده',formatNum(report.dismantled)],['کشورهای مبدأ',names],['شانس کشف هر شبکه',formatNum(report.chance)+'٪']];}
+      const rows=huntRows?huntRows:isCapture
         ? [['نوع رویداد','دستگیری جاسوس'],['جریان سیاسی',({democracy:'دموکراتیک',fascism:'فاشیستی',communism:'کمونیستی'}[report.ideology]||'نامشخص')],['تعداد جاسوسان مستقر',String(report.spies_used||1)],['شناسه جاسوس',String(report.captured_spy||'ثبت نشده')]]
         : [['خزانه',formatNum(report.money)+' دلار'],['قدرت سیاسی',formatNum(report.power)],['رضایت عمومی',formatNum(report.satisfaction)+'٪'],['ذخیره نفت',formatNum(report.oil)],['ذخیره غذا',formatNum(report.food)],['نیروی زمینی',formatNum(report.infantry)],['نوع حکومت',String(report.government||'نامشخص')]];
       let overlay=document.getElementById('intel-dossier-overlay');
@@ -5016,15 +5019,16 @@
   </script>
   <script src="/static/bk_military_extra.js?v=20261211forces1"></script>
   <script src="/static/bk_military.js?v=20261211forces2"></script>
-  <script src="/static/bk_research.js?v=20261211tech3"></script>
-  <script src="/static/bk_government.js?v=20261218gov4"></script>
-  <script src="/static/bk_trade.js?v=20261218t1"></script>
-  <script src="/static/bk_map.js?v=20261218m1"></script>
+  <script src="/static/bk_research.js?v=20261219tech4"></script>
+  <script src="/static/bk_government.js?v=20261219gov5"></script>
+  <script src="/static/bk_trade.js?v=20261219t2"></script>
+  <script src="/static/bk_map.js?v=20261219m2"></script>
   <script src="/static/bk_focus.js?v=20261214focus3"></script>
   
-  <script src="/static/bk_crises.js?v=20261216cr1"></script>
-  <script src="/static/bk_world_events.js?v=20261216we4"></script>
-  <script src="/static/bk_intel.js?v=20261214intel12"></script>
+  <script src="/static/bk_crises.js?v=20261219cr2"></script>
+  <script src="/static/bk_world_events.js?v=20261219we5"></script>
+  <script src="/static/bk_intel.js?v=20261219intel13"></script>
+  <script src="/static/bk_news.js?v=20261219news1"></script>
 </body>
 </html>
 

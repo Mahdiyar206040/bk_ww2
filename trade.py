@@ -352,6 +352,15 @@ def process(ctx, state, now=None, save=False):
                     ctx.pset(int(ruid), rplayer)
             t["status"], t["delivered_at"] = "returning", now
             changed = True
+            try:
+                from news import news_add
+                names = [(ctx.countries.get(c) or {}).get("name_fa") or c for c in (t["from_code"], t["to_code"])]
+                route = ROUTES.get(t.get("route"), {})
+                news_add(ctx.kget, ctx.kset, "trade", f"کاروان تجاری {route.get('fa', '')} میان {names[0]} و {names[1]} به مقصد رسید",
+                         f"{route.get('vehicle', 'محموله')} بار مبادله‌شده را تحویل داد و اکنون در راه بازگشت است.",
+                         [t["from_code"], t["to_code"]], dedupe=f"trade-{t.get('id')}")
+            except Exception as exc:
+                print(f"[news-trade-error] {exc}")
         elif st == "returning" and int(t.get("return_at") or 0) <= now:
             t["status"] = "delivered"
             changed = True

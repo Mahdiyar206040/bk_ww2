@@ -138,7 +138,8 @@
 
   window.renderWorldEventsPanel = function () {
     const data = (typeof S !== 'undefined' && S && S.world_events) ? S.world_events : {};
-    const events = Array.isArray(data.events) ? data.events : [];
+    const currentYearNow = Number(data.year || S?.game_year?.year || 1934);
+    const events = (Array.isArray(data.events) ? data.events : []).filter(e => Number(e.year) >= currentYearNow && e.status !== 'completed');
     const achievements = Array.isArray(data.achievements) ? data.achievements : [];
     const history = Array.isArray(data.history) ? data.history : [];
     const currentYear = Number(data.year || S?.game_year?.year || 1934);
