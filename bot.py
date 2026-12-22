@@ -1499,7 +1499,7 @@ def economy_action(player, action, body):
         key = str(body.get("id", ""))
         amount = safe_int(body.get("amount", 1))
         data = ECONOMY_BUILDINGS.get(key)
-        if not data or not 1 <= amount <= 10:
+        if not data or amount < 1:
             return "ساختمان یا تعداد انتخاب‌شده معتبر نیست."
         needed_tech = BUILDING_TECH.get(key)
         if needed_tech and not researched(player, needed_tech):
