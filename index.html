@@ -3481,7 +3481,7 @@
         if (grid && !grid.children.length) grid.innerHTML = '<div style="grid-column:1/-1;padding:20px;text-align:center;color:#fecaca">بارگذاری کشورها با خطا مواجه شد. صفحه را دوباره باز کنید.</div>';
       } finally {
         finishTgsSplash();
-        try { onStateUpdated(); catch (err) { console.error('Phase rendering failed:', err); }
+        try { onStateUpdated(); } catch (err) { console.error('Phase rendering failed:', err); }
         setupAudio();
         // Refresh the season phase and country ownership while the Mini App remains open.
         window.setInterval(() => { if (!document.hidden) fetchState({ background: true }); }, 15000);
