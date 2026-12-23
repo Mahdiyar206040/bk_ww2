@@ -56,6 +56,7 @@ def is_admin(user_id):
         return False
 ANNOUNCE_CHANNEL = os.environ.get("ANNOUNCE_CHANNEL", "").strip()
 PORT = int(os.environ.get("PORT", 8080))
+PROCESS_STARTED_MONOTONIC = time.monotonic()
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_PATH = os.path.join(BASE_DIR, "index.html")
@@ -3354,8 +3355,14 @@ def get_api_state(uid, player, season, membership_info=None):
 
 
 async def health_handler(request):
-    # Must never touch the database: a slow DB must not make Render kill the service.
-    return web.json_response({"status": "ok", "app": "bk_ww2"})
+    # Liveness only: never touch the database here, or a DB outage could make Render
+    # restart an otherwise healthy process. database_configured is not a DB health check.
+    return web.json_response({
+        "status": "ok",
+        "app": "bk_ww2",
+        "uptime_seconds": max(0, int(time.monotonic() - PROCESS_STARTED_MONOTONIC)),
+        "database_configured": bool(os.environ.get("DATABASE_URL", "").strip()),
+    })
 
 
 async def options_handler(request):
