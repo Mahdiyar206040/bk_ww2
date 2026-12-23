@@ -10,6 +10,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 from urllib.parse import urlencode
 
 # bot.py synchronizes the country catalog during import. Prepare an isolated DB
@@ -220,8 +221,8 @@ class PoliticalAndIntelligenceRegressionTests(unittest.TestCase):
 
     def test_iran_monarchy_support_stays_between_democracy_and_communism(self):
         saved = {"democracy": 30, "fascism": 20, "communism": 50}
-        with unittest.mock.patch.object(bot, "party_popularity_for", return_value=saved), \
-             unittest.mock.patch.dict(bot.COUNTRIES, {"IR": {"government_type": "monarchy"}}):
+        with mock.patch.object(bot, "party_popularity_for", return_value=saved), \
+             mock.patch.dict(bot.COUNTRIES, {"IR": {"government_type": "monarchy"}}):
             support = bot.political_support_for("IR")
 
         self.assertEqual(sum(support.values()), 100)
