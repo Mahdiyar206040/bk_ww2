@@ -9,7 +9,7 @@ Burnt Kingdoms is currently implemented as a **single Python application process
 - **Telegram interface:** `aiogram` handles bot commands, callbacks, membership checks, and player entry points.
 - **HTTP application:** `aiohttp` serves the Mini App, static assets, the public country catalog, world geography data, and the game API.
 - **Browser client:** `index.html` is the Mini App shell. Feature-specific JavaScript modules live in `static/`.
-- **Persistence:** `database.py` selects PostgreSQL when `DATABASE_URL` is configured and retains SQLite as a local-development fallback.
+- **Persistence:** `database.py` selects PostgreSQL when `DATABASE_URL` is configured and retains SQLite as a local/lightweight fallback. SQLite storage can use the provider-neutral `DATA_DIR`/`DB_PATH` settings.
 - **Background processing:** the application starts asynchronous loops for recurring game/economy processing and trade processing.
 
 ### Request and runtime flow
@@ -63,7 +63,7 @@ The database schema is initialized by `database.init_db()`. The current schema i
 - `season_history` — season-related history.
 - `audit_log` — administrative/action audit records.
 
-The same logical schema is created for PostgreSQL and SQLite. PostgreSQL is selected by setting `DATABASE_URL`; otherwise the local SQLite path is used. Do not commit real credentials or production database URLs.
+The same logical schema is created for PostgreSQL and SQLite. PostgreSQL is selected by setting `DATABASE_URL`; otherwise SQLite uses `DB_PATH`, `SQLITE_PATH`, `DATA_DIR`, the legacy `RAILWAY_VOLUME_MOUNT_PATH`, or the local repository path in that order. The deployment image is provider-neutral (`Dockerfile`). Do not commit real credentials or production database URLs.
 
 ### Development boundaries
 
@@ -91,7 +91,7 @@ Burnt Kingdoms در وضعیت فعلی به‌صورت **یک برنامهٔ پ
 - **رابط تلگرام:** کتابخانهٔ `aiogram` فرمان‌ها، callbackها، بررسی عضویت و ورود بازیکنان را مدیریت می‌کند.
 - **وب‌سرور:** `aiohttp` صفحهٔ Mini App، فایل‌های ایستا، فهرست عمومی کشورها، داده‌های جغرافیایی و API بازی را ارائه می‌دهد.
 - **سمت کاربر:** فایل `index.html` پوستهٔ Mini App است و ماژول‌های JavaScript در پوشهٔ `static/` قرار دارند.
-- **ذخیره‌سازی:** فایل `database.py` در صورت وجود `DATABASE_URL` از PostgreSQL استفاده می‌کند و برای توسعهٔ محلی مسیر جایگزین SQLite را نگه می‌دارد.
+- **ذخیره‌سازی:** فایل `database.py` در صورت وجود `DATABASE_URL` از PostgreSQL استفاده می‌کند و SQLite را برای توسعهٔ محلی یا استقرار سبک نگه می‌دارد. مسیر SQLite با `DATA_DIR` و `DB_PATH` مستقل از ارائه‌دهنده تنظیم می‌شود.
 - **پردازش پس‌زمینه:** حلقه‌های ناهمگام برنامه، پردازش‌های دوره‌ای اقتصاد و تجارت را اجرا می‌کنند.
 
 ### جریان درخواست و اجرای برنامه
@@ -143,7 +143,7 @@ Burnt Kingdoms در وضعیت فعلی به‌صورت **یک برنامهٔ پ
 - `season_history` — تاریخچهٔ رویدادهای مربوط به فصل.
 - `audit_log` — سوابق عملیات مدیریتی و ثبت رخدادها.
 
-ساختار منطقی در PostgreSQL و SQLite یکسان است. با تنظیم `DATABASE_URL`، PostgreSQL انتخاب می‌شود؛ در غیر این صورت برنامه از SQLite محلی استفاده می‌کند. اطلاعات اتصال واقعی را هرگز وارد مخزن نکنید.
+ساختار منطقی در PostgreSQL و SQLite یکسان است. با تنظیم `DATABASE_URL`، PostgreSQL انتخاب می‌شود؛ در غیر این صورت مسیر SQLite به ترتیب از `DB_PATH`، `SQLITE_PATH`، `DATA_DIR`، متغیر قدیمی `RAILWAY_VOLUME_MOUNT_PATH` یا مسیر محلی انتخاب می‌شود. فایل `Dockerfile` نیز برای استقرار مستقل از ارائه‌دهنده فراهم شده است. اطلاعات اتصال واقعی را هرگز وارد مخزن نکنید.
 
 ### اصول توسعه
 
