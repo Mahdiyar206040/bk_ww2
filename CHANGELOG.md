@@ -11,11 +11,16 @@ The format follows the principles of Keep a Changelog, and the project uses Sema
 ## Unreleased | در حال توسعه
 
 ### Added | افزوده‌شده
+- Read-only deployment smoke checks for the public health endpoint and country catalog.
+- A manually triggered, staging-only Render deploy workflow gated on successful CI for the exact commit.
+- Operational runbook for monitoring, PostgreSQL backup/restore drills, privacy-safe analytics, local load probing, and release safety.
+- Bounded local-only read probe for the liveness endpoint and public catalog, with remote-host safeguards.
 - Contribution guidelines and a documented release process.
 - Bilingual release and versioning documentation.
 - Gameplay balance and release audit covering economy, elections, diplomacy/trade, Mini App assets, and release validation.
 
 ### Changed | تغییرکرده
+- The liveness endpoint now reports process uptime and whether a database URL is configured, without making database calls.
 - Repository documentation now includes a changelog and contributor entry points.
 - Project details now point to the current Mini App URL and explain that gameplay is launched through Telegram.
 
