@@ -14,12 +14,12 @@ RELEASE_WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
 class ReleaseMetadataTests(unittest.TestCase):
     def test_version_file_uses_semantic_versioning(self):
         version = VERSION_FILE.read_text(encoding="utf-8").strip()
-        self.assertRegex(version, r"^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$")
+        self.assertRegex(version, r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$")
 
     def test_version_has_a_changelog_section(self):
         version = VERSION_FILE.read_text(encoding="utf-8").strip()
         changelog = CHANGELOG_FILE.read_text(encoding="utf-8")
-        self.assertRegex(changelog, rf"(?m)^## {re.escape(version)}(?:\\s|$)")
+        self.assertRegex(changelog, rf"(?m)^## {re.escape(version)}(?:\s|$)")
 
     def test_release_workflow_requires_ci_and_publishes_only_tagged_releases(self):
         workflow = RELEASE_WORKFLOW.read_text(encoding="utf-8")
