@@ -7,6 +7,7 @@ from crises import _affects, _code, aid_amount, crisis_effects
 from regimes import regime_effects, regime_state
 from trade import (
     ROUTES,
+    TradeContext,
     _clean_bundle,
     _has_bank,
     freight,
@@ -219,7 +220,7 @@ class TradeSettlementRegressionTests(unittest.TestCase):
         changed = process(ctx, state, now=10)
         self.assertTrue(changed)
         self.assertEqual(state["trades"][0]["status"], "returning")
-        self.assertEqual(raw.players["DE"][1]["food"] if "food" in raw.players["DE"][1] else raw.players["DE"][1]["resources"]["food"], 15)
+        self.assertEqual(raw.players["DE"][1]["resources"]["food"], 15)
         self.assertEqual(raw.players["IR"][1]["resources"]["oil"], 13)
         self.assertEqual(len(raw.saved_players), 2)
 
