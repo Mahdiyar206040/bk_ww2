@@ -13,9 +13,15 @@ The format follows the principles of Keep a Changelog, and the project uses Sema
 ### Added | افزوده‌شده
 - Contribution guidelines and a documented release process.
 - Bilingual release and versioning documentation.
+- Gameplay balance and release audit covering economy, elections, diplomacy/trade, Mini App assets, and release validation.
 
 ### Changed | تغییرکرده
 - Repository documentation now includes a changelog and contributor entry points.
+- Project details now point to the current Mini App URL and explain that gameplay is launched through Telegram.
+
+### Fixed | رفع‌شده
+- Daily economy catch-up now preserves settlements beyond the 30-day per-pass safety limit instead of silently skipping the remaining backlog.
+- Added regression tests for multi-pass economy catch-up and normalized, deterministic election poll shares.
 
 ## 0.1.0 - 2026-12-23
 
