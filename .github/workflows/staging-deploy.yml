@@ -1,28 +1,26 @@
-name: Deploy staging (manual)
-
+name: Deploy staging (provider-neutral)
 on:
   workflow_dispatch:
     inputs:
       staging_url:
-        description: HTTPS base URL of the separate Render staging service
+        description: HTTPS base URL of the isolated staging application
+        required: true
+        type: string
+      production_url:
+        description: Current HTTPS production URL (prevents targeting production)
         required: true
         type: string
       confirm_deploy:
-        description: Confirm that this is a staging-only deployment
+        description: Confirm this is a staging-only deployment
         required: true
         type: choice
-        options:
-          - do-not-deploy
-          - deploy-staging
-
+        options: [do-not-deploy, deploy-staging]
 permissions:
   actions: read
   contents: read
-
 concurrency:
   group: bk-ww2-staging-deploy
   cancel-in-progress: false
-
 jobs:
   deploy-and-smoke:
     if: inputs.confirm_deploy == 'deploy-staging'
@@ -31,27 +29,32 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
-      - name: Validate staging configuration
+      - name: Validate isolated staging configuration
         env:
-          RENDER_STAGING_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
+          STAGING_DEPLOY_HOOK_URL: ${{ secrets.STAGING_DEPLOY_HOOK_URL }}
           STAGING_URL: ${{ inputs.staging_url }}
+          PRODUCTION_URL: ${{ inputs.production_url }}
         run: |
           set -euo pipefail
-          if [ -z "$RENDER_STAGING_DEPLOY_HOOK" ]; then
-            echo "Missing GitHub secret RENDER_STAGING_DEPLOY_HOOK."
+          if [ -z "$STAGING_DEPLOY_HOOK_URL" ]; then
+            echo "Missing GitHub Environment secret STAGING_DEPLOY_HOOK_URL."
             exit 1
           fi
-          python - "$STAGING_URL" <<'PY'
+          python - "$STAGING_URL" "$PRODUCTION_URL" "$STAGING_DEPLOY_HOOK_URL" <<'PY'
           import sys
+          from urllib.parse import urlparse
           from scripts.smoke_check import normalize_base_url
-          value = normalize_base_url(sys.argv[1])
-          if not value.startswith("https://"):
-              raise SystemExit("Staging URL must use HTTPS.")
-          if "bk-ww2.onrender.com" in value:
-              raise SystemExit("The production BK WW2 hostname is not accepted.")
+          staging = normalize_base_url(sys.argv[1])
+          production = normalize_base_url(sys.argv[2])
+          hook = urlparse(sys.argv[3])
+          if not staging.startswith("https://") or not production.startswith("https://"):
+              raise SystemExit("Both staging and production URLs must use HTTPS.")
+          staging_host, production_host = urlparse(staging).hostname, urlparse(production).hostname
+          if not staging_host or not production_host or staging_host == production_host:
+              raise SystemExit("Staging and production must use different hostnames.")
+          if hook.scheme != "https" or not hook.hostname:
+              raise SystemExit("The staging deploy hook must be an HTTPS URL.")
           PY
-
       - name: Require successful CI for this exact commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,14 +65,12 @@ jobs:
             echo "A successful CI run for this exact commit is required before staging deployment."
             exit 1
           fi
-
-      - name: Trigger the staging deploy hook
+      - name: Trigger the staging deployment webhook
         env:
-          RENDER_STAGING_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
+          STAGING_DEPLOY_HOOK_URL: ${{ secrets.STAGING_DEPLOY_HOOK_URL }}
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --request POST "$RENDER_STAGING_DEPLOY_HOOK" >/dev/null
-
+          curl --fail --silent --show-error --request POST "$STAGING_DEPLOY_HOOK_URL" >/dev/null
       - name: Wait for staging and run read-only smoke checks
         env:
           STAGING_URL: ${{ inputs.staging_url }}
