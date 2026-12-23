@@ -80,5 +80,54 @@ class ResearchLogicTests(unittest.TestCase):
         self.assertEqual(research_slots(player), 2)
 
 
+    def test_research_rejects_unknown_technology_without_charging(self):
+        player = {"c": "DE", "research": {"done": [], "active": []}}
+        money = {"value": 100_000}
+
+        message = research_action(
+            player, "research_start", {"tech_id": "not-a-real-tech"}, 1934,
+            lambda: money["value"],
+            lambda value: money.update(value=value),
+        )
+
+        self.assertEqual(message, "فناوری انتخاب‌شده معتبر نیست.")
+        self.assertEqual(money["value"], 100_000)
+        self.assertEqual(player["research"]["active"], [])
+
+    def test_research_rejects_duplicate_active_technology_without_charging(self):
+        player = {
+            "c": "DE",
+            "research": {
+                "done": [],
+                "active": [{"id": "inf_weapons_1", "started_at": 1, "finish_at": 4_000_000_000}],
+            },
+        }
+        money = {"value": 100_000}
+
+        message = research_action(
+            player, "research_start", {"tech_id": "inf_weapons_1"}, 1934,
+            lambda: money["value"],
+            lambda value: money.update(value=value),
+        )
+
+        self.assertIn("هم‌اکنون در حال پژوهش", message)
+        self.assertEqual(money["value"], 100_000)
+        self.assertEqual(len(player["research"]["active"]), 1)
+
+    def test_research_cancel_of_inactive_technology_does_not_refund_money(self):
+        player = {"c": "DE", "research": {"done": [], "active": []}}
+        money = {"value": 100_000}
+
+        message = research_action(
+            player, "research_cancel", {"tech_id": "inf_weapons_1"}, 1934,
+            lambda: money["value"],
+            lambda value: money.update(value=value),
+        )
+
+        self.assertEqual(message, "این فناوری در حال پژوهش نیست.")
+        self.assertEqual(money["value"], 100_000)
+        self.assertEqual(player["research"]["active"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
