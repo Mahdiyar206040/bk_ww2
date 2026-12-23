@@ -1,0 +1,85 @@
+# Release Process | فرایند انتشار نسخه
+
+This document defines the release checklist for Burnt Kingdoms.
+
+این سند چک‌لیست انتشار نسخه‌های Burnt Kingdoms را مشخص می‌کند.
+
+## 1. Prepare | آماده‌سازی
+
+- Confirm the intended release scope and version.
+- Review merged commits since the previous release.
+- Update CHANGELOG.md: move completed items from Unreleased into a dated version section.
+- Verify that README, architecture notes, environment-variable documentation, and known limitations remain accurate.
+- Check that no secrets, local databases, player exports, or temporary files are included.
+
+- دامنه و شمارهٔ نسخه را مشخص کنید.
+- commitهای ادغام‌شده از انتشار قبلی را مرور کنید.
+- موارد تکمیل‌شده را از بخش Unreleased به بخش نسخهٔ تاریخ‌دار در CHANGELOG.md منتقل کنید.
+- صحت README، معماری، متغیرهای محیطی و محدودیت‌های شناخته‌شده را بررسی کنید.
+- مطمئن شوید هیچ رمز، دیتابیس محلی، خروجی اطلاعات بازیکنان یا فایل موقت وارد انتشار نشده است.
+
+## 2. Validate | اعتبارسنجی
+
+- Confirm the latest GitHub Actions workflow on the target commit is successful.
+- Confirm all four CI jobs pass: Python tests/compilation, Ruff, JavaScript syntax, and dependency audit.
+- Review dependency-audit findings and resolve or explicitly document any accepted exception.
+- Perform appropriate staging checks for Telegram authentication, database persistence, and Mini App behavior.
+- Do not use production player data for local or staging tests.
+
+- موفقیت آخرین اجرای GitHub Actions روی commit مقصد را بررسی کنید.
+- موفقیت هر چهار job شامل تست و کامپایل پایتون، Ruff، بررسی نحوی JavaScript و ممیزی وابستگی‌ها را تأیید کنید.
+- یافته‌های ممیزی وابستگی‌ها را بررسی و اصلاح یا استثناهای پذیرفته‌شده را مستند کنید.
+- احراز هویت تلگرام، ماندگاری دیتابیس و رفتار Mini App را در محیط آزمایشی بررسی کنید.
+- برای تست محلی یا آزمایشی از دادهٔ واقعی بازیکنان استفاده نکنید.
+
+## 3. Version and tag | نسخه و Tag
+
+Use Semantic Versioning:
+
+- MAJOR.MINOR.PATCH
+- Create the tag from the exact commit that passed validation.
+- Use an annotated tag named vX.Y.Z.
+- Do not move or reuse a published version tag.
+- Keep the tag and release target commit identical.
+
+از الگوی Semantic Versioning استفاده کنید:
+
+- MAJOR.MINOR.PATCH
+- Tag را دقیقاً روی commit تأییدشده ایجاد کنید.
+- نام Tag را به شکل vX.Y.Z و از نوع annotated انتخاب کنید.
+- Tag نسخهٔ منتشرشده را جابه‌جا یا دوباره استفاده نکنید.
+- commit مقصد Tag و Release باید یکسان باشد.
+
+## 4. Publish GitHub Release | انتشار در GitHub
+
+- Create a GitHub Release from the new tag.
+- Use the matching CHANGELOG.md section as the release notes.
+- Clearly label pre-release builds when they are not production-ready.
+- Include migration, configuration, or deployment notes only when applicable.
+- Do not attach database dumps, secrets, or private player data.
+
+- از Tag جدید یک GitHub Release بسازید.
+- بخش متناظر CHANGELOG.md را در توضیحات Release قرار دهید.
+- نسخه‌هایی را که برای محیط عملیاتی آماده نیستند، به‌وضوح Pre-release علامت بزنید.
+- فقط در صورت نیاز، نکات مهاجرت، پیکربندی یا استقرار را اضافه کنید.
+- فایل پشتیبان دیتابیس، رمزها یا اطلاعات خصوصی بازیکنان را ضمیمه نکنید.
+
+## 5. After release | پس از انتشار
+
+- Verify the release page and tag target.
+- Confirm the repository's latest CI remains green.
+- Update the README version badge or latest-release link if one is introduced.
+- Add follow-up fixes to Unreleased for the next version.
+- Deploy separately and only after the release has been validated for the intended environment.
+
+- صفحهٔ Release و commit مقصد Tag را بررسی کنید.
+- سبز بودن CI مخزن را تأیید کنید.
+- در صورت اضافه‌شدن نشان نسخه یا لینک آخرین انتشار، README را به‌روزرسانی کنید.
+- اصلاحات بعدی را در بخش Unreleased نسخهٔ آینده ثبت کنید.
+- استقرار را جداگانه و فقط پس از اعتبارسنجی نسخه برای محیط موردنظر انجام دهید.
+
+## Current release baseline | خط مبنای فعلی
+
+The repository's first documented baseline is 0.1.0 (2026-12-23). A Git tag and published GitHub Release must be created only after the release checklist has been completed.
+
+نخستین خط مبنای مستندشدهٔ مخزن 0.1.0 با تاریخ ۲۰۲۶-۱۲-۲۳ است. ایجاد Git Tag و انتشار رسمی GitHub Release باید پس از تکمیل چک‌لیست انتشار انجام شود.
