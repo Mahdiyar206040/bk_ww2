@@ -957,5 +957,31 @@ class DatabasePersistenceIntegrationTests(unittest.TestCase):
         self.assertEqual(tuple(audit), (777, "season_reset", "2"))
 
 
+    def test_player_save_is_a_serialized_snapshot_not_a_live_reference(self):
+        player = {"c": "IR", "money": 7000, "inventory": {"food": 12}}
+        database.pset(910000008, player)
+        player["money"] = 0
+        player["inventory"]["food"] = 0
+
+        stored = database.pget(910000008)
+
+        self.assertEqual(stored["money"], 7000)
+        self.assertEqual(stored["inventory"], {"food": 12})
+        self.assertEqual(database.find_player_by_country("IR")[0], 910000008)
+
+    def test_corrupt_player_json_is_ignored_without_breaking_other_profiles(self):
+        database.pset(910000009, {"c": "DE", "money": 500})
+        database.db.execute(
+            "INSERT INTO players(uid, country_code, data, created_at, updated_at) "
+            "VALUES(?, ?, ?, ?, ?)",
+            (910000010, "FR", "{broken-json", 1, 1),
+        )
+        database.db.commit()
+
+        self.assertIsNone(database.pget(910000010))
+        self.assertEqual(database.find_player_by_country("FR"), (None, None))
+        self.assertEqual(database.all_players(), [(910000009, {"c": "DE", "money": 500})])
+
+
 if __name__ == "__main__":
     unittest.main()
