@@ -160,6 +160,56 @@ class EconomyActionTests(unittest.TestCase):
         self.assertEqual(player["satisfaction"], satisfaction_after_first_tax)
 
 
+    def test_bank_rejects_amounts_outside_allowed_range_without_mutation(self):
+        for amount in (0, bot.ECONOMY_BANK_LIMIT + 1):
+            with self.subTest(amount=amount):
+                player = self.make_player(money=50_000, vault=5_000)
+                before = (player["money"], player["vault"])
+
+                error = bot.economy_action(
+                    player, "economy_bank", {"kind": "deposit", "amount": amount}
+                )
+
+                self.assertIsNotNone(error)
+                self.assertEqual((player["money"], player["vault"]), before)
+
+    def test_loan_above_limit_is_rejected_without_crediting_treasury(self):
+        player = self.make_player(money=50_000)
+
+        error = bot.economy_action(
+            player, "economy_bank",
+            {"kind": "loan", "amount": bot.ECONOMY_LOAN_LIMIT + 1},
+        )
+
+        self.assertIn("حداکثر وام", error)
+        self.assertEqual(player["money"], 50_000)
+        self.assertEqual(player["loan"], 0)
+        self.assertEqual(player["loan_original"], 0)
+
+    def test_loan_repayment_with_insufficient_cash_preserves_cash_and_debt(self):
+        player = self.make_player(money=1_000, loan=5_000, loan_original=5_000)
+
+        error = bot.economy_action(
+            player, "economy_bank", {"kind": "repay", "amount": 5_000}
+        )
+
+        self.assertEqual(error, "پول نقد کافی نیست.")
+        self.assertEqual(player["money"], 1_000)
+        self.assertEqual(player["loan"], 5_000)
+        self.assertEqual(player["loan_original"], 5_000)
+
+    def test_unknown_bank_operation_does_not_change_balances(self):
+        player = self.make_player(money=50_000, vault=12_000)
+        before = (player["money"], player["vault"], player["loan"])
+
+        error = bot.economy_action(
+            player, "economy_bank", {"kind": "transfer", "amount": 5_000}
+        )
+
+        self.assertEqual(error, "عملیات بانکی نامعتبر است.")
+        self.assertEqual((player["money"], player["vault"], player["loan"]), before)
+
+
 class TelegramAuthTests(unittest.TestCase):
     def setUp(self):
         self.original_token = bot.TOKEN
