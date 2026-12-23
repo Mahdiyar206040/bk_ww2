@@ -290,7 +290,9 @@ Required community spaces:
 
 The project is configured for deployment as a Python service. The current repository deployment is hosted on **Render**:
 
-- **Application:** [bk-ww2-bot.onrender.com](https://bk-ww2-bot.onrender.com)
+- **Website / Mini App:** [bk-ww2.onrender.com](https://bk-ww2.onrender.com)
+- **Access requirement:** The game must be opened from its Telegram bot as a Telegram Mini App. Opening the website URL directly in a regular browser will not start the game session.
+- **Bot entry point:** [Burnt Kingdoms on Telegram](https://t.me/Burntkingdoms_bot)
 - **Source code:** [GitHub repository](https://github.com/Mahdiyar206040/bk_ww2)
 
 A typical release workflow:
@@ -551,7 +553,9 @@ GitHub Actions همین بررسی‌های کامپایل و تست را هنگ
 
 پروژه به‌صورت یک سرویس Python قابل استقرار است. نسخهٔ فعلی مخزن روی **Render** میزبانی می‌شود:
 
-- **برنامه:** [bk-ww2-bot.onrender.com](https://bk-ww2-bot.onrender.com)
+- **وب‌سایت / مینی‌اپ:** [bk-ww2.onrender.com](https://bk-ww2.onrender.com)
+- **شرط دسترسی:** بازی فقط زمانی اجرا می‌شود که از طریق ربات تلگرام و به‌صورت Telegram Mini App باز شود. بازکردن مستقیم لینک در مرورگر معمولی، نشست بازی را راه‌اندازی نمی‌کند.
+- **ورود از طریق ربات:** [Burnt Kingdoms در تلگرام](https://t.me/Burntkingdoms_bot)
 - **کد منبع:** [مخزن GitHub](https://github.com/Mahdiyar206040/bk_ww2)
 
 روند معمول انتشار:
