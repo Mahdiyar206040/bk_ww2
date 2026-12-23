@@ -114,7 +114,8 @@ Never commit bot tokens, database credentials, or other secrets.
 
 The repository's application is hosted on Render:
 
-- Application: https://bk-ww2-bot.onrender.com
+- Mini App website: https://bk-ww2.onrender.com/ (the game is intended to be launched through the Telegram bot, not as a standalone browser game).
+- Telegram bot: https://t.me/Burnt_Kingdoms_bot
 - Source: https://github.com/Mahdiyar206040/bk_ww2
 
 A release should be followed by deployment health checks, the `/health` endpoint, Telegram authentication checks, and key Mini App flow tests. A successful Git push alone does not establish that production is healthy.
