@@ -1595,8 +1595,7 @@
     .tgs-loader-track{position:relative;z-index:1;width:min(58vw,230px);height:3px;margin-top:35px;overflow:hidden;border-radius:8px;background:rgba(95,154,225,.2);box-shadow:0 0 15px rgba(0,115,255,.2)}
     .tgs-loader-track i{display:block;width:38%;height:100%;border-radius:8px;background:linear-gradient(90deg,#0874ff,#7beaff,#0874ff);box-shadow:0 0 13px #168cff;animation:tgs-progress 1.45s ease-in-out infinite}
     .tgs-loading-label{position:relative;z-index:1;margin-top:13px;color:#8da8c8;font-size:11px;letter-spacing:.08em}
-    #tgs-sound-toggle{position:relative;z-index:2;margin-top:25px;padding:9px 16px;border:1px solid rgba(87,163,255,.38);border-radius:30px;background:rgba(5,24,51,.72);color:#c7e4ff;font:600 11px Arial,sans-serif;cursor:pointer;backdrop-filter:blur(8px)}
-    #tgs-sound-toggle:active{transform:scale(.97)}
+
     @keyframes tgs-ring{to{transform:rotate(360deg)}}
     @keyframes tgs-logo-in{0%{opacity:0;transform:scale(.55) translateY(28px);filter:blur(12px)}65%{opacity:1;transform:scale(1.05);filter:blur(0) drop-shadow(0 0 30px rgba(0,140,255,.75))}100%{transform:scale(1);filter:drop-shadow(0 0 18px rgba(0,115,255,.42))}}
     @keyframes tgs-logo-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
@@ -1637,7 +1636,7 @@
     </section>
     <div class="tgs-loader-track"><i></i></div>
     <div class="tgs-loading-label">در حال آماده‌سازی بازی...</div>
-    <button id="tgs-sound-toggle" type="button">♫ فعال‌سازی صدای شروع</button>
+
   </div>
 
   <!-- Audio Element -->
@@ -3484,54 +3483,49 @@
     window.tgsSplashStartedAt = Date.now();
     document.addEventListener('DOMContentLoaded', runTgsIntroSequence, { once: true });
     document.addEventListener('DOMContentLoaded', () => {
-      const soundButton = document.getElementById('tgs-sound-toggle');
-      const splash = document.getElementById('tgs-splash');
-      if (!splash) return;
+      let introChimeStarted = false;
+      const audio = document.getElementById('march-audio');
 
-      let soundActivated = false;
-      const activateSplashSound = () => {
-        if (soundActivated) return;
-        const tonePlayed = playTgsStartupSound();
-        const audio = document.getElementById('march-audio');
-        let playbackPromise = null;
-
-        if (audio) {
+      // Try intro chime and background music automatically on entry.
+      const tryAutomaticAudio = () => {
+        try { playTgsStartupSound(); } catch (error) {}
+        if (audio && !audio.src) {
           const source = musicSources[0] || FALLBACK_MUSIC_URL;
-          if (!audio.src && source) audio.src = source;
-          // play() is called synchronously inside the real tap gesture.
-          if (audio.src) playbackPromise = audio.play();
+          if (source) audio.src = source;
         }
-
-        if (playbackPromise && typeof playbackPromise.then === 'function') {
-          playbackPromise.then(() => {
-            soundActivated = true;
-            isAudioPlaying = !audio.paused;
-            updateAudioUI();
-            if (soundButton) {
-              soundButton.textContent = isAudioPlaying ? '✓ صدا فعال شد' : '♫ فعال‌سازی صدا';
-              soundButton.disabled = isAudioPlaying;
-            }
-          }).catch(() => {
-            isAudioPlaying = false;
-            updateAudioUI();
-            if (soundButton) soundButton.textContent = tonePlayed
-              ? 'صدای شروع پخش شد؛ برای موسیقی دوباره لمس کنید'
-              : 'برای فعال‌سازی صدا دوباره لمس کنید';
-          });
-        } else if (tonePlayed) {
-          soundActivated = true;
-          if (soundButton) soundButton.textContent = '✓ صدای شروع پخش شد';
-        } else if (soundButton) {
-          soundButton.textContent = 'برای فعال‌سازی صدا دوباره لمس کنید';
+        if (audio && audio.src) {
+          const attempt = audio.play();
+          if (attempt && typeof attempt.then === 'function') {
+            attempt.then(() => {
+              isAudioPlaying = !audio.paused;
+              updateAudioUI();
+            }).catch(() => { isAudioPlaying = false; updateAudioUI(); });
+          }
         }
       };
 
-      // Any real tap on the intro screen unlocks audio; no fake interaction.
-      splash.addEventListener('pointerdown', activateSplashSound, { passive: true });
-      splash.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') activateSplashSound();
-      });
-      if (soundButton) soundButton.textContent = '♫ برای ورود با صدا، صفحه را لمس کنید';
+      // If autoplay is blocked, retry after the first real interaction anywhere.
+      const retryAfterRealInteraction = () => {
+        if (introChimeStarted && audio && !audio.paused) return;
+        if (!introChimeStarted) {
+          introChimeStarted = true;
+          try { playTgsStartupSound(); } catch (error) {}
+        }
+        if (audio && audio.paused) {
+          const attempt = audio.play();
+          if (attempt && typeof attempt.then === 'function') {
+            attempt.then(() => {
+              isAudioPlaying = !audio.paused;
+              updateAudioUI();
+            }).catch(() => { isAudioPlaying = false; updateAudioUI(); });
+          }
+        }
+      };
+
+      tryAutomaticAudio();
+      document.addEventListener('pointerdown', retryAfterRealInteraction, { capture: true, passive: true });
+      document.addEventListener('touchstart', retryAfterRealInteraction, { capture: true, passive: true });
+      document.addEventListener('keydown', retryAfterRealInteraction, { capture: true });
     });
 
     async function init() {
