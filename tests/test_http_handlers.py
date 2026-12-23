@@ -6,7 +6,7 @@ a developer or production database.
 
 import os
 import tempfile
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 _TEST_DB_DIR = tempfile.mkdtemp(prefix="bk-ww2-http-tests-")
 os.environ["DB_PATH"] = os.path.join(_TEST_DB_DIR, "http-tests.sqlite3")
@@ -77,6 +77,38 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
 
         self.assertEqual(response.status, 401)
         payload = await response.json()
+        self.assertIn("err", payload)
+
+    async def test_authenticated_user_without_channel_membership_is_blocked(self):
+        with (
+            patch.object(bot, "auth", return_value={"id": 81001, "first_name": "CI"}),
+            patch.object(bot, "check_user_membership", new=AsyncMock(return_value=(False, [{"username": "required_channel"}]))),
+            patch.object(bot, "kget", return_value="live"),
+            patch.object(bot, "get_api_state", return_value={"season": "live"}),
+        ):
+            response = await self.client.request(
+                "POST", "/api/economy_build", json={"init": "signed-test-data"}
+            )
+
+        self.assertEqual(response.status, 403)
+        payload = await response.json()
+        self.assertTrue(payload.get("must_join"))
+        self.assertIn("missing", payload)
+
+    async def test_authenticated_management_action_is_locked_before_live_season(self):
+        with (
+            patch.object(bot, "auth", return_value={"id": 81002, "first_name": "CI"}),
+            patch.object(bot, "check_user_membership", new=AsyncMock(return_value=(True, []))),
+            patch.object(bot, "kget", return_value="wait"),
+            patch.object(bot, "get_api_state", return_value={"season": "wait"}),
+        ):
+            response = await self.client.request(
+                "POST", "/api/economy_build", json={"init": "signed-test-data"}
+            )
+
+        self.assertEqual(response.status, 409)
+        payload = await response.json()
+        self.assertTrue(payload.get("season_locked"))
         self.assertIn("err", payload)
 
     async def test_api_preflight_allows_expected_methods_and_headers(self):
