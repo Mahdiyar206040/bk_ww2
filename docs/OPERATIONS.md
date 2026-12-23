@@ -110,28 +110,37 @@ a baseline over multiple seasons before balancing decisions.
 
 ## 6. Staging deployment | استقرار آزمایشی
 
-The repository includes a manually triggered GitHub Actions workflow:
-`.github/workflows/staging-deploy.yml`.
+The repository includes a manually triggered, provider-neutral GitHub Actions
+workflow: `.github/workflows/staging-deploy.yml`. It triggers a protected HTTPS
+deployment webhook and then runs read-only smoke checks.
 
 To enable it:
-1. Create a separate Render staging service connected to this repository and
-   the intended staging branch.
-2. Configure staging-only environment variables and a disposable staging DB.
-   Never point staging at the production database or production bot token.
-3. Add the staging service's deploy hook as the GitHub Actions repository secret
-   `RENDER_STAGING_DEPLOY_HOOK`.
-4. Add a GitHub Environment named `staging`. Configure required reviewers if
+1. Create a separate staging service/container on the hosting provider you
+   choose, connected to this repository and the intended branch. A Docker-capable
+   host can use the repository's `Dockerfile`.
+2. Configure staging-only environment variables, a separate Telegram bot token,
+   and a disposable staging database. Never point staging at production data or
+   use the production bot token.
+3. Add the staging-only HTTPS deploy webhook as the GitHub Environment secret
+   `STAGING_DEPLOY_HOOK_URL` in the `staging` environment.
+4. Configure the GitHub Environment named `staging`. Add required reviewers if
    manual approval is desired.
-5. Run **Deploy staging (manual)** and provide the staging URL. The workflow
-   triggers only the staging deploy hook and polls the read-only smoke check.
+5. Run **Deploy staging (provider-neutral)** and provide both staging and
+   current production HTTPS URLs. The workflow rejects identical hostnames,
+   requires successful CI for the exact commit, triggers only the staging
+   webhook, and polls the read-only smoke check.
 6. Keep production deployment separate and manually controlled.
 
 The workflow is intentionally manual. It does not run on pushes and does not
-deploy to the production service. The current Render connection did not expose
-a service for this repository during this change, so the staging service and
-secret still need to be configured by an authorized account operator.
+deploy to production. The hosting service, isolated staging database, staging
+bot token, and webhook secret must be configured by an authorized account
+operator. Provider-specific deployment integration can be changed without
+rewriting the game application.
 
-For provider and database migration instructions, see [PORTABILITY_AND_MIGRATION.md](PORTABILITY_AND_MIGRATION.md).\n\n## 7. Release and rollback | انتشار و بازگشت
+For provider and database migration instructions, see
+[PORTABILITY_AND_MIGRATION.md](PORTABILITY_AND_MIGRATION.md).
+
+## 7. Release and rollback | انتشار و بازگشت
 
 - Require green CI and a successful staging smoke check before release.
 - Create a version tag only from the exact validated commit.
