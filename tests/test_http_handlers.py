@@ -199,7 +199,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             [{"kind": "loan", "amount": 100_000}, {"kind": "loan", "amount": 100_000}],
         )
 
-        self.assertEqual(sum(bool(item.get("ok")) for item in payloads), 1)
+        self.assertEqual(sum(bool(item.get("ok")) for item in payloads), 1, repr(payloads))
         self.assertEqual(player["loan"], 100_000)
         self.assertEqual(player["money"], 150_000)
         self.assertEqual(save_player.call_count, 1)
@@ -216,7 +216,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             [{"kind": "deposit", "amount": 40_000}, {"kind": "deposit", "amount": 40_000}],
         )
 
-        self.assertEqual(sum(bool(item.get("ok")) for item in payloads), 1)
+        self.assertEqual(sum(bool(item.get("ok")) for item in payloads), 1, repr(payloads))
         self.assertEqual(player["money"], 10_000)
         self.assertEqual(player["vault"], 40_000)
         self.assertEqual(save_player.call_count, 1)
@@ -250,7 +250,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             player, "economy_bank", [{"kind": "deposit", "amount": 40_000}],
         )
 
-        self.assertFalse(payloads[0].get("ok"))
+        self.assertFalse(payloads[0].get("ok"), repr(payloads))
         self.assertEqual(
             (player["money"], player["vault"], player["loan"]), original_balances
         )
