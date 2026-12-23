@@ -3542,6 +3542,25 @@ async def _api_handler_impl(request):
         return web.json_response({"err": "داده‌های ورود تلگرام نامعتبر است."}, status=401)
 
     uid = int(user["id"])
+    supported_actions = {
+        "state", "check_membership", "feedback_submit", "world_event_join",
+        "cabinet_appoint", "cabinet_dismiss", "election_endorse", "election_campaign",
+        "trade_propose", "trade_accept", "trade_decline", "trade_cancel",
+        "regime_action", "congress_propose", "congress_lobby", "congress_repeal",
+        "crisis_respond", "crisis_donate", "economy_build", "economy_tax", "economy_bank",
+        "army_train", "army_disband", "party_ban", "party_campaign",
+        "military_purchase", "military_factory_build", "war_declare", "declare_war",
+        "start_war", "attack_country", "war_attack", "research_start", "research_cancel",
+        "national_focus", "national_focus_cancel", "revolution", "embassy_request",
+        "embassy_respond", "embassy_close", "diplomacy_transfer",
+        "diplomacy_money_respond", "diplomacy_pact", "diplomacy_pact_respond",
+        "statement", "pick", "claim",
+    }
+    if action not in supported_actions and not action.startswith(("faction_", "intelligence_")):
+        return web.json_response(
+            {"ok": False, "err": "عملیات API ناشناخته است.", "unknown_action": True},
+            status=404,
+        )
     season = kget("season", "pick")
 
     # Check channels membership
@@ -4920,9 +4939,15 @@ if dp:
 
 
 def _economy_tick():
+    # A corrupt or temporarily unavailable player record must not prevent the
+    # remaining countries from receiving their daily settlement.
     for uid, player in all_players():
-        if apply_daily_economy(player):
-            pset(uid, player)
+        try:
+            if apply_daily_economy(player):
+                pset(uid, player)
+        except Exception as exc:
+            print(f"[economy-player-error] uid={uid} {type(exc).__name__}: {exc}")
+            continue
     # Resolve finished world events even when nobody opens the app.
     world_events_process(year_info(kget)["year"], kget, kset, pget, pset, on_resolved=queue_world_event_announcement)
 
