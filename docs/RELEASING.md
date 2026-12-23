@@ -55,14 +55,14 @@ Use Semantic Versioning:
 
 ## 4. Publish GitHub Release | انتشار در GitHub
 
-- Create a GitHub Release from the new tag.
-- Use the matching CHANGELOG.md section as the release notes.
+- Push the annotated tag to GitHub. The guarded `.github/workflows/release.yml` workflow validates `VERSION`, checks for a matching `CHANGELOG.md` section, requires successful CI for the exact tagged commit, and then publishes the GitHub Release automatically.
+- Review the generated release notes against the matching CHANGELOG.md section.
 - Clearly label pre-release builds when they are not production-ready.
 - Include migration, configuration, or deployment notes only when applicable.
 - Do not attach database dumps, secrets, or private player data.
 
-- از Tag جدید یک GitHub Release بسازید.
-- بخش متناظر CHANGELOG.md را در توضیحات Release قرار دهید.
+- Tag حاشیه‌نویسی‌شده را به GitHub ارسال کنید. Workflow محافظت‌شدهٔ `.github/workflows/release.yml` مقدار `VERSION` و بخش متناظر `CHANGELOG.md` را بررسی می‌کند، موفقیت CI روی همان commit را الزامی می‌کند و سپس GitHub Release را منتشر می‌کند.
+- متن Release Notes تولیدشده را با بخش متناظر CHANGELOG.md تطبیق دهید.
 - نسخه‌هایی را که برای محیط عملیاتی آماده نیستند، به‌وضوح Pre-release علامت بزنید.
 - فقط در صورت نیاز، نکات مهاجرت، پیکربندی یا استقرار را اضافه کنید.
 - فایل پشتیبان دیتابیس، رمزها یا اطلاعات خصوصی بازیکنان را ضمیمه نکنید.
