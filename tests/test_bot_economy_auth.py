@@ -642,7 +642,7 @@ class PoliticalAndWorldEventActionRegressionTests(unittest.TestCase):
 
         self.assertEqual(error, "لایحه معتبر نیست.")
         self.assertEqual(player["power"], 100)
-        self.assertIsNone(player["congress"]["debate"])
+        self.assertNotIn("debate", player["congress"])
 
     def test_congress_rejects_bill_when_political_power_is_insufficient(self):
         player = self.make_player(power=1)
@@ -657,7 +657,7 @@ class PoliticalAndWorldEventActionRegressionTests(unittest.TestCase):
 
         self.assertIn(f"{cost} قدرت سیاسی", error)
         self.assertEqual(player["power"], 1)
-        self.assertIsNone(player["congress"]["debate"])
+        self.assertNotIn("debate", player["congress"])
 
     def test_congress_proposal_and_lobby_charge_exact_power_and_update_debate(self):
         player = self.make_player(power=100)
@@ -706,7 +706,7 @@ class PoliticalAndWorldEventActionRegressionTests(unittest.TestCase):
         self.assertEqual(player["money"], 500_000)
         self.assertNotIn(conference["id"], json.loads(store["world_events_state"]))
 
-    def test_world_event_rejects_registration_outside_its_window_without_charging(self):
+    def test_world_event_rejects_stale_event_id_without_charging(self):
         store = {"season_number": "1"}
         get = lambda key, default=None: store.get(key, default)
         set_value = lambda key, value: store.__setitem__(key, value)
@@ -716,12 +716,15 @@ class PoliticalAndWorldEventActionRegressionTests(unittest.TestCase):
             if event["type"] == "olympics"
         )
 
+        next_year_events = world_events.event_definitions(olympics["year"] + 1)
+        self.assertNotIn(olympics["id"], {event["id"] for event in next_year_events})
+
         error = world_events.world_event_join(
             123, player, {"event_id": olympics["id"], "tier": "basic"},
             olympics["year"] + 1, get, set_value,
         )
 
-        self.assertEqual(error, "مهلت ثبت‌نام این رویداد فعال نیست.")
+        self.assertEqual(error, "این رویداد در تقویم فعلی وجود ندارد.")
         self.assertEqual(player["money"], 500_000)
         self.assertNotIn(olympics["id"], json.loads(store["world_events_state"]))
 
