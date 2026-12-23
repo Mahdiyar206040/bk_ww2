@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-\${{ github.ref }}
+  group: release-${ github.ref }
   cancel-in-progress: false
 
 jobs:
@@ -21,12 +21,12 @@ jobs:
       - name: Check out tagged commit
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref }}
+          ref: ${ github.ref }
           fetch-depth: 0
 
       - name: Validate semantic version and changelog entry
         env:
-          RELEASE_TAG: \${{ github.ref_name }}
+          RELEASE_TAG: ${ github.ref_name }
         run: |
           set -euo pipefail
           python - "$RELEASE_TAG" <<'PY'
@@ -54,7 +54,7 @@ jobs:
 
       - name: Require successful CI for the exact tagged commit
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${ github.token }
         run: |
           set -euo pipefail
           passed="$(gh run list --commit "$GITHUB_SHA" --workflow CI --json status,conclusion --jq 'any(.[]; .status == "completed" and .conclusion == "success")')"
@@ -65,11 +65,11 @@ jobs:
 
       - name: Publish GitHub Release
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${ github.token }
         run: |
           set -euo pipefail
           args=("$GITHUB_REF_NAME" --title "Burnt Kingdoms $GITHUB_REF_NAME" --notes-file /tmp/release-notes.md --verify-tag)
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             args+=(--prerelease)
           fi
-          gh release create "\${args[@]}"
+          gh release create "${args[@]}"
