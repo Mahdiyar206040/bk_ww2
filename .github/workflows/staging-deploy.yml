@@ -51,6 +51,17 @@ jobs:
               raise SystemExit("The production BK WW2 hostname is not accepted.")
           PY
 
+      - name: Require successful CI for this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          passed="$(gh run list --commit "$GITHUB_SHA" --workflow CI --json status,conclusion --jq 'any(.[]; .status == "completed" and .conclusion == "success")')"
+          if [ "$passed" != "true" ]; then
+            echo "A successful CI run for this exact commit is required before staging deployment."
+            exit 1
+          fi
+
       - name: Trigger the staging deploy hook
         env:
           RENDER_STAGING_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
