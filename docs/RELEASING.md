@@ -21,9 +21,12 @@ This document defines the release checklist for Burnt Kingdoms.
 ## 2. Validate | اعتبارسنجی
 
 - Confirm the latest GitHub Actions workflow on the target commit is successful.
-- Confirm all four CI jobs pass: Python tests/compilation, Ruff, JavaScript syntax, and dependency audit.
+- Confirm all five CI jobs pass: Python compilation/unit tests, Ruff, JavaScript syntax, dependency audit, and PostgreSQL persistence integration.
+- Confirm the Python test job includes the Mini App script-reference checks in tests/test_frontend_assets.py.
 - Review dependency-audit findings and resolve or explicitly document any accepted exception.
-- Perform appropriate staging checks for Telegram authentication, database persistence, and Mini App behavior.
+- Perform staging checks for Telegram authentication, channel membership, country selection, core country-management actions, and Mini App behavior inside Telegram.
+- Verify that local JavaScript assets referenced by index.html load successfully; automated reference checks do not replace a real Telegram WebView smoke test.
+- Verify database persistence with a disposable staging database. The /health endpoint is a process liveness check, not proof that the database is writable.
 - Do not use production player data for local or staging tests.
 
 - موفقیت آخرین اجرای GitHub Actions روی commit مقصد را بررسی کنید.
@@ -71,6 +74,8 @@ Use Semantic Versioning:
 - Update the README version badge or latest-release link if one is introduced.
 - Add follow-up fixes to Unreleased for the next version.
 - Deploy separately and only after the release has been validated for the intended environment.
+- After deployment, verify the deployed commit, Telegram Mini App launch, one read-only state refresh, and one reversible test action in a controlled test account.
+- If the application fails after deployment, roll back the application to the last known-good commit. Do not reset the season or restore a database backup as a routine application rollback.
 
 - صفحهٔ Release و commit مقصد Tag را بررسی کنید.
 - سبز بودن CI مخزن را تأیید کنید.
