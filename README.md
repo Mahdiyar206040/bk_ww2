@@ -23,6 +23,9 @@
 <p>
   <a href="docs/DETAILS.md">Project Details / جزئیات پروژه</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture / معماری</a> ·
+  <a href="CHANGELOG.md">Changelog / تاریخچهٔ تغییرات</a> ·
+  <a href="CONTRIBUTING.md">Contributing / مشارکت</a> ·
+  <a href="docs/RELEASING.md">Release Process / فرایند انتشار</a> ·
   <a href="#-english">English</a> ·
   <a href="#-فارسی">فارسی</a> ·
   <a href="#-project-overview">Project Overview</a> ·
