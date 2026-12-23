@@ -21,7 +21,7 @@ This document defines the release checklist for Burnt Kingdoms.
 ## 2. Validate | اعتبارسنجی
 
 - Confirm the latest GitHub Actions workflow on the target commit is successful.
-- Confirm all six CI jobs pass: Python compilation/unit tests, Ruff, JavaScript syntax, dependency audit, PostgreSQL persistence integration, and Chromium-based Mini App browser smoke tests.
+- Confirm all seven CI jobs pass: Python compilation/unit tests, Ruff, JavaScript syntax, dependency audit, PostgreSQL persistence integration, Chromium-based Mini App browser smoke tests, and provider-neutral Docker image build.
 - Confirm the Python test job includes the Mini App script-reference checks in tests/test_frontend_assets.py, and the browser job covers the mocked Telegram launch, country selection, claim flow, and waiting-phase lock.
 - Review dependency-audit findings and resolve or explicitly document any accepted exception.
 - Perform staging checks for Telegram authentication, channel membership, country selection, core country-management actions, and Mini App behavior inside Telegram.
