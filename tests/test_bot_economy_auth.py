@@ -406,7 +406,9 @@ class GovernmentAndWorldEventRegressionTests(unittest.TestCase):
 
         self.assertIn("رضایت عمومی", error)
         self.assertEqual(player["money"], 500_000)
-        self.assertNotIn("world_events_state", store)
+        saved_state = json.loads(store["world_events_state"])
+        self.assertEqual(saved_state, {"_season": "1"})
+        self.assertNotIn("nobel-literature-1934", saved_state)
 
 
 if __name__ == "__main__":
