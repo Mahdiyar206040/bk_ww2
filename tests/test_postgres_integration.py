@@ -74,6 +74,22 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
         database.kset("connection_recovered", "yes")
         self.assertEqual(database.kget("connection_recovered"), "yes")
 
+    def test_country_catalog_sync_rolls_back_serialization_failure(self):
+        valid_country = {"name": "Alpha", "government_type": "democracy"}
+
+        with self.assertRaises(TypeError):
+            database.sync_country_catalog({
+                "AA": valid_country,
+                "ZZ": {"name": object(), "government_type": "monarchy"},
+            })
+
+        count = database.db.execute(
+            "SELECT COUNT(*) AS count FROM country_catalog WHERE country_code='AA'"
+        ).fetchone()["count"]
+        self.assertEqual(count, 0)
+        database.kset("catalog_transaction_recovered", "yes")
+        self.assertEqual(database.kget("catalog_transaction_recovered"), "yes")
+
     def test_country_catalog_and_politics_round_trip(self):
         countries = {
             "ir": {"name": "Iran", "government_type": "monarchy", "population": 10},
