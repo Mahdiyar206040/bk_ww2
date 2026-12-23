@@ -1,0 +1,91 @@
+"""HTTP smoke tests for the public and authenticated Mini App endpoints.
+
+The app is mounted with an isolated SQLite database so these tests never touch
+a developer or production database.
+"""
+
+import os
+import tempfile
+
+_TEST_DB_DIR = tempfile.mkdtemp(prefix="bk-ww2-http-tests-")
+os.environ["DB_PATH"] = os.path.join(_TEST_DB_DIR, "http-tests.sqlite3")
+
+import database  # noqa: E402
+
+database.init_db()
+
+from aiohttp import web  # noqa: E402
+from aiohttp.test_utils import AioHTTPTestCase  # noqa: E402
+
+import bot  # noqa: E402
+
+
+class HTTPHandlerRegressionTests(AioHTTPTestCase):
+    async def get_application(self):
+        app = web.Application()
+        app.router.add_get("/health", bot.health_handler)
+        app.router.add_get("/api/catalog", bot.catalog_handler)
+        app.router.add_options("/api/{a}", bot.options_handler)
+        app.router.add_post("/api/{a}", bot.api_handler)
+        return app
+
+    async def test_health_endpoint_returns_database_independent_status(self):
+        response = await self.client.request("GET", "/health")
+
+        self.assertEqual(response.status, 200)
+        self.assertEqual(
+            await response.json(),
+            {"status": "ok", "app": "bk_ww2"},
+        )
+
+    async def test_public_catalog_contains_game_metadata(self):
+        response = await self.client.request("GET", "/api/catalog")
+
+        self.assertEqual(response.status, 200)
+        payload = await response.json()
+        self.assertIn("countries", payload)
+        self.assertIn("factions", payload)
+        self.assertIn("ideologies", payload)
+        self.assertTrue(payload["countries"])
+        self.assertIn("IR", payload["countries"])
+
+    async def test_api_rejects_missing_telegram_init_data_with_json_401(self):
+        response = await self.client.request(
+            "POST", "/api/state", json={"init": ""}
+        )
+
+        self.assertEqual(response.status, 401)
+        payload = await response.json()
+        self.assertIn("err", payload)
+        self.assertNotIn("text/html", response.headers.get("Content-Type", ""))
+
+    async def test_api_rejects_malformed_json_without_html_error_page(self):
+        response = await self.client.request(
+            "POST",
+            "/api/state",
+            data="this is not json",
+            headers={"Content-Type": "application/json"},
+        )
+
+        self.assertEqual(response.status, 401)
+        payload = await response.json()
+        self.assertIn("err", payload)
+
+    async def test_api_preflight_allows_expected_methods_and_headers(self):
+        response = await self.client.request("OPTIONS", "/api/state")
+
+        self.assertEqual(response.status, 204)
+        self.assertEqual(
+            response.headers.get("Access-Control-Allow-Methods"),
+            "GET, POST, OPTIONS",
+        )
+        self.assertIn(
+            "Authorization",
+            response.headers.get("Access-Control-Allow-Headers", ""),
+        )
+
+
+if __name__ == "__main__":
+    import unittest
+
+    unittest.main()
