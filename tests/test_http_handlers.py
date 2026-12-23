@@ -201,6 +201,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             "c": "IR", "alive": True, "money": 50_000, "power": 50,
             "buildings": {"bank": 1}, "loan": 0, "vault": 0,
             "income_base": 20_000, "satisfaction": 70,
+            "profile_version": bot.PROFILE_VERSION,
         }
 
         payloads, save_player, action_results = await self._run_concurrent_economy_actions(
@@ -220,7 +221,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             "income_base": 20_000, "satisfaction": 70,
         }
 
-        payloads, save_player = await self._run_concurrent_economy_actions(
+        payloads, save_player, action_results = await self._run_concurrent_economy_actions(
             player, "economy_bank",
             [{"kind": "deposit", "amount": 40_000}, {"kind": "deposit", "amount": 40_000}],
         )
@@ -234,7 +235,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         player = {
             "c": "IR", "alive": True, "money": 10_000, "power": 50,
             "buildings": {}, "income_base": 20_000, "satisfaction": 70,
-            "tax_date": "1900-01-01",
+            "tax_date": "1900-01-01", "profile_version": bot.PROFILE_VERSION,
         }
         original_money = player["money"]
 
@@ -260,6 +261,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         )
 
         self.assertFalse(payloads[0].get("ok"), repr((payloads, action_results)))
+        self.assertEqual(action_results[0][2], "پول نقد کافی نیست.")
         self.assertEqual(
             (player["money"], player["vault"], player["loan"]), original_balances
         )
