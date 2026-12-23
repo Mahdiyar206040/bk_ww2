@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-\${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -21,12 +21,12 @@ jobs:
       - name: Check out tagged commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: \${{ github.ref }}
           fetch-depth: 0
 
       - name: Validate semantic version and changelog entry
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: \${{ github.ref_name }}
         run: |
           set -euo pipefail
           python - "$RELEASE_TAG" <<'PY'
@@ -35,7 +35,7 @@ jobs:
           import sys
 
           tag = sys.argv[1]
-          match = re.fullmatch(r"v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?", tag)
+          match = re.fullmatch(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?", tag)
           if not match:
               raise SystemExit(f"Invalid semantic version tag: {tag}")
           version = tag[1:]
@@ -44,17 +44,17 @@ jobs:
               raise SystemExit(f"VERSION contains {version_file!r}, but tag is {version!r}")
           changelog = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
           lines = changelog.splitlines()
-          start = next((i for i, line in enumerate(lines) if re.match(rf"^## {re.escape(version)}(?:\\s|$)", line)), None)
+          start = next((i for i, line in enumerate(lines) if re.match(rf"^## {re.escape(version)}(?:\s|$)", line)), None)
           if start is None:
               raise SystemExit(f"CHANGELOG.md has no section for {version}")
           end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
-          notes = "\\n".join(lines[start:end]).strip() + "\\n"
+          notes = "\n".join(lines[start:end]).strip() + "\n"
           pathlib.Path("/tmp/release-notes.md").write_text(notes, encoding="utf-8")
           PY
 
       - name: Require successful CI for the exact tagged commit
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: \${{ github.token }}
         run: |
           set -euo pipefail
           passed="$(gh run list --commit "$GITHUB_SHA" --workflow CI --json status,conclusion --jq 'any(.[]; .status == "completed" and .conclusion == "success")')"
@@ -65,11 +65,11 @@ jobs:
 
       - name: Publish GitHub Release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: \${{ github.token }}
         run: |
           set -euo pipefail
           args=("$GITHUB_REF_NAME" --title "Burnt Kingdoms $GITHUB_REF_NAME" --notes-file /tmp/release-notes.md --verify-tag)
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
             args+=(--prerelease)
           fi
-          gh release create "${args[@]}"
+          gh release create "\${args[@]}"
