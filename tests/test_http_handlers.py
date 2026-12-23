@@ -121,6 +121,25 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertEqual(response.status, 401)
         membership_mock.assert_not_awaited()
 
+    async def test_unknown_api_action_is_rejected_before_player_creation_or_membership_lookup(self):
+        with (
+            patch.object(bot, "auth", return_value={"id": 82004, "first_name": "CI"}),
+            patch.object(bot, "check_user_membership", new=AsyncMock()) as membership_mock,
+            patch.object(bot, "pget", return_value=None),
+            patch.object(bot, "pset") as save_player,
+        ):
+            response = await self.client.request(
+                "POST", "/api/this_action_does_not_exist",
+                json={"init": "signed-test-data"},
+            )
+            payload = await response.json()
+
+        self.assertEqual(response.status, 404, repr(payload))
+        self.assertTrue(payload.get("unknown_action"))
+        self.assertFalse(payload.get("ok"))
+        membership_mock.assert_not_awaited()
+        save_player.assert_not_called()
+
     async def test_authenticated_user_without_channel_membership_is_blocked(self):
         with (
             patch.object(bot, "auth", return_value={"id": 81001, "first_name": "CI"}),
