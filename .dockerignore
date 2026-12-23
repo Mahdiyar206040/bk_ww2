@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+__pycache__
+*.py[cod]
+*.db
+*.dump
+*.backup
+*.sql
+*.sql.gz
+.env
+.env.*
+!.env.example
+backups
+node_modules
+test-results
+playwright-report
