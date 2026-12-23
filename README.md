@@ -168,7 +168,7 @@ The server validates country availability and assigns the selected country to th
 | Database | PostgreSQL, SQLite for local development |
 | PostgreSQL driver | psycopg 3 |
 | Configuration | python-dotenv |
-| Hosting | Render |
+| Container / hosting | Docker-compatible hosts (current public deployment: Render) |
 | Mini App platform | Telegram Web Apps |
 
 ## 🗂️ Repository Structure
@@ -249,7 +249,9 @@ cp .env.example .env
 | `ANNOUNCE_CHANNEL` | Optional Telegram announcement destination |
 | `BACKGROUND_MUSIC_URL` | Optional background music URL |
 | `DATABASE_URL` | PostgreSQL connection string |
-| `DB_PATH` | Optional SQLite database path |
+| `DB_PATH` | Optional explicit SQLite database path |
+| `DATA_DIR` | Persistent writable directory for SQLite when using a mounted volume |
+| `SQLITE_PATH` | Optional alias for an explicit SQLite database path |
 | `GAME_DAYS_PER_YEAR` | Real days per in-game year (default: `2`) |
 
 Only configure secrets in your local `.env` file or hosting-provider environment settings. **Never commit real bot tokens, database URLs, or administrator IDs.**
@@ -264,7 +266,7 @@ The application starts its web service using the configured port. Telegram polli
 
 ## 🧰 Development & Automated Checks
 
-Architecture and system-flow documentation is available in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (English / فارسی). Operational monitoring, backup/restore drills, privacy-safe analytics guidance, local load probing, and staging deployment are documented in [docs/OPERATIONS.md](docs/OPERATIONS.md).
+Architecture and system-flow documentation is available in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (English / فارسی). Operational monitoring, backup/restore drills, privacy-safe analytics guidance, local load probing, and staging deployment are documented in [docs/OPERATIONS.md](docs/OPERATIONS.md). Provider-neutral Docker deployment and PostgreSQL migration steps are documented in [docs/PORTABILITY_AND_MIGRATION.md](docs/PORTABILITY_AND_MIGRATION.md).
 
 Run the automated checks locally:
 
@@ -273,10 +275,10 @@ python -m compileall -q .
 python -m unittest discover -s tests -v
 
 # Read-only post-deployment check (staging or local)
-python scripts/smoke_check.py --base-url https://YOUR-STAGING-HOST.onrender.com
+python scripts/smoke_check.py --base-url https://YOUR-STAGING-HOST.example
 ```
 
-The current documented baseline is **v0.1.0** (`VERSION`). GitHub Actions runs six independent checks on pushes to `main`, pull requests targeting `main`, and manual workflow dispatches: Python tests, Ruff, JavaScript syntax, dependency audit, PostgreSQL integration, and Chromium-based Mini App browser smoke tests. The browser tests use a mocked Telegram bridge and isolated API responses to exercise country selection and claim UI without contacting production or changing player data. They do not replace a real Telegram WebView test.
+The current documented baseline is **v0.1.0** (`VERSION`). GitHub Actions runs seven independent checks on pushes to `main`, pull requests targeting `main`, and manual workflow dispatches: Python tests, Ruff, JavaScript syntax, dependency audit, PostgreSQL integration, Chromium-based Mini App browser smoke tests, and a Docker image build (without publishing). The browser tests use a mocked Telegram bridge and isolated API responses to exercise country selection and claim UI without contacting production or changing player data. They do not replace a real Telegram WebView test.
 
 ## 🔐 Authentication & Data
 
@@ -292,14 +294,14 @@ Required community spaces:
 
 ## 🌐 Deployment
 
-The project is configured for deployment as a Python service. The current repository deployment is hosted on **Render**:
+The project can be deployed as a Python service or through the provider-neutral `Dockerfile` on any Docker/OCI-capable host. The current public deployment is hosted on **Render**, but the application is not tied to it:
 
 - **Website / Mini App:** [bk-ww2.onrender.com](https://bk-ww2.onrender.com)
 - **Access requirement:** The game must be opened from its Telegram bot as a Telegram Mini App. Opening the website URL directly in a regular browser will not start the game session.
 - **Bot entry point:** [Burnt Kingdoms on Telegram](https://t.me/Burntkingdoms_bot)
 - **Source code:** [GitHub repository](https://github.com/Mahdiyar206040/bk_ww2)
 
-A typical release workflow:
+To move to another host, build the Docker image, configure the same environment variables, attach a persistent volume if using SQLite, and use the migration runbook before changing the production database provider. Do not point the new host at an empty database and assume player data will follow.\n\nA typical release workflow:
 
 1. Commit and push changes to the deployment branch.
 2. Allow the hosting platform to build and deploy the new revision.
