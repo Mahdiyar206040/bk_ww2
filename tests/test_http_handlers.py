@@ -288,9 +288,9 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         membership_mock.assert_not_awaited()
 
     @staticmethod
-    def _signed_init_data(token, user_value):
+    def _signed_init_data(token, user_value, auth_date=None):
         fields = {
-            "auth_date": "1798000000",
+            "auth_date": str(auth_date if auth_date is not None else int(time.time())),
             "user": user_value,
             "query_id": "AAE-test-query",
         }
@@ -325,6 +325,21 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
     def test_auth_rejects_signed_payload_without_user_identity(self):
         token = "ci-auth-token"
         signed = self._signed_init_data(token, json.dumps({"first_name": "No ID"}))
+        with patch.object(bot, "TOKEN", token):
+            user = bot.auth(signed)
+        self.assertIsNone(user)
+    def test_auth_rejects_expired_telegram_init_data(self):
+        token = "ci-auth-token"
+        user_json = json.dumps({"id": 83004}, separators=(",", ":"))
+        signed = self._signed_init_data(token, user_json, auth_date=1)
+        with patch.object(bot, "TOKEN", token):
+            user = bot.auth(signed)
+        self.assertIsNone(user)
+
+    def test_auth_rejects_future_telegram_init_data(self):
+        token = "ci-auth-token"
+        user_json = json.dumps({"id": 83005}, separators=(",", ":"))
+        signed = self._signed_init_data(token, user_json, auth_date=int(time.time()) + 3600)
         with patch.object(bot, "TOKEN", token):
             user = bot.auth(signed)
         self.assertIsNone(user)
