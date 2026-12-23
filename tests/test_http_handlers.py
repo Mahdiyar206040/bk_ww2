@@ -163,6 +163,14 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
 
 
     async def _run_concurrent_economy_actions(self, player, action, bodies):
+        action_results = []
+        real_economy_action = bot.economy_action
+
+        def record_economy_action(target, action_name, body):
+            result = real_economy_action(target, action_name, body)
+            action_results.append((action_name, dict(body), result))
+            return result
+
         with (
             patch.object(bot, "auth", return_value={"id": 82001, "first_name": "CI"}),
             patch.object(bot, "check_user_membership", new=AsyncMock(return_value=(True, []))),
@@ -172,6 +180,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             patch.object(bot.trade_mod, "tick"),
             patch.object(bot, "absorb_party_bonus", return_value=False),
             patch.object(bot, "apply_daily_economy", return_value=False),
+            patch.object(bot, "economy_action", side_effect=record_economy_action),
             patch.object(bot, "get_api_state", return_value={"test": True}),
             patch.object(bot, "pget", return_value=player),
             patch.object(bot, "pset") as save_player,
@@ -185,7 +194,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             ])
             payloads = [await response.json() for response in responses]
 
-        return payloads, save_player
+        return payloads, save_player, action_results
 
     async def test_concurrent_duplicate_loan_requests_credit_the_treasury_once(self):
         player = {
@@ -194,12 +203,12 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             "income_base": 20_000, "satisfaction": 70,
         }
 
-        payloads, save_player = await self._run_concurrent_economy_actions(
+        payloads, save_player, action_results = await self._run_concurrent_economy_actions(
             player, "economy_bank",
             [{"kind": "loan", "amount": 100_000}, {"kind": "loan", "amount": 100_000}],
         )
 
-        self.assertEqual(sum(bool(item.get("ok")) for item in payloads), 1, repr(payloads))
+        self.assertEqual(sum(bool(item.get("ok")) for item in payloads), 1, repr((payloads, action_results)))
         self.assertEqual(player["loan"], 100_000)
         self.assertEqual(player["money"], 150_000)
         self.assertEqual(save_player.call_count, 1)
@@ -250,7 +259,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             player, "economy_bank", [{"kind": "deposit", "amount": 40_000}],
         )
 
-        self.assertFalse(payloads[0].get("ok"), repr(payloads))
+        self.assertFalse(payloads[0].get("ok"), repr((payloads, action_results)))
         self.assertEqual(
             (player["money"], player["vault"], player["loan"]), original_balances
         )
