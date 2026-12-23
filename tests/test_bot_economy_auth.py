@@ -405,6 +405,84 @@ class PoliticalAndIntelligenceRegressionTests(unittest.TestCase):
 
 
 
+    def test_detainee_release_restores_spy_and_clears_capture_metadata(self):
+        host = {"c": "FR", "intelligence": {"detained_spies": [{"id": "spy-1", "source_uid": 20}]}}
+        source = {"c": "DE", "intelligence": {"spy_roster": [{
+            "id": "spy-1", "status": "detained", "captured_by": "FR",
+            "captured_at": 1_800_000_000, "detention_held": True,
+        }], "spies": 1}}
+        players = {10: host, 20: source}
+
+        error = bot.intelligence_action(
+            10, host, "intelligence_detainee",
+            {"spy_id": "spy-1", "decision": "release", "source_uid": 20},
+            test_players=players,
+        )
+
+        self.assertIsNone(error)
+        spy = source["intelligence"]["spy_roster"][0]
+        self.assertEqual(spy["status"], "available")
+        self.assertNotIn("captured_by", spy)
+        self.assertNotIn("captured_at", spy)
+        self.assertEqual(host["intelligence"]["detained_spies"], [])
+
+    def test_detainee_execute_removes_spy_and_records_resolution(self):
+        host = {"c": "FR", "intelligence": {"detained_spies": [{"id": "spy-2", "source_uid": 20}]}}
+        source = {"c": "DE", "intelligence": {"spy_roster": [{
+            "id": "spy-2", "status": "detained", "captured_by": "FR",
+            "captured_at": 1_800_000_000,
+        }], "spies": 1}}
+        players = {10: host, 20: source}
+
+        error = bot.intelligence_action(
+            10, host, "intelligence_detainee",
+            {"spy_id": "spy-2", "decision": "execute", "source_uid": 20},
+            test_players=players,
+        )
+
+        self.assertIsNone(error)
+        self.assertEqual(source["intelligence"]["spy_roster"], [])
+        self.assertEqual(source["intelligence"]["spies"], 0)
+        history = source["intelligence"]["detention_history"]
+        self.assertEqual(history[-1]["decision"], "executed")
+        self.assertEqual(history[-1]["captured_by"], "FR")
+        self.assertEqual(host["intelligence"]["detained_spies"], [])
+
+    def test_detainee_invalid_decision_does_not_change_either_country(self):
+        host = {"c": "FR", "intelligence": {"detained_spies": [{"id": "spy-3", "source_uid": 20}]}}
+        source = {"c": "DE", "intelligence": {"spy_roster": [{
+            "id": "spy-3", "status": "detained", "captured_by": "FR",
+        }], "spies": 1}}
+        players = {10: host, 20: source}
+
+        error = bot.intelligence_action(
+            10, host, "intelligence_detainee",
+            {"spy_id": "spy-3", "decision": "invalid", "source_uid": 20},
+            test_players=players,
+        )
+
+        self.assertEqual(error, "تصمیم انتخاب‌شده معتبر نیست.")
+        self.assertEqual(source["intelligence"]["spy_roster"][0]["status"], "detained")
+        self.assertEqual(len(host["intelligence"]["detained_spies"]), 1)
+        self.assertEqual(source["intelligence"]["spies"], 1)
+
+    def test_spy_recruitment_respects_level_capacity_without_second_charge(self):
+        player = {
+            "c": "IR", "money": 20_000, "intelligence_agency_established": True,
+            "intelligence": {"level": 1, "spies": 0, "spy_roster": [], "recruiting": []},
+        }
+        with mock.patch.object(bot.time, "time", return_value=1_800_000_000):
+            first = bot.intelligence_action(10, player, "intelligence_recruit", {})
+            balance_after_first = player["money"]
+            second = bot.intelligence_action(10, player, "intelligence_recruit", {})
+
+        self.assertIsNone(first)
+        self.assertEqual(balance_after_first, 17_000)
+        self.assertIn("ظرفیت سطح فعلی پر است", second)
+        self.assertEqual(player["money"], balance_after_first)
+        self.assertEqual(len(player["intelligence"]["recruiting"]), 1)
+
+
 class GovernmentAndWorldEventRegressionTests(unittest.TestCase):
     def make_player(self, **overrides):
         player = {
