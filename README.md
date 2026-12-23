@@ -188,6 +188,9 @@ The server validates country availability and assigns the selected country to th
 | `world_geo.json` | Geographic data used by the world map |
 | `trade_geo.json` | Geographic data used by trade features |
 | `requirements.txt` | Python dependencies |
+| `docs/ARCHITECTURE.md` | Bilingual architecture and system-flow documentation |
+| `tests/` | Automated regression tests for core game logic |
+| `.github/workflows/ci.yml` | GitHub Actions continuous integration workflow |
 | `.env.example` | Environment-variable template |
 | `LICENSE` | Proprietary rights notice |
 
@@ -252,6 +255,19 @@ python bot.py
 ```
 
 The application starts its web service using the configured port. Telegram polling is enabled when a valid bot token is configured.
+
+## 🧰 Development & Automated Checks
+
+Architecture and system-flow documentation is available in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (English / فارسی).
+
+Run the automated checks locally:
+
+```bash
+python -m compileall -q .
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions runs the same compile and test checks on pushes to `main`, pull requests targeting `main`, and manual workflow dispatches. A passing workflow checks syntax and the covered unit-test cases; it does not replace end-to-end testing of Telegram, the database, or the live Mini App.
 
 ## 🔐 Authentication & Data
 
@@ -500,6 +516,19 @@ python bot.py
 ```
 
 برنامه وب‌سرور را با پورتی که از محیط دریافت می‌کند اجرا می‌کند. در صورت تنظیم توکن معتبر، دریافت به‌روزرسانی‌های ربات تلگرام نیز فعال می‌شود.
+
+## 🧰 مستندات توسعه و بررسی خودکار
+
+مستندات معماری و جریان اجرای سامانه در [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (انگلیسی / فارسی) قرار دارد.
+
+برای اجرای بررسی‌ها در محیط محلی:
+
+```bash
+python -m compileall -q .
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions همین بررسی‌های کامپایل و تست را هنگام Push به `main`، ایجاد Pull Request به مقصد `main` و اجرای دستی Workflow انجام می‌دهد. موفقیت این بررسی‌ها فقط صحت نحوی و تست‌های پوشش‌داده‌شده را تأیید می‌کند و جایگزین تست سرتاسری تلگرام، دیتابیس یا Mini App مستقرشده نیست.
 
 ## 🔐 احراز هویت و داده‌ها
 
