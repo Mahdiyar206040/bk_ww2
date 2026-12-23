@@ -1073,5 +1073,74 @@ class DatabasePersistenceIntegrationTests(unittest.TestCase):
         self.assertEqual(database.all_players(), [(910000009, {"c": "DE", "money": 500})])
 
 
+class EconomyCatchUpRegressionTests(unittest.TestCase):
+    def test_settlement_preserves_backlog_after_thirty_day_safety_batch(self):
+        today = bot.datetime.now(bot.TEHRAN_TZ).date().toordinal()
+        player = {
+            "c": "IR",
+            "alive": True,
+            "economy_day": today - 31,
+            "money": 0,
+            "oil": 0,
+            "materials": {},
+            "food": 0,
+            "power": 0,
+            "manpower": 0,
+            "satisfaction": 50,
+            "infantry": 0,
+            "buildings": {},
+            "famine_days": 0,
+            "unrest_days": 0,
+            "loan": 0,
+        }
+        daily = {
+            "money": 100,
+            "oil": 0,
+            "materials": {},
+            "food": 1000,
+            "political_power": 0,
+            "manpower": 0,
+            "manpower_cap": 1000,
+            "welfare_net": 0,
+        }
+        patches = (
+            mock.patch.object(bot, "ensure_economy", return_value=False),
+            mock.patch.object(bot, "advance_training", return_value=False),
+            mock.patch.object(bot, "daily_yields", return_value=daily),
+            mock.patch.object(bot, "run_military_factories"),
+            mock.patch.object(bot, "clamp_power"),
+            mock.patch.object(bot, "player_government", return_value="democracy"),
+            mock.patch.object(bot, "regime_daily"),
+            mock.patch.object(bot, "research_game_year", return_value=1934),
+        )
+        with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], patches[7]:
+            self.assertTrue(bot.apply_daily_economy(player))
+            self.assertEqual(player["money"], 3000)
+            self.assertEqual(player["economy_day"], today - 1)
+
+            self.assertTrue(bot.apply_daily_economy(player))
+            self.assertEqual(player["money"], 3100)
+            self.assertEqual(player["economy_day"], today)
+
+            self.assertFalse(bot.apply_daily_economy(player))
+            self.assertEqual(player["money"], 3100)
+
+
+class PoliticalBalanceRegressionTests(unittest.TestCase):
+    def test_election_poll_shares_are_bounded_and_normalized(self):
+        for code in ("IR", "DE", "GB"):
+            with self.subTest(country=code):
+                player = {"c": code, "satisfaction": 50}
+                state = {"next_year": 1936, "mandate": {}, "campaign": {}}
+
+                first = government.election_polls(code, player, state, day=12345)
+                second = government.election_polls(code, player, state, day=12345)
+
+                self.assertEqual(first, second)
+                self.assertTrue(first)
+                self.assertTrue(all(0 <= share <= 100 for share in first.values()))
+                self.assertAlmostEqual(sum(first.values()), 100.0, delta=0.2)
+
+
 if __name__ == "__main__":
     unittest.main()
