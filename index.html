@@ -3428,37 +3428,75 @@
     }
 
 
-    // Audio playback is user-initiated because Telegram WebViews block autoplay.
+    // Cinematic startup cues: a blue studio signature followed by a heroic BK fanfare.
     let tgsAudioContext = null;
-    function playTgsStartupSound() {
+    let pendingSplashCue = null;
+    const splashCuePlayed = { bk: false, tgs: false };
+
+    function playSplashNotes(kind) {
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) return false;
         tgsAudioContext = tgsAudioContext || new AudioContextClass();
-        if (tgsAudioContext.state === 'suspended') tgsAudioContext.resume();
-        const ctx = tgsAudioContext, now = ctx.currentTime;
-        const master = ctx.createGain();
-        master.gain.setValueAtTime(0.0001, now);
-        master.gain.exponentialRampToValueAtTime(0.15, now + 0.06);
-        master.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
-        master.connect(ctx.destination);
-        [392, 523.25, 783.99].forEach((frequency, index) => {
-          const osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = index === 2 ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(frequency * 0.72, now + index * 0.12);
-          osc.frequency.exponentialRampToValueAtTime(frequency, now + index * 0.12 + 0.22);
-          gain.gain.setValueAtTime(0.0001, now + index * 0.12);
-          gain.gain.exponentialRampToValueAtTime(index === 2 ? 0.7 : 0.42, now + index * 0.12 + 0.035);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
-          osc.connect(gain); gain.connect(master);
-          osc.start(now + index * 0.12); osc.stop(now + 1.25);
-        });
+        const ctx = tgsAudioContext;
+        const play = () => {
+          if (splashCuePlayed[kind]) return;
+          splashCuePlayed[kind] = true;
+          const now = ctx.currentTime;
+          const master = ctx.createGain();
+          master.gain.setValueAtTime(0.0001, now);
+          master.gain.exponentialRampToValueAtTime(0.34, now + 0.045);
+          master.gain.setValueAtTime(0.34, now + 1.65);
+          master.gain.exponentialRampToValueAtTime(0.0001, now + 2.05);
+          master.connect(ctx.destination);
+
+          const notes = kind === 'tgs'
+            ? [{f:523.25,t:0,d:.42},{f:659.25,t:.16,d:.48},{f:783.99,t:.34,d:.72},{f:1046.5,t:.62,d:1.05}]
+            : [{f:392,t:0,d:.42},{f:523.25,t:.18,d:.46},{f:659.25,t:.38,d:.5},{f:783.99,t:.58,d:.5},{f:987.77,t:.82,d:.95}];
+
+          notes.forEach((note, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const at = now + note.t;
+            osc.type = kind === 'bk' ? (i < 2 ? 'sawtooth' : 'triangle') : 'sine';
+            osc.frequency.setValueAtTime(note.f, at);
+            gain.gain.setValueAtTime(0.0001, at);
+            gain.gain.exponentialRampToValueAtTime(kind === 'bk' ? 0.24 : 0.18, at + 0.035);
+            gain.gain.exponentialRampToValueAtTime(0.0001, at + note.d);
+            osc.connect(gain); gain.connect(master);
+            osc.start(at); osc.stop(at + note.d + 0.03);
+          });
+
+          if (kind === 'bk') {
+            [130.81, 196].forEach((frequency, i) => {
+              const osc = ctx.createOscillator(), gain = ctx.createGain();
+              osc.type = 'triangle'; osc.frequency.setValueAtTime(frequency, now + 0.02);
+              gain.gain.setValueAtTime(0.0001, now);
+              gain.gain.exponentialRampToValueAtTime(0.13, now + 0.08);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+              osc.connect(gain); gain.connect(master);
+              osc.start(now + 0.02); osc.stop(now + 1.2);
+            });
+          }
+        };
+        if (ctx.state === 'running') play();
+        else {
+          pendingSplashCue = kind;
+          ctx.resume().then(() => {
+            if (pendingSplashCue) {
+              const cue = pendingSplashCue;
+              pendingSplashCue = null;
+              playSplashNotes(cue);
+            }
+          }).catch(() => {});
+        }
         return true;
       } catch (error) {
-        console.warn('TGS startup audio unavailable:', error);
+        console.warn('Splash audio unavailable:', error);
         return false;
       }
     }
+
     function finishTgsSplash() {
       const splash = document.getElementById('tgs-splash');
       if (!splash || window.tgsSplashFinishScheduled) return;
@@ -3475,20 +3513,20 @@
       if (!splash) return;
       const bk = splash.querySelector('.tgs-stage-bk');
       const tgs = splash.querySelector('.tgs-stage-tgs');
+      playSplashNotes('bk');
       window.setTimeout(() => {
         bk.classList.remove('active');
         tgs.classList.add('active');
+        playSplashNotes('tgs');
       }, 3400);
     }
     window.tgsSplashStartedAt = Date.now();
     document.addEventListener('DOMContentLoaded', runTgsIntroSequence, { once: true });
     document.addEventListener('DOMContentLoaded', () => {
-      let introChimeStarted = false;
       const audio = document.getElementById('march-audio');
 
-      // Try intro chime and background music automatically on entry.
-      const tryAutomaticAudio = () => {
-        try { playTgsStartupSound(); } catch (error) {}
+      // Background music may autoplay, but startup logo cues are never replayed here.
+      const tryAutomaticMusic = () => {
         if (audio && !audio.src) {
           const source = musicSources[0] || FALLBACK_MUSIC_URL;
           if (source) audio.src = source;
@@ -3504,12 +3542,15 @@
         }
       };
 
-      // If autoplay is blocked, retry after the first real interaction anywhere.
       const retryAfterRealInteraction = () => {
-        if (introChimeStarted && audio && !audio.paused) return;
-        if (!introChimeStarted) {
-          introChimeStarted = true;
-          try { playTgsStartupSound(); } catch (error) {}
+        if (tgsAudioContext && tgsAudioContext.state === 'suspended') {
+          tgsAudioContext.resume().then(() => {
+            if (pendingSplashCue) {
+              const cue = pendingSplashCue;
+              pendingSplashCue = null;
+              playSplashNotes(cue);
+            }
+          }).catch(() => {});
         }
         if (audio && audio.paused) {
           const attempt = audio.play();
@@ -3522,7 +3563,7 @@
         }
       };
 
-      tryAutomaticAudio();
+      tryAutomaticMusic();
       document.addEventListener('pointerdown', retryAfterRealInteraction, { capture: true, passive: true });
       document.addEventListener('touchstart', retryAfterRealInteraction, { capture: true, passive: true });
       document.addEventListener('keydown', retryAfterRealInteraction, { capture: true });
