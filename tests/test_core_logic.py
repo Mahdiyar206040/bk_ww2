@@ -1,6 +1,8 @@
 """Regression tests for pure Burnt Kingdoms game logic."""
 
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from country_profiles import starting_profile
 from research import TECHS, research_action, research_slots
@@ -165,6 +167,123 @@ class TradeValidationTests(unittest.TestCase):
         self.assertIsNone(trade_mod.route_block("land", "DE", "FR"))
         self.assertIsNotNone(trade_mod.route_block("land", "GB", "FR"))
         self.assertIsNotNone(trade_mod.route_block("teleport", "DE", "FR"))
+
+
+class TradeSettlementRegressionTests(unittest.TestCase):
+    def make_context(self, players, fail_change=False):
+        saved = []
+        state_store = {}
+        def find(code):
+            item = players.get(code)
+            return (item[0], item[1]) if item else (None, None)
+        def change(player, resource, amount):
+            if fail_change:
+                raise RuntimeError("simulated inventory write failure")
+            player[resource] = int(player.get(resource, 0)) + amount
+        ctx = SimpleNamespace(
+            find=find,
+            pset=lambda uid, player: saved.append((uid, player)),
+            change=change,
+            kget=lambda key, default="": state_store.get(key, default),
+            kset=lambda key, value: state_store.__setitem__(key, value),
+            countries={"DE": {"name_fa": "آلمان"}, "FR": {"name_fa": "فرانسه"}},
+        )
+        return ctx, saved, state_store
+
+    def make_arriving_trade(self):
+        return {
+            "id": "trade-test-1", "from_code": "DE", "from_uid": 11,
+            "to_code": "FR", "to_uid": 22, "route": "land",
+            "give": {"money": 0, "resources": {"food": 10}, "equipment": {}},
+            "take": {"money": 2500, "resources": {}, "equipment": {}},
+            "manifest": {}, "status": "in_transit",
+            "arrive_at": 100, "return_at": 300, "created_at": 1,
+        }
+
+    def test_arrival_delivers_both_sides_once_and_moves_convoy_to_returning(self):
+        players = {
+            "DE": (11, {"c": "DE", "money": 1000}),
+            "FR": (22, {"c": "FR", "food": 3}),
+        }
+        ctx, saved, _ = self.make_context(players)
+        state = {"trades": [self.make_arriving_trade()]}
+        fake_news = SimpleNamespace(news_add=Mock())
+
+        with patch.dict("sys.modules", {"news": fake_news}):
+            changed = trade_mod.process(ctx, state, now=150)
+
+        self.assertTrue(changed)
+        self.assertEqual(state["trades"][0]["status"], "returning")
+        saved_players = {uid: player for uid, player in saved}
+        self.assertEqual(saved_players[22]["food"], 13)
+        self.assertEqual(saved_players[11]["money"], 3500)
+        self.assertEqual(len(saved), 2)
+
+        changed_again = trade_mod.process(ctx, state, now=200)
+        self.assertFalse(changed_again)
+        self.assertEqual(len(saved), 2)
+
+    def test_arrival_waits_without_partial_delivery_when_recipient_is_missing(self):
+        players = {"DE": (11, {"c": "DE", "money": 1000})}
+        ctx, saved, _ = self.make_context(players)
+        state = {"trades": [self.make_arriving_trade()]}
+
+        changed = trade_mod.process(ctx, state, now=150)
+
+        self.assertFalse(changed)
+        self.assertEqual(state["trades"][0]["status"], "in_transit")
+        self.assertEqual(saved, [])
+
+    def test_failed_delivery_preparation_keeps_both_accounts_unmodified(self):
+        players = {
+            "DE": (11, {"c": "DE", "money": 1000}),
+            "FR": (22, {"c": "FR", "food": 3}),
+        }
+        ctx, saved, _ = self.make_context(players, fail_change=True)
+        state = {"trades": [self.make_arriving_trade()]}
+
+        changed = trade_mod.process(ctx, state, now=150)
+
+        self.assertFalse(changed)
+        self.assertEqual(state["trades"][0]["status"], "in_transit")
+        self.assertEqual(players["DE"][1]["money"], 1000)
+        self.assertEqual(players["FR"][1]["food"], 3)
+        self.assertEqual(saved, [])
+
+    def test_expired_offer_is_closed_and_not_delivered(self):
+        trade = self.make_arriving_trade()
+        trade.update({"status": "pending", "expires_at": 100})
+        players = {
+            "DE": (11, {"c": "DE", "money": 1000}),
+            "FR": (22, {"c": "FR", "food": 3}),
+        }
+        ctx, saved, _ = self.make_context(players)
+        state = {"trades": [trade]}
+
+        changed = trade_mod.process(ctx, state, now=150)
+
+        self.assertTrue(changed)
+        self.assertEqual(trade["status"], "expired")
+        self.assertEqual(trade["closed_at"], 150)
+        self.assertEqual(saved, [])
+
+    def test_returned_convoy_is_marked_delivered_without_second_payout(self):
+        trade = self.make_arriving_trade()
+        trade.update({"status": "returning", "return_at": 100, "delivered_at": 90})
+        players = {
+            "DE": (11, {"c": "DE", "money": 3500}),
+            "FR": (22, {"c": "FR", "food": 13}),
+        }
+        ctx, saved, _ = self.make_context(players)
+        state = {"trades": [trade]}
+
+        changed = trade_mod.process(ctx, state, now=150)
+
+        self.assertTrue(changed)
+        self.assertEqual(trade["status"], "delivered")
+        self.assertEqual(players["DE"][1]["money"], 3500)
+        self.assertEqual(players["FR"][1]["food"], 13)
+        self.assertEqual(saved, [])
 
 
 if __name__ == "__main__":
