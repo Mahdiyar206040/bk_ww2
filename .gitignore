@@ -3,3 +3,9 @@ __pycache__/
 *.db
 .env
 .venv/
+
+# Local database exports and backup artifacts (never commit player data)
+*.dump
+*.backup
+*.sql.gz
+backups/
