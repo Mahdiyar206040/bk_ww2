@@ -15,7 +15,7 @@ authorize production database changes, season resets, or live load testing.
   that the database is reachable or writable.
 - `GET /api/catalog` is a read-only application smoke check for public game
   metadata. It is not a player-authenticated gameplay test.
-- Review Render service events, deploy history, and application logs after a
+- Review hosting-provider service events, deploy history, and application logs after a
   deployment. Alert on repeated process restarts, uncaught exceptions, failed
   deployments, and sustained health-check failures.
 - Never put bot tokens, database URLs, Telegram initData, user IDs, or player
@@ -25,7 +25,7 @@ authorize production database changes, season resets, or live load testing.
 - فیلد `database_configured` فقط تنظیم‌شدن متغیر اتصال را نشان می‌دهد، نه دسترسی
   یا امکان نوشتن در دیتابیس.
 - مسیر `/api/catalog` یک بررسی فقط‌خواندنی برای اطلاعات عمومی بازی است.
-- پس از انتشار، رویدادها، تاریخچهٔ Deploy و گزارش‌های Render را بررسی کنید.
+- پس از انتشار، رویدادها، تاریخچهٔ Deploy و گزارش‌های ارائه‌دهندهٔ هاست را بررسی کنید.
 - رمزها، دادهٔ ورود تلگرام و اطلاعات بازیکنان نباید وارد گزارش‌ها شوند.
 
 ## 2. Read-only smoke check | بررسی سریع فقط‌خواندنی
