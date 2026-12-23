@@ -1689,6 +1689,17 @@ def auth(init_data):
             print(f"[auth-fail] hash mismatch; fields={sorted(fields)}")
             return None
 
+        # Reject stale or implausibly future Telegram initData even with a valid HMAC.
+        try:
+            auth_timestamp = int(fields.get("auth_date", ""))
+        except (TypeError, ValueError):
+            return None
+        current_timestamp = int(time.time())
+        if auth_timestamp <= 0 or auth_timestamp > current_timestamp + 60:
+            return None
+        if current_timestamp - auth_timestamp > 24 * 60 * 60:
+            return None
+
         if "user" in fields:
             return json.loads(fields["user"])
         return {"id": int(fields.get("id", 1001)), "first_name": "کاربر"}
