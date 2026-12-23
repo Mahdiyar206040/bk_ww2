@@ -5,9 +5,13 @@ a developer or production database.
 """
 
 import asyncio
+import hashlib
+import hmac
+import json
 import os
 import tempfile
 from unittest.mock import AsyncMock, patch
+from urllib.parse import urlencode
 
 _TEST_DB_DIR = tempfile.mkdtemp(prefix="bk-ww2-http-tests-")
 os.environ["DB_PATH"] = os.path.join(_TEST_DB_DIR, "http-tests.sqlite3")
@@ -283,6 +287,47 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertIn("err", await response.json())
         membership_mock.assert_not_awaited()
 
+    @staticmethod
+    def _signed_init_data(token, user_value):
+        fields = {
+            "auth_date": "1798000000",
+            "user": user_value,
+            "query_id": "AAE-test-query",
+        }
+        check_string = "\n".join(f"{key}={value}" for key, value in sorted(fields.items()))
+        secret = hmac.new(b"WebAppData", token.encode("utf-8"), hashlib.sha256).digest()
+        fields["hash"] = hmac.new(secret, check_string.encode("utf-8"), hashlib.sha256).hexdigest()
+        return urlencode(fields)
+
+    def test_auth_accepts_correctly_signed_telegram_init_data(self):
+        token = "ci-auth-token"
+        user_json = json.dumps({"id": 83001, "first_name": "CI"}, separators=(",", ":"))
+        signed = self._signed_init_data(token, user_json)
+        with patch.object(bot, "TOKEN", token):
+            user = bot.auth(signed)
+        self.assertEqual(user, {"id": 83001, "first_name": "CI"})
+
+    def test_auth_rejects_init_data_when_user_field_is_tampered(self):
+        token = "ci-auth-token"
+        user_json = json.dumps({"id": 83002}, separators=(",", ":"))
+        signed = self._signed_init_data(token, user_json).replace("83002", "83003")
+        with patch.object(bot, "TOKEN", token):
+            user = bot.auth(signed)
+        self.assertIsNone(user)
+
+    def test_auth_rejects_malformed_user_json_even_with_valid_signature(self):
+        token = "ci-auth-token"
+        signed = self._signed_init_data(token, "{not-json")
+        with patch.object(bot, "TOKEN", token):
+            user = bot.auth(signed)
+        self.assertIsNone(user)
+
+    def test_auth_rejects_signed_payload_without_user_identity(self):
+        token = "ci-auth-token"
+        signed = self._signed_init_data(token, json.dumps({"first_name": "No ID"}))
+        with patch.object(bot, "TOKEN", token):
+            user = bot.auth(signed)
+        self.assertIsNone(user)
 
 if __name__ == "__main__":
     import unittest
