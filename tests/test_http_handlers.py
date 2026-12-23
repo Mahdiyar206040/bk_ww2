@@ -40,10 +40,12 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         response = await self.client.request("GET", "/health")
 
         self.assertEqual(response.status, 200)
-        self.assertEqual(
-            await response.json(),
-            {"status": "ok", "app": "bk_ww2"},
-        )
+        payload = await response.json()
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["app"], "bk_ww2")
+        self.assertIsInstance(payload["uptime_seconds"], int)
+        self.assertGreaterEqual(payload["uptime_seconds"], 0)
+        self.assertIsInstance(payload["database_configured"], bool)
 
     async def test_public_catalog_contains_game_metadata(self):
         response = await self.client.request("GET", "/api/catalog")
