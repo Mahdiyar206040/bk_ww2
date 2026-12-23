@@ -359,10 +359,14 @@ def process(ctx, state, now=None, save=False):
             # leave one country's inventory changed while the trade remains in transit.
             import copy
             prepared = []
-            for ruid, rplayer, bundle in deliveries:
-                updated_player = copy.deepcopy(rplayer)
-                _move_in(ctx, updated_player, bundle, t.get("manifest") or {})
-                prepared.append((ruid, updated_player))
+            try:
+                for ruid, rplayer, bundle in deliveries:
+                    updated_player = copy.deepcopy(rplayer)
+                    _move_in(ctx, updated_player, bundle, t.get("manifest") or {})
+                    prepared.append((ruid, updated_player))
+            except Exception as exc:
+                print(f"[trade-delivery-retry] {t.get('id', '')}: {exc}")
+                continue
             for ruid, updated_player in prepared:
                 ctx.pset(ruid, updated_player)
             t["status"], t["delivered_at"] = "returning", now
