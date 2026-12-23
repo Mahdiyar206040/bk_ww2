@@ -3485,27 +3485,53 @@
     document.addEventListener('DOMContentLoaded', runTgsIntroSequence, { once: true });
     document.addEventListener('DOMContentLoaded', () => {
       const soundButton = document.getElementById('tgs-sound-toggle');
-      if (soundButton) soundButton.addEventListener('click', () => {
+      const splash = document.getElementById('tgs-splash');
+      if (!splash) return;
+
+      let soundActivated = false;
+      const activateSplashSound = () => {
+        if (soundActivated) return;
         const tonePlayed = playTgsStartupSound();
         const audio = document.getElementById('march-audio');
+        let playbackPromise = null;
+
         if (audio) {
-          if (!audio.src) audio.src = musicSources[0] || FALLBACK_MUSIC_URL;
-          const playback = audio.play();
-          if (playback && typeof playback.then === 'function') {
-            playback.then(() => {
-              isAudioPlaying = !audio.paused;
-              updateAudioUI();
-              soundButton.textContent = isAudioPlaying ? '✓ صدای شروع و موسیقی فعال شد' : 'صدای شروع پخش شد';
-            }).catch(() => {
-              isAudioPlaying = false;
-              updateAudioUI();
-              soundButton.textContent = tonePlayed ? '✓ صدای شروع پخش شد؛ موسیقی در دسترس نیست' : 'برای پخش صدا دوباره لمس کنید';
-            });
-          }
-        } else {
-          soundButton.textContent = tonePlayed ? '✓ صدای شروع پخش شد' : 'صدای شروع در دسترس نیست';
+          const source = musicSources[0] || FALLBACK_MUSIC_URL;
+          if (!audio.src && source) audio.src = source;
+          // play() is called synchronously inside the real tap gesture.
+          if (audio.src) playbackPromise = audio.play();
         }
+
+        if (playbackPromise && typeof playbackPromise.then === 'function') {
+          playbackPromise.then(() => {
+            soundActivated = true;
+            isAudioPlaying = !audio.paused;
+            updateAudioUI();
+            if (soundButton) {
+              soundButton.textContent = isAudioPlaying ? '✓ صدا فعال شد' : '♫ فعال‌سازی صدا';
+              soundButton.disabled = isAudioPlaying;
+            }
+          }).catch(() => {
+            isAudioPlaying = false;
+            updateAudioUI();
+            if (soundButton) soundButton.textContent = tonePlayed
+              ? 'صدای شروع پخش شد؛ برای موسیقی دوباره لمس کنید'
+              : 'برای فعال‌سازی صدا دوباره لمس کنید';
+          });
+        } else if (tonePlayed) {
+          soundActivated = true;
+          if (soundButton) soundButton.textContent = '✓ صدای شروع پخش شد';
+        } else if (soundButton) {
+          soundButton.textContent = 'برای فعال‌سازی صدا دوباره لمس کنید';
+        }
+      };
+
+      // Any real tap on the intro screen unlocks audio; no fake interaction.
+      splash.addEventListener('pointerdown', activateSplashSound, { passive: true });
+      splash.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') activateSplashSound();
       });
+      if (soundButton) soundButton.textContent = '♫ برای ورود با صدا، صفحه را لمس کنید';
     });
 
     async function init() {
