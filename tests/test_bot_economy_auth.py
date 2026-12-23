@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import json
 import os
+import sqlite3
 import tempfile
 import unittest
 from unittest import mock
@@ -409,6 +410,157 @@ class GovernmentAndWorldEventRegressionTests(unittest.TestCase):
         saved_state = json.loads(store["world_events_state"])
         self.assertEqual(saved_state, {"_season": "1"})
         self.assertNotIn("nobel-literature-1934", saved_state)
+
+
+
+class DatabasePersistenceIntegrationTests(unittest.TestCase):
+    """Exercise the real database module against a disposable on-disk SQLite DB."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.original_db = database.db
+        cls.original_backend = database.USE_POSTGRES
+        cls.temp_dir = tempfile.TemporaryDirectory(prefix="bk-ww2-db-integration-")
+        cls.db_path = os.path.join(cls.temp_dir.name, "integration.sqlite3")
+        database.USE_POSTGRES = False
+        cls.connection = sqlite3.connect(cls.db_path, timeout=30)
+        cls.connection.row_factory = sqlite3.Row
+        cls.connection.execute("PRAGMA foreign_keys=ON")
+        cls.connection.execute("PRAGMA busy_timeout=30000")
+        database.db = cls.connection
+        database.init_db()
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            database.db.close()
+        finally:
+            database.db = cls.original_db
+            database.USE_POSTGRES = cls.original_backend
+            cls.temp_dir.cleanup()
+
+    def setUp(self):
+        for table in (
+            "settings", "players", "country_catalog", "country_politics",
+            "season_history", "audit_log",
+        ):
+            database.db.execute(f"DELETE FROM {table}")
+        database.db.commit()
+        database.init_db()
+
+    def test_schema_initialization_is_idempotent(self):
+        database.init_db()
+        database.init_db()
+
+        self.assertEqual(database.kget("schema_version"), "3")
+        self.assertEqual(database.kget("season"), "wait")
+        self.assertEqual(database.kget("season_number"), "1")
+        self.assertEqual(
+            database.db.execute("SELECT COUNT(*) FROM settings").fetchone()[0], 3
+        )
+
+    def test_settings_and_player_records_survive_connection_reopen(self):
+        player = {
+            "c": "IR",
+            "username": "PersistentTester",
+            "money": 725_000,
+            "research": {"done": ["industry_1"], "active": []},
+        }
+        database.kset("integration_marker", "saved")
+        database.pset(910000001, player)
+
+        database.db.close()
+        reopened = sqlite3.connect(self.db_path, timeout=30)
+        reopened.row_factory = sqlite3.Row
+        reopened.execute("PRAGMA foreign_keys=ON")
+        database.db = reopened
+
+        self.assertEqual(database.kget("integration_marker"), "saved")
+        self.assertEqual(database.pget(910000001), player)
+        self.assertEqual(database.find_player_by_country("ir"), (910000001, player))
+        self.assertEqual(database.find_uid_by_username("@persistenttester"), 910000001)
+
+    def test_player_upsert_and_country_uniqueness_are_enforced(self):
+        database.pset(910000002, {"c": "DE", "money": 100})
+        database.pset(910000002, {"c": "DE", "money": 250})
+
+        self.assertEqual(database.pget(910000002)["money"], 250)
+        with self.assertRaises(sqlite3.IntegrityError):
+            database.pset(910000003, {"c": "de", "money": 999})
+
+        self.assertIsNone(database.pget(910000003))
+        self.assertEqual(database.find_player_by_country("DE")[0], 910000002)
+
+    def test_player_delete_and_active_player_listing(self):
+        database.pset(910000004, {"c": "FR", "money": 50})
+        database.pset(910000005, {"c": "", "username": "unassigned"})
+
+        self.assertEqual(database.all_players(), [(910000004, {"c": "FR", "money": 50})])
+        database.pdel(910000004)
+
+        self.assertIsNone(database.pget(910000004))
+        self.assertEqual(database.all_players(), [])
+
+    def test_country_catalog_sync_round_trips_and_rejects_invalid_government(self):
+        countries = {
+            "ir": {"name": "Iran", "government_type": "monarchy", "population": 10},
+            "de": {"name": "Germany", "government_type": "fascism", "population": 20},
+        }
+
+        stored = database.sync_country_catalog(countries)
+
+        self.assertEqual(set(stored), {"IR", "DE"})
+        self.assertEqual(stored["IR"]["government_type"], "monarchy")
+        self.assertEqual(stored["DE"]["name"], "Germany")
+        with self.assertRaises(ValueError):
+            database.sync_country_catalog({
+                "XX": {"name": "Invalid", "government_type": "unknown"}
+            })
+
+    def test_country_politics_is_normalized_and_updated(self):
+        database.save_country_politics(" ir ", {"parties": {"communism": 40}})
+        database.save_country_politics("IR", {"parties": {"communism": 45}})
+
+        self.assertEqual(
+            database.load_country_politics(),
+            {"IR": {"parties": {"communism": 45}}},
+        )
+        with self.assertRaises(ValueError):
+            database.save_country_politics(" ", {"parties": {}})
+
+    def test_season_reset_preserves_profiles_and_writes_history_and_audit(self):
+        assigned = {
+            "c": "IR",
+            "alive": False,
+            "money": 880_000,
+            "research": {"done": ["industry_1"]},
+            "last_country": "TR",
+        }
+        unassigned = {"c": "", "username": "returning-player", "money": 120_000}
+        database.pset(910000006, assigned)
+        database.pset(910000007, unassigned)
+
+        new_season, released = database.reset_season(actor_id=777)
+
+        self.assertEqual((new_season, released), (2, 1))
+        self.assertEqual(database.kget("season"), "wait")
+        self.assertEqual(database.kget("season_number"), "2")
+        reset_profile = database.pget(910000006)
+        self.assertEqual(reset_profile["money"], 880_000)
+        self.assertEqual(reset_profile["c"], "")
+        self.assertTrue(reset_profile["alive"])
+        self.assertNotIn("research", reset_profile)
+        self.assertNotIn("last_country", reset_profile)
+        self.assertEqual(database.pget(910000007), unassigned)
+        self.assertEqual(database.all_players(), [])
+        history = database.db.execute(
+            "SELECT season_number, action, actor_id FROM season_history"
+        ).fetchone()
+        audit = database.db.execute(
+            "SELECT actor_id, action, target FROM audit_log"
+        ).fetchone()
+        self.assertEqual(tuple(history), (2, "reset", 777))
+        self.assertEqual(tuple(audit), (777, "season_reset", "2"))
 
 
 if __name__ == "__main__":
