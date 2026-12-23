@@ -4,6 +4,7 @@ import unittest
 
 from country_profiles import starting_profile
 from research import TECHS, research_action, research_slots
+import trade as trade_mod
 from trade import distance_km, route_block
 
 
@@ -127,6 +128,43 @@ class ResearchLogicTests(unittest.TestCase):
         self.assertEqual(message, "این فناوری در حال پژوهش نیست.")
         self.assertEqual(money["value"], 100_000)
         self.assertEqual(player["research"]["active"], [])
+
+
+class TradeValidationTests(unittest.TestCase):
+    def test_trade_bundle_rejects_non_object_input_as_empty_bundle(self):
+        self.assertEqual(
+            trade_mod._clean_bundle(["oil", 500]),
+            {"money": 0, "resources": {}, "equipment": {}},
+        )
+
+    def test_trade_bundle_filters_unknown_negative_and_non_numeric_resources(self):
+        bundle = trade_mod._clean_bundle({
+            "money": -500,
+            "resources": {"oil": "12", "unknown": 50, "food": -3, "iron": "many"},
+            "equipment": {},
+        })
+
+        self.assertEqual(bundle, {
+            "money": 0,
+            "resources": {"oil": 12},
+            "equipment": {},
+        })
+
+    def test_trade_bundle_keeps_only_positive_valid_equipment_quantities(self):
+        bundle = trade_mod._clean_bundle({
+            "equipment": {"rifle_1936": "4", "bad": "invalid", "zero": 0, "": 9},
+        })
+
+        self.assertEqual(bundle["equipment"], {"rifle_1936": 4})
+
+    def test_sea_trade_is_rejected_when_either_country_is_landlocked(self):
+        self.assertIsNotNone(trade_mod.route_block("sea", "CH", "GB"))
+        self.assertIsNone(trade_mod.route_block("sea", "FR", "GB"))
+
+    def test_land_trade_requires_connected_home_territory(self):
+        self.assertIsNone(trade_mod.route_block("land", "DE", "FR"))
+        self.assertIsNotNone(trade_mod.route_block("land", "GB", "FR"))
+        self.assertIsNotNone(trade_mod.route_block("teleport", "DE", "FR"))
 
 
 if __name__ == "__main__":
