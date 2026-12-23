@@ -6,6 +6,7 @@ a developer or production database.
 
 import os
 import tempfile
+from unittest.mock import patch
 
 _TEST_DB_DIR = tempfile.mkdtemp(prefix="bk-ww2-http-tests-")
 os.environ["DB_PATH"] = os.path.join(_TEST_DB_DIR, "http-tests.sqlite3")
@@ -50,9 +51,13 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertIn("IR", payload["countries"])
 
     async def test_api_rejects_missing_telegram_init_data_with_json_401(self):
-        response = await self.client.request(
-            "POST", "/api/state", json={"init": ""}
-        )
+        # Production rejects empty initData when a bot token is configured.
+        # Force that production auth mode only for this request; the rest of the
+        # test suite keeps the local tokenless-development behavior.
+        with patch.object(bot, "TOKEN", "ci-test-token"):
+            response = await self.client.request(
+                "POST", "/api/state", json={"init": ""}
+            )
 
         self.assertEqual(response.status, 401)
         payload = await response.json()
@@ -60,12 +65,15 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertNotIn("text/html", response.headers.get("Content-Type", ""))
 
     async def test_api_rejects_malformed_json_without_html_error_page(self):
-        response = await self.client.request(
-            "POST",
-            "/api/state",
-            data="this is not json",
-            headers={"Content-Type": "application/json"},
-        )
+        # Invalid JSON becomes an empty body; verify it is rejected in the
+        # same production auth mode used by the deployed Mini App.
+        with patch.object(bot, "TOKEN", "ci-test-token"):
+            response = await self.client.request(
+                "POST",
+                "/api/state",
+                data="this is not json",
+                headers={"Content-Type": "application/json"},
+            )
 
         self.assertEqual(response.status, 401)
         payload = await response.json()
