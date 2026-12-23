@@ -8,7 +8,7 @@ The format follows the principles of Keep a Changelog, and the project uses Sema
 
 این فایل از ساختار Keep a Changelog پیروی می‌کند و نسخه‌ها تا حد امکان بر اساس Semantic Versioning شماره‌گذاری می‌شوند.
 
-## [Unreleased] | در حال توسعه
+## Unreleased | در حال توسعه
 
 ### Added | افزوده‌شده
 - Contribution guidelines and a documented release process.
@@ -17,7 +17,7 @@ The format follows the principles of Keep a Changelog, and the project uses Sema
 ### Changed | تغییرکرده
 - Repository documentation now includes a changelog and contributor entry points.
 
-## [0.1.0] - 2026-12-23
+## 0.1.0 - 2026-12-23
 
 Initial documented project baseline. This entry records the state of the project at the first release-preparation milestone; it does not by itself mean that a GitHub Release has been published.
 
@@ -56,6 +56,3 @@ Initial documented project baseline. This entry records the state of the project
 - **PATCH** (0.0.X): backward-compatible bug fixes, small corrections, and security fixes.
 
 نسخهٔ اصلی برای تغییرات ناسازگار، نسخهٔ فرعی برای قابلیت‌های جدید سازگار و نسخهٔ اصلاحی برای رفع اشکال‌های سازگار افزایش می‌یابد.
-
-[Unreleased]: https://github.com/Mahdiyar206040/bk_ww2/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/Mahdiyar206040/bk_ww2/tree/v0.1.0
