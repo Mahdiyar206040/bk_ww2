@@ -1,0 +1,66 @@
+name: Deploy staging (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      staging_url:
+        description: HTTPS base URL of the separate Render staging service
+        required: true
+        type: string
+      confirm_deploy:
+        description: Confirm that this is a staging-only deployment
+        required: true
+        type: choice
+        options:
+          - do-not-deploy
+          - deploy-staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bk-ww2-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-and-smoke:
+    if: inputs.confirm_deploy == 'deploy-staging'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate staging configuration
+        env:
+          RENDER_STAGING_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
+          STAGING_URL: ${{ inputs.staging_url }}
+        run: |
+          set -euo pipefail
+          if [ -z "$RENDER_STAGING_DEPLOY_HOOK" ]; then
+            echo "Missing GitHub secret RENDER_STAGING_DEPLOY_HOOK."
+            exit 1
+          fi
+          python - "$STAGING_URL" <<'PY'
+          import sys
+          from scripts.smoke_check import normalize_base_url
+          value = normalize_base_url(sys.argv[1])
+          if not value.startswith("https://"):
+              raise SystemExit("Staging URL must use HTTPS.")
+          if "bk-ww2.onrender.com" in value:
+              raise SystemExit("The production BK WW2 hostname is not accepted.")
+          PY
+
+      - name: Trigger the staging deploy hook
+        env:
+          RENDER_STAGING_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --request POST "$RENDER_STAGING_DEPLOY_HOOK" >/dev/null
+
+      - name: Wait for staging and run read-only smoke checks
+        env:
+          STAGING_URL: ${{ inputs.staging_url }}
+        run: |
+          set -euo pipefail
+          python scripts/smoke_check.py --base-url "$STAGING_URL" --retries 30 --interval 10
