@@ -7,6 +7,7 @@ They never connect to or modify the production database.
 import json
 import os
 import unittest
+from unittest.mock import patch
 
 import database
 
@@ -110,6 +111,36 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
             database.load_country_politics(),
             {"IR": {"parties": {"communism": 45}}},
         )
+
+    def test_season_reset_rolls_back_when_audit_insert_fails(self):
+        database.pset(920000011, {"c": "IR", "money": 880000, "alive": False})
+        original_execute = database._execute
+
+        def fail_on_history_insert(sql, params=()):
+            if str(sql).lstrip().upper().startswith("INSERT INTO SEASON_HISTORY"):
+                raise RuntimeError("simulated history write failure")
+            return original_execute(sql, params)
+
+        with patch.object(database, "_execute", side_effect=fail_on_history_insert):
+            with self.assertRaisesRegex(RuntimeError, "simulated history write failure"):
+                database.reset_season(actor_id=777)
+
+        self.assertEqual(database.kget("season"), "wait")
+        self.assertEqual(database.kget("season_number"), "1")
+        self.assertEqual(
+            database.pget(920000011),
+            {"c": "IR", "money": 880000, "alive": False},
+        )
+        self.assertEqual(
+            database.db.execute("SELECT COUNT(*) AS count FROM season_history").fetchone()["count"],
+            0,
+        )
+        self.assertEqual(
+            database.db.execute("SELECT COUNT(*) AS count FROM audit_log").fetchone()["count"],
+            0,
+        )
+        database.kset("reset_rollback_recovered", "yes")
+        self.assertEqual(database.kget("reset_rollback_recovered"), "yes")
 
     def test_season_reset_is_atomic_and_preserves_player_profiles(self):
         assigned = {
