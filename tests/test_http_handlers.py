@@ -4,6 +4,7 @@ The app is mounted with an isolated SQLite database so these tests never touch
 a developer or production database.
 """
 
+import asyncio
 import os
 import tempfile
 from unittest.mock import AsyncMock, patch
@@ -161,11 +162,97 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         )
 
 
-if __name__ == "__main__":
-    import unittest
+    async def _run_concurrent_economy_actions(self, player, action, bodies):
+        with (
+            patch.object(bot, "auth", return_value={"id": 82001, "first_name": "CI"}),
+            patch.object(bot, "check_user_membership", new=AsyncMock(return_value=(True, []))),
+            patch.object(bot, "kget", side_effect=lambda key, default=None: "live" if key == "season" else default),
+            patch.object(bot, "year_info", return_value={"year": 1934}),
+            patch.object(bot, "world_events_process"),
+            patch.object(bot.trade_mod, "tick"),
+            patch.object(bot, "absorb_party_bonus", return_value=False),
+            patch.object(bot, "apply_daily_economy", return_value=False),
+            patch.object(bot, "get_api_state", return_value={"test": True}),
+            patch.object(bot, "pget", return_value=player),
+            patch.object(bot, "pset") as save_player,
+        ):
+            responses = await asyncio.gather(*[
+                self.client.request(
+                    "POST", f"/api/{action}",
+                    json={"init": "signed-test-data", **body},
+                )
+                for body in bodies
+            ])
+            payloads = [await response.json() for response in responses]
 
-    unittest.main()
+        return payloads, save_player
 
+    async def test_concurrent_duplicate_loan_requests_credit_the_treasury_once(self):
+        player = {
+            "c": "IR", "alive": True, "money": 50_000, "power": 50,
+            "buildings": {"bank": 1}, "loan": 0, "vault": 0,
+            "income_base": 20_000, "satisfaction": 70,
+        }
+
+        payloads, save_player = await self._run_concurrent_economy_actions(
+            player, "economy_bank",
+            [{"kind": "loan", "amount": 100_000}, {"kind": "loan", "amount": 100_000}],
+        )
+
+        self.assertEqual(sum(bool(item.get("ok")) for item in payloads), 1)
+        self.assertEqual(player["loan"], 100_000)
+        self.assertEqual(player["money"], 150_000)
+        self.assertEqual(save_player.call_count, 1)
+
+    async def test_concurrent_deposits_cannot_overdraw_available_cash(self):
+        player = {
+            "c": "IR", "alive": True, "money": 50_000, "power": 50,
+            "buildings": {"bank": 1}, "loan": 0, "vault": 0,
+            "income_base": 20_000, "satisfaction": 70,
+        }
+
+        payloads, save_player = await self._run_concurrent_economy_actions(
+            player, "economy_bank",
+            [{"kind": "deposit", "amount": 40_000}, {"kind": "deposit", "amount": 40_000}],
+        )
+
+        self.assertEqual(sum(bool(item.get("ok")) for item in payloads), 1)
+        self.assertEqual(player["money"], 10_000)
+        self.assertEqual(player["vault"], 40_000)
+        self.assertEqual(save_player.call_count, 1)
+
+    async def test_concurrent_daily_tax_requests_pay_only_once(self):
+        player = {
+            "c": "IR", "alive": True, "money": 10_000, "power": 50,
+            "buildings": {}, "income_base": 20_000, "satisfaction": 70,
+            "tax_date": "1900-01-01",
+        }
+        original_money = player["money"]
+
+        payloads, save_player = await self._run_concurrent_economy_actions(
+            player, "economy_tax", [{}, {}],
+        )
+
+        self.assertEqual(sum(bool(item.get("ok")) for item in payloads), 1)
+        self.assertEqual(player["tax_date"], bot.datetime.now(bot.TEHRAN_TZ).date().isoformat())
+        self.assertGreater(player["money"], original_money)
+        self.assertEqual(save_player.call_count, 1)
+
+    async def test_failed_bank_operation_does_not_save_or_mutate_player(self):
+        player = {
+            "c": "IR", "alive": True, "money": 500, "power": 50,
+            "buildings": {"bank": 1}, "loan": 0, "vault": 0,
+            "income_base": 20_000, "satisfaction": 70,
+        }
+        original = dict(player)
+
+        payloads, save_player = await self._run_concurrent_economy_actions(
+            player, "economy_bank", [{"kind": "deposit", "amount": 40_000}],
+        )
+
+        self.assertFalse(payloads[0].get("ok"))
+        self.assertEqual(player, original)
+        save_player.assert_not_called()
 
     async def test_api_rejects_tampered_telegram_signature_before_membership_check(self):
         tampered = "auth_date=1&user=%7B%22id%22%3A81003%7D&hash=invalid-signature"
@@ -180,3 +267,9 @@ if __name__ == "__main__":
         self.assertEqual(response.status, 401)
         self.assertIn("err", await response.json())
         membership_mock.assert_not_awaited()
+
+
+if __name__ == "__main__":
+    import unittest
+
+    unittest.main()
