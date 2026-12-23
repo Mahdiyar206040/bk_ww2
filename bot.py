@@ -3507,15 +3507,24 @@ async def _api_handler_impl(request):
     try:
         body = await request.json()
     except Exception:
-        body = {}
+        return web.json_response(
+            {"err": "بدنهٔ درخواست باید JSON معتبر باشد.", "invalid_json": True},
+            status=400,
+        )
+
+    if not isinstance(body, dict):
+        return web.json_response(
+            {"err": "ساختار بدنهٔ درخواست نامعتبر است.", "invalid_body": True},
+            status=400,
+        )
 
     action = request.match_info.get("a", "state")
     init_data = body.get("init", "")
     user = auth(init_data)
-    if not user:
+    if not isinstance(user, dict) or not str(user.get("id", "")).isdigit():
         return web.json_response({"err": "داده‌های ورود تلگرام نامعتبر است."}, status=401)
 
-    uid = int(user.get("id", 1001))
+    uid = int(user["id"])
     season = kget("season", "pick")
 
     # Check channels membership
