@@ -167,6 +167,43 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         )
 
 
+    async def test_api_releases_global_action_lock_after_unexpected_action_error(self):
+        player = {
+            "c": "IR", "alive": True, "money": 50_000, "power": 50,
+            "buildings": {"bank": 1}, "loan": 0, "vault": 0,
+            "income_base": 20_000, "satisfaction": 70,
+            "profile_version": bot.PROFILE_VERSION,
+        }
+        with (
+            patch.object(bot, "auth", return_value={"id": 82002, "first_name": "CI"}),
+            patch.object(bot, "check_user_membership", new=AsyncMock(return_value=(True, []))),
+            patch.object(bot, "kget", side_effect=lambda key, default=None: "live" if key == "season" else default),
+            patch.object(bot, "year_info", return_value={"year": 1934}),
+            patch.object(bot, "world_events_process"),
+            patch.object(bot.trade_mod, "tick"),
+            patch.object(bot, "absorb_party_bonus", return_value=False),
+            patch.object(bot, "apply_daily_economy", return_value=False),
+            patch.object(bot, "economy_action", side_effect=[RuntimeError("transient failure"), None]),
+            patch.object(bot, "get_api_state", return_value={"test": True}),
+            patch.object(bot, "pget", return_value=player),
+            patch.object(bot, "pset") as save_player,
+        ):
+            first = await self.client.request(
+                "POST", "/api/economy_bank",
+                json={"init": "signed-test-data", "kind": "deposit", "amount": 1000},
+            )
+            first_payload = await first.json()
+            second = await self.client.request(
+                "POST", "/api/economy_bank",
+                json={"init": "signed-test-data", "kind": "deposit", "amount": 1000},
+            )
+            second_payload = await second.json()
+
+        self.assertEqual(first.status, 500, repr(first_payload))
+        self.assertTrue(first_payload.get("server_error"))
+        self.assertEqual(second.status, 200, repr(second_payload))
+        self.assertEqual(save_player.call_count, 1)
+
     async def _run_concurrent_economy_actions(self, player, action, bodies):
         action_results = []
         real_economy_action = bot.economy_action
