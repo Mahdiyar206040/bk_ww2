@@ -206,5 +206,64 @@ class TelegramAuthTests(unittest.TestCase):
         self.assertIsNone(bot.auth(init_data))
 
 
+
+class PoliticalAndIntelligenceRegressionTests(unittest.TestCase):
+    def test_party_distribution_is_normalized_to_exactly_100(self):
+        values = bot.normalize_party_values({
+            "democracy": 17.4,
+            "fascism": 28.2,
+            "communism": 54.4,
+        })
+
+        self.assertEqual(sum(values.values()), 100)
+        self.assertTrue(all(0 <= value <= 100 for value in values.values()))
+
+    def test_iran_monarchy_support_stays_between_democracy_and_communism(self):
+        saved = {"democracy": 30, "fascism": 20, "communism": 50}
+        with unittest.mock.patch.object(bot, "party_popularity_for", return_value=saved), \
+             unittest.mock.patch.dict(bot.COUNTRIES, {"IR": {"government_type": "monarchy"}}):
+            support = bot.political_support_for("IR")
+
+        self.assertEqual(sum(support.values()), 100)
+        self.assertGreater(support["monarchy"], support["democracy"])
+        self.assertLess(support["monarchy"], support["communism"])
+
+    def test_counterintelligence_security_is_clamped_to_100(self):
+        target = {
+            "intelligence_agency_established": True,
+            "intelligence": {"security_index": 120, "level": 10},
+        }
+
+        self.assertEqual(bot.intel_effective_security(target, now=1_800_000_000), 100)
+
+    def test_counterintelligence_influence_factor_has_a_floor(self):
+        self.assertEqual(bot.counterintel_influence_factor(100), 0.25)
+        self.assertEqual(bot.counterintel_influence_factor(0), 1.0)
+        self.assertEqual(bot.counterintel_influence_factor(-50), 1.0)
+
+    def test_detained_spy_records_capture_source_and_clears_active_mission(self):
+        player = {"c": "DE"}
+        target = {"c": "FR"}
+        spy = {
+            "id": "spy-test-1",
+            "portrait": 3,
+            "status": "infiltrating",
+            "mission_id": "mission-7",
+            "infiltration_id": "infiltration-2",
+        }
+
+        bot.detain_spy(12345, player, spy, 67890, target, now=1_800_000_000)
+
+        self.assertEqual(spy["status"], "detained")
+        self.assertEqual(spy["captured_by"], "FR")
+        self.assertNotIn("mission_id", spy)
+        self.assertNotIn("infiltration_id", spy)
+        detained = target["intelligence"]["detained_spies"]
+        self.assertEqual(len(detained), 1)
+        self.assertEqual(detained[0]["source_uid"], 12345)
+        self.assertEqual(detained[0]["source_code"], "DE")
+        self.assertEqual(detained[0]["id"], "spy-test-1")
+
+
 if __name__ == "__main__":
     unittest.main()
