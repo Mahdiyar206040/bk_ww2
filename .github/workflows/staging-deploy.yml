@@ -16,6 +16,7 @@ on:
           - deploy-staging
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
