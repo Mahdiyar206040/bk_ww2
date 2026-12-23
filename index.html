@@ -1583,9 +1583,46 @@
     .party-boost,.party-ban{flex:0 0 auto;padding:7px 10px;font-size:11px}.party-ban{border-color:rgba(220,70,70,.35);color:#fca5a5}.party-row.is-banned{opacity:.72}.party-row.is-banned .party-bar i{filter:grayscale(1)}
     .party-ruling{flex:0 0 auto;font-size:10px;color:var(--text-muted);padding:4px 8px;border:1px dashed rgba(148,163,184,.35);border-radius:8px}
     .party-cooldown{margin-top:8px;font-size:11px;color:var(--text-muted);text-align:center}
+  
+    /* TGS cinematic startup screen */
+    #tgs-splash{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#071b3d 0%,#030914 42%,#010308 78%);opacity:1;visibility:visible;transition:opacity .75s ease,visibility .75s ease}
+    #tgs-splash::before,#tgs-splash::after{content:"";position:absolute;width:min(90vw,620px);height:min(90vw,620px);border:1px solid rgba(0,132,255,.13);border-radius:50%;box-shadow:0 0 70px rgba(0,106,255,.08),inset 0 0 70px rgba(0,106,255,.05);animation:tgs-ring 9s linear infinite}
+    #tgs-splash::after{width:min(72vw,490px);height:min(72vw,490px);border-style:dashed;animation-duration:18s;animation-direction:reverse}
+    #tgs-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .tgs-splash-logo{position:relative;z-index:1;width:min(76vw,370px);height:auto;overflow:visible;filter:drop-shadow(0 0 18px rgba(0,115,255,.42));animation:tgs-logo-in 1.15s cubic-bezier(.16,1,.3,1) both,tgs-logo-float 3.8s 1.15s ease-in-out infinite}
+    .tgs-splash-name{position:relative;z-index:1;margin-top:22px;color:#f5f9ff;font-size:clamp(17px,4vw,23px);font-weight:900;letter-spacing:.34em;text-shadow:0 0 22px rgba(0,132,255,.75);animation:tgs-fade-up .8s .35s both}
+    .tgs-splash-sub{position:relative;z-index:1;margin-top:8px;color:#83baff;font-size:10px;letter-spacing:.28em;font-weight:700;animation:tgs-fade-up .8s .5s both}
+    .tgs-loader-track{position:relative;z-index:1;width:min(58vw,230px);height:3px;margin-top:35px;overflow:hidden;border-radius:8px;background:rgba(95,154,225,.2);box-shadow:0 0 15px rgba(0,115,255,.2)}
+    .tgs-loader-track i{display:block;width:38%;height:100%;border-radius:8px;background:linear-gradient(90deg,#0874ff,#7beaff,#0874ff);box-shadow:0 0 13px #168cff;animation:tgs-progress 1.45s ease-in-out infinite}
+    .tgs-loading-label{position:relative;z-index:1;margin-top:13px;color:#8da8c8;font-size:11px;letter-spacing:.08em}
+    #tgs-sound-toggle{position:relative;z-index:2;margin-top:25px;padding:9px 16px;border:1px solid rgba(87,163,255,.38);border-radius:30px;background:rgba(5,24,51,.72);color:#c7e4ff;font:600 11px Arial,sans-serif;cursor:pointer;backdrop-filter:blur(8px)}
+    #tgs-sound-toggle:active{transform:scale(.97)}
+    @keyframes tgs-ring{to{transform:rotate(360deg)}}
+    @keyframes tgs-logo-in{0%{opacity:0;transform:scale(.55) translateY(28px);filter:blur(12px)}65%{opacity:1;transform:scale(1.05);filter:blur(0) drop-shadow(0 0 30px rgba(0,140,255,.75))}100%{transform:scale(1);filter:drop-shadow(0 0 18px rgba(0,115,255,.42))}}
+    @keyframes tgs-logo-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    @keyframes tgs-fade-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes tgs-progress{0%{transform:translateX(-130%)}100%{transform:translateX(360%)}}
+    @media(prefers-reduced-motion:reduce){#tgs-splash::before,#tgs-splash::after,.tgs-splash-logo,.tgs-splash-name,.tgs-splash-sub,.tgs-loader-track i{animation:none!important}}
+
   </style>
 </head>
 <body>
+
+  <div id="tgs-splash" role="status" aria-label="در حال بارگذاری Timsar Games Studio">
+    <svg class="tgs-splash-logo" viewBox="0 0 640 500" role="img" aria-label="TGS logo">
+      <defs><linearGradient id="tgs-silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#e7efff"/><stop offset="1" stop-color="#7f9bc9"/></linearGradient><linearGradient id="tgs-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00eaff"/><stop offset=".45" stop-color="#087cff"/><stop offset="1" stop-color="#071f9e"/></linearGradient></defs>
+      <path d="M555 8 300 210 430 202 205 492 355 285 230 293Z" fill="url(#tgs-blue)" stroke="#168cff" stroke-width="2"/>
+      <path d="M86 200H235L191 239H151V365L111 407V239H12Z" fill="url(#tgs-silver)" stroke="#a9cfff" stroke-width="2"/>
+      <path d="M275 200H420L377 239H305C270 239 247 264 247 293S269 345 303 345H359V309H293L333 274H397L415 315C430 353 409 382 374 382H293C229 382 194 340 194 292S229 200 275 200Z" fill="url(#tgs-silver)" stroke="#a9cfff" stroke-width="2"/>
+      <path d="M463 200H625L583 239H476C460 239 455 249 455 258S462 274 478 274H558C606 274 627 294 627 328S604 382 555 382H394L440 343H548C565 343 573 336 573 326S565 310 548 310H474C429 310 407 286 407 255S429 200 463 200Z" fill="url(#tgs-silver)" stroke="#a9cfff" stroke-width="2"/>
+    </svg>
+    <div class="tgs-splash-name">T I M S A R</div>
+    <div class="tgs-splash-sub">G A M E S &nbsp; S T U D I O</div>
+    <div class="tgs-loader-track"><i></i></div>
+    <div class="tgs-loading-label">آماده‌سازی میدان نبرد...</div>
+    <button id="tgs-sound-toggle" type="button">♫ فعال‌سازی صدای شروع</button>
+  </div>
+
 
   <!-- Audio Element -->
   <audio id="march-audio" preload="auto" autoplay loop playsinline></audio>
@@ -3375,6 +3412,57 @@
       if (data.default_music) S.bg_music = data.default_music;
     }
 
+
+    // Audio playback is user-initiated because Telegram WebViews block autoplay.
+    let tgsAudioContext = null;
+    function playTgsStartupSound() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return false;
+        tgsAudioContext = tgsAudioContext || new AudioContextClass();
+        if (tgsAudioContext.state === 'suspended') tgsAudioContext.resume();
+        const ctx = tgsAudioContext, now = ctx.currentTime;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.exponentialRampToValueAtTime(0.15, now + 0.06);
+        master.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+        master.connect(ctx.destination);
+        [392, 523.25, 783.99].forEach((frequency, index) => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = index === 2 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(frequency * 0.72, now + index * 0.12);
+          osc.frequency.exponentialRampToValueAtTime(frequency, now + index * 0.12 + 0.22);
+          gain.gain.setValueAtTime(0.0001, now + index * 0.12);
+          gain.gain.exponentialRampToValueAtTime(index === 2 ? 0.7 : 0.42, now + index * 0.12 + 0.035);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+          osc.connect(gain); gain.connect(master);
+          osc.start(now + index * 0.12); osc.stop(now + 1.25);
+        });
+        return true;
+      } catch (error) {
+        console.warn('TGS startup audio unavailable:', error);
+        return false;
+      }
+    }
+    function finishTgsSplash() {
+      const splash = document.getElementById('tgs-splash');
+      if (!splash) return;
+      const elapsed = Date.now() - (window.tgsSplashStartedAt || Date.now());
+      window.setTimeout(() => {
+        splash.classList.add('is-hidden');
+        window.setTimeout(() => splash.remove(), 850);
+      }, Math.max(0, 1700 - elapsed));
+    }
+    window.tgsSplashStartedAt = Date.now();
+    document.addEventListener('DOMContentLoaded', () => {
+      const soundButton = document.getElementById('tgs-sound-toggle');
+      if (soundButton) soundButton.addEventListener('click', () => {
+        const played = playTgsStartupSound();
+        soundButton.textContent = played ? '✓ صدای شروع پخش شد' : 'صدای شروع در دسترس نیست';
+        soundButton.disabled = true;
+      }, { once: true });
+    });
+
     async function init() {
       if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
       // Attempt audible autoplay immediately, before asynchronous API requests.
@@ -3392,7 +3480,8 @@
         const grid = document.getElementById('countries-grid');
         if (grid && !grid.children.length) grid.innerHTML = '<div style="grid-column:1/-1;padding:20px;text-align:center;color:#fecaca">بارگذاری کشورها با خطا مواجه شد. صفحه را دوباره باز کنید.</div>';
       } finally {
-        try { onStateUpdated(); } catch (err) { console.error('Phase rendering failed:', err); }
+        finishTgsSplash();
+        try { onStateUpdated(); catch (err) { console.error('Phase rendering failed:', err); }
         setupAudio();
         // Refresh the season phase and country ownership while the Mini App remains open.
         window.setInterval(() => { if (!document.hidden) fetchState({ background: true }); }, 15000);
