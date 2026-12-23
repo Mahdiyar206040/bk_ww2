@@ -165,3 +165,18 @@ if __name__ == "__main__":
     import unittest
 
     unittest.main()
+
+
+    async def test_api_rejects_tampered_telegram_signature_before_membership_check(self):
+        tampered = "auth_date=1&user=%7B%22id%22%3A81003%7D&hash=invalid-signature"
+        with (
+            patch.object(bot, "TOKEN", "ci-test-token"),
+            patch.object(bot, "check_user_membership", new=AsyncMock()) as membership_mock,
+        ):
+            response = await self.client.request(
+                "POST", "/api/state", json={"init": tampered}
+            )
+
+        self.assertEqual(response.status, 401)
+        self.assertIn("err", await response.json())
+        membership_mock.assert_not_awaited()
