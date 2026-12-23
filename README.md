@@ -193,6 +193,7 @@ The server validates country availability and assigns the selected country to th
 | `world_geo.json` | Geographic data used by the world map |
 | `trade_geo.json` | Geographic data used by trade features |
 | `requirements.txt` | Python dependencies |
+| `VERSION` | Canonical Semantic Versioning project version |
 | `docs/ARCHITECTURE.md` | Bilingual architecture and system-flow documentation |
 | `tests/` | Automated regression tests for core game logic |
 | `.github/workflows/ci.yml` | GitHub Actions continuous integration workflow |
@@ -275,7 +276,7 @@ python -m unittest discover -s tests -v
 python scripts/smoke_check.py --base-url https://YOUR-STAGING-HOST.onrender.com
 ```
 
-GitHub Actions runs six independent checks on pushes to `main`, pull requests targeting `main`, and manual workflow dispatches: Python tests, Ruff, JavaScript syntax, dependency audit, PostgreSQL integration, and Chromium-based Mini App browser smoke tests. The browser tests use a mocked Telegram bridge and isolated API responses to exercise country selection and claim UI without contacting production or changing player data. They do not replace a real Telegram WebView test.
+The current documented baseline is **v0.1.0** (`VERSION`). GitHub Actions runs six independent checks on pushes to `main`, pull requests targeting `main`, and manual workflow dispatches: Python tests, Ruff, JavaScript syntax, dependency audit, PostgreSQL integration, and Chromium-based Mini App browser smoke tests. The browser tests use a mocked Telegram bridge and isolated API responses to exercise country selection and claim UI without contacting production or changing player data. They do not replace a real Telegram WebView test.
 
 ## 🔐 Authentication & Data
 
@@ -306,7 +307,7 @@ A typical release workflow:
 4. Check the `/health` endpoint.
 5. Test Telegram authentication and key Mini App flows.
 
-A successful Git push does not by itself prove that the deployed application is working correctly.
+A successful Git push does not by itself prove that the deployed application is working correctly. Version tags matching `vX.Y.Z` are published through the guarded GitHub Release workflow only after the exact tagged commit has a successful CI run.
 
 ## 🧪 Current Implementation Notes
 
