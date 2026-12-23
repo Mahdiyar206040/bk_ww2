@@ -29,6 +29,23 @@
 
 </div>
 
+## 📸 Screenshots | تصاویر محیط بازی
+
+<p align="center">
+  <strong>World Chronicle · رویدادهای تاریخی جهان</strong><br>
+  <a href="screenshots/world-chronicle.webp"><img src="screenshots/world-chronicle.webp" alt="Burnt Kingdoms World Chronicle screen" width="31%"></a>
+  &nbsp;
+  <strong>Country Overview · مدیریت کشور</strong><br>
+  <a href="screenshots/country-overview.webp"><img src="screenshots/country-overview.webp" alt="Burnt Kingdoms country management screen" width="31%"></a>
+  &nbsp;
+  <strong>Faction Overview · نمای جناح‌ها</strong><br>
+  <a href="screenshots/faction-overview.webp"><img src="screenshots/faction-overview.webp" alt="Burnt Kingdoms faction overview screen" width="31%"></a>
+</p>
+
+<sub>Click any image to view it at full resolution. · برای مشاهدهٔ تصویر با اندازهٔ کامل، روی آن کلیک کنید.</sub>
+
+---
+
 ---
 
 <a id="-english"></a>
