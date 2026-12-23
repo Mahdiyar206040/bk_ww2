@@ -911,6 +911,33 @@ class DatabasePersistenceIntegrationTests(unittest.TestCase):
                 "XX": {"name": "Invalid", "government_type": "unknown"}
             })
 
+    def test_country_catalog_sync_rolls_back_partial_batch_failures(self):
+        valid_country = {"name": "Alpha", "government_type": "democracy"}
+        with self.assertRaises(ValueError):
+            database.sync_country_catalog({
+                "AA": valid_country,
+                "ZZ": {"name": "Invalid", "government_type": "unknown"},
+            })
+        self.assertIsNone(
+            database.db.execute(
+                "SELECT country_code FROM country_catalog WHERE country_code='AA'"
+            ).fetchone()
+        )
+
+        with self.assertRaises(TypeError):
+            database.sync_country_catalog({
+                "AA": valid_country,
+                "ZZ": {"name": object(), "government_type": "monarchy"},
+            })
+        self.assertIsNone(
+            database.db.execute(
+                "SELECT country_code FROM country_catalog WHERE country_code='AA'"
+            ).fetchone()
+        )
+
+        database.kset("catalog_transaction_recovered", "yes")
+        self.assertEqual(database.kget("catalog_transaction_recovered"), "yes")
+
     def test_country_politics_is_normalized_and_updated(self):
         database.save_country_politics(" ir ", {"parties": {"communism": 40}})
         database.save_country_politics("IR", {"parties": {"communism": 45}})
