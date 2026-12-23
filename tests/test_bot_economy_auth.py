@@ -406,8 +406,8 @@ class PoliticalAndIntelligenceRegressionTests(unittest.TestCase):
 
 
     def test_detainee_release_restores_spy_and_clears_capture_metadata(self):
-        host = {"c": "FR", "intelligence": {"detained_spies": [{"id": "spy-1", "source_uid": 20}]}}
-        source = {"c": "DE", "intelligence": {"spy_roster": [{
+        host = {"c": "FR", "intelligence_agency_established": True, "intelligence": {"detained_spies": [{"id": "spy-1", "source_uid": 20}]}}
+        source = {"c": "DE", "intelligence_agency_established": True, "intelligence": {"spy_roster": [{
             "id": "spy-1", "status": "detained", "captured_by": "FR",
             "captured_at": 1_800_000_000, "detention_held": True,
         }], "spies": 1}}
@@ -427,8 +427,8 @@ class PoliticalAndIntelligenceRegressionTests(unittest.TestCase):
         self.assertEqual(host["intelligence"]["detained_spies"], [])
 
     def test_detainee_execute_removes_spy_and_records_resolution(self):
-        host = {"c": "FR", "intelligence": {"detained_spies": [{"id": "spy-2", "source_uid": 20}]}}
-        source = {"c": "DE", "intelligence": {"spy_roster": [{
+        host = {"c": "FR", "intelligence_agency_established": True, "intelligence": {"detained_spies": [{"id": "spy-2", "source_uid": 20}]}}
+        source = {"c": "DE", "intelligence_agency_established": True, "intelligence": {"spy_roster": [{
             "id": "spy-2", "status": "detained", "captured_by": "FR",
             "captured_at": 1_800_000_000,
         }], "spies": 1}}
@@ -449,8 +449,8 @@ class PoliticalAndIntelligenceRegressionTests(unittest.TestCase):
         self.assertEqual(host["intelligence"]["detained_spies"], [])
 
     def test_detainee_invalid_decision_does_not_change_either_country(self):
-        host = {"c": "FR", "intelligence": {"detained_spies": [{"id": "spy-3", "source_uid": 20}]}}
-        source = {"c": "DE", "intelligence": {"spy_roster": [{
+        host = {"c": "FR", "intelligence_agency_established": True, "intelligence": {"detained_spies": [{"id": "spy-3", "source_uid": 20}]}}
+        source = {"c": "DE", "intelligence_agency_established": True, "intelligence": {"spy_roster": [{
             "id": "spy-3", "status": "detained", "captured_by": "FR",
         }], "spies": 1}}
         players = {10: host, 20: source}
