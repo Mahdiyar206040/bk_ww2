@@ -1368,7 +1368,9 @@ def apply_daily_economy(player):
                 player["loan_original"] = 0
         if player.get("alive") is False:
             break
-    player["economy_day"] = today
+    # Preserve backlog beyond the per-run safety limit for the next scheduler tick.
+    # Advancing straight to today would silently discard settlements after 30+ inactive days.
+    player["economy_day"] = min(today, last_day + days)
     player["last_settlement_at"] = int(time.time())
     return True
 
