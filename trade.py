@@ -344,12 +344,27 @@ def process(ctx, state, now=None, save=False):
             t["status"], t["closed_at"] = "expired", now
             changed = True
         elif st == "in_transit" and int(t.get("arrive_at") or 0) <= now:
-            # Goods from proposer go to receiver and vice versa; country owners may change.
+            # Resolve both destinations before mutating either account. If an owner
+            # is temporarily unavailable, keep the convoy in transit and retry later.
+            deliveries = []
             for code, bundle in ((t["to_code"], t["give"]), (t["from_code"], t["take"])):
                 ruid, rplayer = ctx.find(code)
-                if rplayer:
-                    _move_in(ctx, rplayer, bundle, t.get("manifest") or {})
-                    ctx.pset(int(ruid), rplayer)
+                if not rplayer:
+                    deliveries = []
+                    break
+                deliveries.append((int(ruid), rplayer, bundle))
+            if len(deliveries) != 2:
+                continue
+            # Apply to isolated copies first, so a failed bundle application cannot
+            # leave one country's inventory changed while the trade remains in transit.
+            import copy
+            prepared = []
+            for ruid, rplayer, bundle in deliveries:
+                updated_player = copy.deepcopy(rplayer)
+                _move_in(ctx, updated_player, bundle, t.get("manifest") or {})
+                prepared.append((ruid, updated_player))
+            for ruid, updated_player in prepared:
+                ctx.pset(ruid, updated_player)
             t["status"], t["delivered_at"] = "returning", now
             changed = True
             try:
