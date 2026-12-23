@@ -467,18 +467,20 @@ def reset_season(actor_id: int | None = None) -> tuple[int, int]:
     now = int(time.time())
     current = int(kget("season_number", "1") or "1")
     new_number = current + 1
-    released = len(all_players())
-    rows = _execute("SELECT uid, data FROM players").fetchall()
+    released = 0
     # psycopg connection context managers close the connection on exit.
     # Use transaction() for PostgreSQL so the shared connection remains usable
     # by subsequent bot commands and HTTP requests. SQLite keeps its normal context.
     transaction = db.transaction() if USE_POSTGRES else db
     with transaction:
+        rows = _execute("SELECT uid, data FROM players").fetchall()
         for row in rows:
             try:
                 data = json.loads(row["data"])
                 if not isinstance(data, dict):
                     continue
+                if data.get("c"):
+                    released += 1
                 data["c"] = ""
                 data["alive"] = True
                 data.pop("last_country", None)
