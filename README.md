@@ -263,13 +263,16 @@ The application starts its web service using the configured port. Telegram polli
 
 ## 🧰 Development & Automated Checks
 
-Architecture and system-flow documentation is available in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (English / فارسی).
+Architecture and system-flow documentation is available in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (English / فارسی). Operational monitoring, backup/restore drills, privacy-safe analytics guidance, local load probing, and staging deployment are documented in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 Run the automated checks locally:
 
 ```bash
 python -m compileall -q .
 python -m unittest discover -s tests -v
+
+# Read-only post-deployment check (staging or local)
+python scripts/smoke_check.py --base-url https://YOUR-STAGING-HOST.onrender.com
 ```
 
 GitHub Actions runs the same compile and test checks on pushes to `main`, pull requests targeting `main`, and manual workflow dispatches. A passing workflow checks syntax and the covered unit-test cases; it does not replace end-to-end testing of Telegram, the database, or the live Mini App.
