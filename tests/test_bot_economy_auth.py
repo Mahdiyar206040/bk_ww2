@@ -804,7 +804,7 @@ class PoliticalAndWorldEventActionRegressionTests(unittest.TestCase):
 
         self.assertEqual(error, "این رویداد در تقویم فعلی وجود ندارد.")
         self.assertEqual(player["money"], 500_000)
-        self.assertNotIn(olympics["id"], json.loads(store["world_events_state"]))
+        self.assertNotIn("world_events_state", store)
 
 
 class DatabasePersistenceIntegrationTests(unittest.TestCase):
