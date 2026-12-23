@@ -23,6 +23,8 @@ import database  # noqa: E402
 database.init_db()
 
 import bot  # noqa: E402
+import government  # noqa: E402
+import world_events  # noqa: E402
 
 
 class EconomyActionTests(unittest.TestCase):
@@ -264,6 +266,147 @@ class PoliticalAndIntelligenceRegressionTests(unittest.TestCase):
         self.assertEqual(detained[0]["source_uid"], 12345)
         self.assertEqual(detained[0]["source_code"], "DE")
         self.assertEqual(detained[0]["id"], "spy-test-1")
+
+
+
+class GovernmentAndWorldEventRegressionTests(unittest.TestCase):
+    def make_player(self, **overrides):
+        player = {
+            "c": "IR",
+            "money": 500_000,
+            "power": 100,
+            "satisfaction": 70,
+            "income_base": 20_000,
+        }
+        player.update(overrides)
+        return player
+
+    def test_cabinet_rejects_unknown_role_without_spending_power(self):
+        player = self.make_player()
+
+        error = government.cabinet_action(
+            player, {"role": "unknown", "minister_id": "gen_economy_0"},
+            "cabinet_appoint", "monarchy", bot.safe_float,
+        )
+
+        self.assertEqual(error, "کرسی وزارت معتبر نیست.")
+        self.assertEqual(player["power"], 100)
+        self.assertEqual(player["cabinet"]["seats"], {})
+
+    def test_cabinet_appointment_spends_exact_cost_and_sets_only_selected_seat(self):
+        player = self.make_player()
+        candidate = government.find_minister("IR", "economy", "gen_economy_0")
+        self.assertIsNotNone(candidate)
+
+        error = government.cabinet_action(
+            player, {"role": "economy", "minister_id": candidate["id"]},
+            "cabinet_appoint", "monarchy", bot.safe_float,
+        )
+
+        self.assertIsNone(error)
+        self.assertEqual(player["power"], 100 - candidate["cost"])
+        self.assertEqual(player["cabinet"]["seats"], {"economy": candidate["id"]})
+
+    def test_changing_government_clears_old_cabinet_seats(self):
+        player = self.make_player(cabinet={
+            "government": "monarchy",
+            "seats": {"economy": "gen_economy_0"},
+            "cooldowns": {},
+        })
+
+        state = government.cabinet_state(player, "democracy")
+
+        self.assertEqual(state["government"], "democracy")
+        self.assertEqual(state["seats"], {})
+
+    def test_election_polls_are_reproducible_and_normalized(self):
+        player = self.make_player()
+        state = government.election_state(player, 1934)
+
+        first = government.election_polls("IR", player, state, day=1234)
+        second = government.election_polls("IR", player, state, day=1234)
+
+        self.assertEqual(first, second)
+        self.assertAlmostEqual(sum(first.values()), 100.0, delta=0.2)
+        self.assertTrue(all(value >= 0 for value in first.values()))
+
+    def test_due_election_updates_mandate_and_advances_schedule_once(self):
+        player = self.make_player(election={"next_year": 1936, "campaign": {}, "history": []})
+
+        first = government.process_election(player, 1936, bot.safe_float)
+
+        self.assertIsNotNone(first)
+        self.assertEqual(first["year"], 1936)
+        self.assertIn(first["winner_id"], government.election_candidates("IR") and
+                      {candidate["id"] for candidate in government.election_candidates("IR")})
+        self.assertEqual(player["election"]["next_year"], 1938)
+        self.assertEqual(len(player["election"]["history"]), 1)
+
+        second = government.process_election(player, 1936, bot.safe_float)
+        self.assertIsNone(second)
+        self.assertEqual(len(player["election"]["history"]), 1)
+
+    def test_congress_allocates_exact_seat_totals_for_every_chamber(self):
+        player = self.make_player()
+        support = {"democracy": 45, "fascism": 20, "communism": 15, "monarchy": 20}
+
+        _name, chambers = government.congress_chambers("IR", player, support, 1934)
+
+        self.assertTrue(chambers)
+        for chamber in chambers:
+            self.assertEqual(sum(faction["seats"] for faction in chamber["factions"]), chamber["total"])
+            self.assertEqual(chamber["majority"], chamber["total"] // 2 + 1)
+
+    def test_world_event_calendar_keeps_recurring_years_on_schedule(self):
+        events_1934 = {event["type"]: event for event in world_events.event_definitions(1934)}
+        events_1935 = {event["type"]: event for event in world_events.event_definitions(1935)}
+
+        self.assertEqual(events_1934["olympics"]["year"], 1936)
+        self.assertEqual(events_1934["worldcup"]["year"], 1938)
+        self.assertEqual(events_1935["olympics"]["year"], 1936)
+        self.assertEqual(events_1935["worldcup"]["year"], 1938)
+        self.assertEqual(events_1934["conference"]["year"], 1934)
+
+    def test_world_event_registration_charges_once_and_rejects_duplicate(self):
+        state = {}
+        store = {"season_number": "1"}
+        get = lambda key, default=None: store.get(key, default)
+        set_value = lambda key, value: store.__setitem__(key, value)
+        event_id = "nobel-literature-1934"
+        player = self.make_player()
+
+        first = world_events.world_event_join(
+            123, player, {"event_id": event_id, "tier": "basic"},
+            1934, get, set_value,
+        )
+        self.assertIsNone(first)
+        self.assertEqual(player["money"], 480_000)
+
+        second = world_events.world_event_join(
+            123, player, {"event_id": event_id, "tier": "basic"},
+            1934, get, set_value,
+        )
+        self.assertEqual(second, "کشور شما قبلاً در این رویداد ثبت‌نام کرده است.")
+        self.assertEqual(player["money"], 480_000)
+
+        saved = json.loads(store["world_events_state"])
+        self.assertIn("IR", saved[event_id]["participants"])
+        self.assertEqual(saved[event_id]["participants"]["IR"]["uid"], 123)
+
+    def test_world_event_rejects_ineligible_country_without_charging(self):
+        store = {"season_number": "1"}
+        get = lambda key, default=None: store.get(key, default)
+        set_value = lambda key, value: store.__setitem__(key, value)
+        player = self.make_player(satisfaction=20)
+
+        error = world_events.world_event_join(
+            123, player, {"event_id": "nobel-literature-1934", "tier": "basic"},
+            1934, get, set_value,
+        )
+
+        self.assertIn("رضایت عمومی", error)
+        self.assertEqual(player["money"], 500_000)
+        self.assertNotIn("world_events_state", store)
 
 
 if __name__ == "__main__":
