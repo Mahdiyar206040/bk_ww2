@@ -33,7 +33,7 @@ authorize production database changes, season resets, or live load testing.
 Run after a staging deployment (or against a local server):
 
 ```bash
-python scripts/smoke_check.py --base-url https://YOUR-STAGING-HOST.onrender.com --retries 30 --interval 10
+python scripts/smoke_check.py --base-url https://YOUR-STAGING-HOST.example --retries 30 --interval 10
 ```
 
 The script checks only `/health` and `/api/catalog`. It does not authenticate as
@@ -131,7 +131,7 @@ deploy to the production service. The current Render connection did not expose
 a service for this repository during this change, so the staging service and
 secret still need to be configured by an authorized account operator.
 
-## 7. Release and rollback | انتشار و بازگشت
+For provider and database migration instructions, see [PORTABILITY_AND_MIGRATION.md](PORTABILITY_AND_MIGRATION.md).\n\n## 7. Release and rollback | انتشار و بازگشت
 
 - Require green CI and a successful staging smoke check before release.
 - Create a version tag only from the exact validated commit.
