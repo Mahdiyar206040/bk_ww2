@@ -275,7 +275,7 @@ python -m unittest discover -s tests -v
 python scripts/smoke_check.py --base-url https://YOUR-STAGING-HOST.onrender.com
 ```
 
-GitHub Actions runs the same compile and test checks on pushes to `main`, pull requests targeting `main`, and manual workflow dispatches. A passing workflow checks syntax and the covered unit-test cases; it does not replace end-to-end testing of Telegram, the database, or the live Mini App.
+GitHub Actions runs six independent checks on pushes to `main`, pull requests targeting `main`, and manual workflow dispatches: Python tests, Ruff, JavaScript syntax, dependency audit, PostgreSQL integration, and Chromium-based Mini App browser smoke tests. The browser tests use a mocked Telegram bridge and isolated API responses to exercise country selection and claim UI without contacting production or changing player data. They do not replace a real Telegram WebView test.
 
 ## 🔐 Authentication & Data
 
