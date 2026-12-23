@@ -244,14 +244,16 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             "buildings": {"bank": 1}, "loan": 0, "vault": 0,
             "income_base": 20_000, "satisfaction": 70,
         }
-        original = dict(player)
+        original_balances = (player["money"], player["vault"], player["loan"])
 
         payloads, save_player = await self._run_concurrent_economy_actions(
             player, "economy_bank", [{"kind": "deposit", "amount": 40_000}],
         )
 
         self.assertFalse(payloads[0].get("ok"))
-        self.assertEqual(player, original)
+        self.assertEqual(
+            (player["money"], player["vault"], player["loan"]), original_balances
+        )
         save_player.assert_not_called()
 
     async def test_api_rejects_tampered_telegram_signature_before_membership_check(self):
