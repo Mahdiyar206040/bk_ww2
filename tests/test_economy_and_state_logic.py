@@ -1,5 +1,6 @@
 """Regression tests for trade, crisis, and government-state logic."""
 
+import json
 import unittest
 
 from crises import _affects, _code, aid_amount, crisis_effects
@@ -12,6 +13,7 @@ from trade import (
     load_state,
     process,
     route_block,
+    trade_action,
 )
 
 
@@ -74,6 +76,159 @@ class TradeValidationTests(unittest.TestCase):
         self.assertEqual(state["trades"][0]["status"], "expired")
         self.assertEqual(state["trades"][0]["closed_at"], 100)
         self.assertIsNotNone(ctx.saved)
+
+
+class TradeSettlementRegressionTests(unittest.TestCase):
+    @staticmethod
+    def make_context(players, state, change=None):
+        class Context:
+            def __init__(self):
+                self.players = players
+                self.state_json = json.dumps(state)
+                self.saved_players = []
+                self.saved_state = None
+                self.countries = {"IR": {"name_fa": "ایران"}, "DE": {"name_fa": "آلمان"}}
+
+            def find(self, code):
+                return self.players.get(code, (None, None))
+
+            def kget(self, key, default=None):
+                return self.state_json if key == "trade_system" else default
+
+            def kset(self, key, value):
+                if key == "trade_system":
+                    self.state_json = value
+                    self.saved_state = value
+
+            def pset(self, uid, player):
+                self.saved_players.append((uid, player))
+                for code, (current_uid, _) in list(self.players.items()):
+                    if current_uid == uid:
+                        self.players[code] = (uid, player)
+                        break
+
+            def stock(self, player, resource):
+                return int((player.get("resources") or {}).get(resource, 0))
+
+            def change(self, player, resource, amount):
+                if change:
+                    change(player, resource, amount)
+                resources = player.setdefault("resources", {})
+                resources[resource] = int(resources.get(resource, 0)) + amount
+
+            def item_info(self, player, item_id):
+                return None
+
+        ctx = Context()
+        return TradeContext(
+            pget=lambda uid: None,
+            pset=ctx.pset,
+            find_player_by_country=ctx.find,
+            kget=ctx.kget,
+            kset=ctx.kset,
+            item_info=ctx.item_info,
+            stock=ctx.stock,
+            change=ctx.change,
+            countries=ctx.countries,
+        ), ctx
+
+    def test_accepting_the_same_trade_twice_does_not_deduct_goods_twice(self):
+        proposer = {"c": "IR", "alive": True, "resources": {"food": 20}, "money": 0}
+        receiver = {"c": "DE", "alive": True, "resources": {"oil": 20}, "money": 0}
+        state = {"trades": [{
+            "id": "trade-once", "from_code": "IR", "from_uid": 1,
+            "to_code": "DE", "to_uid": 2, "route": "air",
+            "give": {"money": 0, "resources": {"food": 7}, "equipment": {}},
+            "take": {"money": 0, "resources": {"oil": 4}, "equipment": {}},
+            "status": "pending", "hours": 1, "fee_from": 0, "fee_to": 0,
+            "manifest": {},
+        }]}
+        ctx, _ = self.make_context({"IR": (1, proposer), "DE": (2, receiver)}, state)
+
+        error, touched = trade_action(ctx, 2, receiver, "trade_accept", {"trade_id": "trade-once"})
+        self.assertIsNone(error)
+        self.assertEqual(set(touched), {1, 2})
+        self.assertEqual(proposer["resources"]["food"], 13)
+        self.assertEqual(receiver["resources"]["oil"], 16)
+
+        error, touched = trade_action(ctx, 2, receiver, "trade_accept", {"trade_id": "trade-once"})
+
+        self.assertIsNotNone(error)
+        self.assertEqual(touched, {})
+        self.assertEqual(proposer["resources"]["food"], 13)
+        self.assertEqual(receiver["resources"]["oil"], 16)
+
+    def test_missing_destination_keeps_arrived_convoy_in_transit_for_retry(self):
+        state = {"trades": [{
+            "id": "retry-missing-owner", "status": "in_transit",
+            "from_code": "IR", "to_code": "DE", "route": "air",
+            "give": {"money": 0, "resources": {"food": 5}, "equipment": {}},
+            "take": {"money": 0, "resources": {"oil": 3}, "equipment": {}},
+            "arrive_at": 10, "return_at": 30, "manifest": {},
+        }]}
+        iran = {"c": "IR", "resources": {"oil": 10}}
+        ctx, raw = self.make_context({"IR": (1, iran), "DE": (None, None)}, state)
+
+        changed = process(ctx, state, now=10)
+
+        self.assertFalse(changed)
+        self.assertEqual(state["trades"][0]["status"], "in_transit")
+        self.assertEqual(iran["resources"]["oil"], 10)
+        self.assertEqual(raw.saved_players, [])
+        self.assertIsNone(raw.saved_state)
+
+    def test_failed_bundle_application_does_not_partially_commit_delivery(self):
+        state = {"trades": [{
+            "id": "retry-failed-bundle", "status": "in_transit",
+            "from_code": "IR", "to_code": "DE", "route": "air",
+            "give": {"money": 0, "resources": {"food": 5}, "equipment": {}},
+            "take": {"money": 0, "resources": {"oil": 3}, "equipment": {}},
+            "arrive_at": 10, "return_at": 30, "manifest": {},
+        }]}
+        iran = {"c": "IR", "resources": {"oil": 10}}
+        germany = {"c": "DE", "resources": {"food": 10}}
+
+        def fail_on_oil(player, resource, amount):
+            if resource == "oil":
+                raise RuntimeError("simulated storage failure")
+
+        ctx, raw = self.make_context(
+            {"IR": (1, iran), "DE": (2, germany)}, state, change=fail_on_oil
+        )
+
+        changed = process(ctx, state, now=10)
+
+        self.assertFalse(changed)
+        self.assertEqual(state["trades"][0]["status"], "in_transit")
+        self.assertEqual(iran["resources"]["oil"], 10)
+        self.assertEqual(germany["resources"]["food"], 10)
+        self.assertEqual(raw.saved_players, [])
+
+    def test_arrived_convoy_delivers_each_bundle_only_once(self):
+        state = {"trades": [{
+            "id": "deliver-once", "status": "in_transit",
+            "from_code": "IR", "to_code": "DE", "route": "air",
+            "give": {"money": 0, "resources": {"food": 5}, "equipment": {}},
+            "take": {"money": 0, "resources": {"oil": 3}, "equipment": {}},
+            "arrive_at": 10, "return_at": 30, "manifest": {},
+        }]}
+        iran = {"c": "IR", "resources": {"oil": 10}}
+        germany = {"c": "DE", "resources": {"food": 10}}
+        ctx, raw = self.make_context({"IR": (1, iran), "DE": (2, germany)}, state)
+
+        changed = process(ctx, state, now=10)
+        self.assertTrue(changed)
+        self.assertEqual(state["trades"][0]["status"], "returning")
+        self.assertEqual(raw.players["DE"][1]["food"] if "food" in raw.players["DE"][1] else raw.players["DE"][1]["resources"]["food"], 15)
+        self.assertEqual(raw.players["IR"][1]["resources"]["oil"], 13)
+        self.assertEqual(len(raw.saved_players), 2)
+
+        changed_again = process(ctx, state, now=11)
+
+        self.assertFalse(changed_again)
+        self.assertEqual(raw.players["DE"][1]["resources"]["food"], 15)
+        self.assertEqual(raw.players["IR"][1]["resources"]["oil"], 13)
+        self.assertEqual(len(raw.saved_players), 2)
 
 
 class CrisisLogicTests(unittest.TestCase):
