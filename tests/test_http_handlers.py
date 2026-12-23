@@ -255,7 +255,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         }
         original_balances = (player["money"], player["vault"], player["loan"])
 
-        payloads, save_player = await self._run_concurrent_economy_actions(
+        payloads, save_player, action_results = await self._run_concurrent_economy_actions(
             player, "economy_bank", [{"kind": "deposit", "amount": 40_000}],
         )
 
