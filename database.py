@@ -338,27 +338,39 @@ def pset(uid: int, data: dict[str, Any]) -> None:
 
 
 def sync_country_catalog(countries: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Persist the authoritative country catalog and return its database-backed records."""
+    """Persist the authoritative country catalog atomically and return its records."""
     allowed = {"fascism", "communism", "monarchy", "democracy"}
     now = int(time.time())
-    country_codes = []
+    normalized_countries = []
+    seen_codes = set()
+
+    # Validate the complete batch before issuing any writes. This prevents a late
+    # invalid entry (or differently-cased duplicate code) from leaving earlier
+    # country updates pending on the shared connection.
     for raw_code, raw_country in countries.items():
         code = str(raw_code or "").strip().upper()
         if not code or not isinstance(raw_country, dict):
             continue
+        if code in seen_codes:
+            raise ValueError(f"Duplicate country code after normalization: {code}")
         government_type = str(raw_country.get("government_type") or "").strip().lower()
         if government_type not in allowed:
             raise ValueError(f"Invalid government_type for {code}: {government_type!r}")
         country = dict(raw_country)
         country["government_type"] = government_type
-        _execute(
-            "INSERT INTO country_catalog(country_code, government_type, data, updated_at) VALUES(?, ?, ?, ?) "
-            "ON CONFLICT(country_code) DO UPDATE SET government_type=excluded.government_type, "
-            "data=excluded.data, updated_at=excluded.updated_at",
-            (code, government_type, json.dumps(country, ensure_ascii=False), now),
-        )
-        country_codes.append(code)
-    db.commit()
+        normalized_countries.append((code, country))
+        seen_codes.add(code)
+
+    country_codes = [code for code, _ in normalized_countries]
+    transaction = db.transaction() if USE_POSTGRES else db
+    with transaction:
+        for code, country in normalized_countries:
+            _execute(
+                "INSERT INTO country_catalog(country_code, government_type, data, updated_at) VALUES(?, ?, ?, ?) "
+                "ON CONFLICT(country_code) DO UPDATE SET government_type=excluded.government_type, "
+                "data=excluded.data, updated_at=excluded.updated_at",
+                (code, country["government_type"], json.dumps(country, ensure_ascii=False), now),
+            )
 
     stored = {}
     for row in _execute("SELECT country_code, data FROM country_catalog ORDER BY country_code").fetchall():
@@ -375,7 +387,6 @@ def sync_country_catalog(countries: dict[str, dict[str, Any]]) -> dict[str, dict
         raise RuntimeError(f"Country catalog sync mismatch: expected {len(country_codes)}, got {len(stored)}")
     print(f"[database] Country catalog synced; {len(stored)} countries across 4 government tags")
     return stored
-
 
 def load_country_politics() -> dict[str, dict[str, Any]]:
     """Load persistent country-level political changes without touching player records."""
