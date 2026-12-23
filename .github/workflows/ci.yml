@@ -140,6 +140,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  container-build:
+    name: Provider-neutral Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build container image (no push)
+        run: docker build --pull --tag bk-ww2:ci .
+
   postgres-integration:
     name: PostgreSQL persistence integration
     runs-on: ubuntu-latest
