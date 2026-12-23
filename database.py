@@ -1,8 +1,8 @@
 """Persistent database layer for Burnt Kingdoms WW2.
 
-Uses PostgreSQL when DATABASE_URL is configured (recommended for Railway).
-Falls back to SQLite for local development. PostgreSQL is the durable production
-store; its schema is created idempotently on application startup.
+Uses PostgreSQL when DATABASE_URL is configured (recommended for production).
+Falls back to SQLite for local development or deployments with a persistent
+volume. Provider-specific volume variables are supported only for compatibility.
 """
 from __future__ import annotations
 
@@ -15,6 +15,26 @@ from typing import Any
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 USE_POSTGRES = bool(DATABASE_URL)
+BASE_DIR = Path(__file__).resolve().parent
+
+
+def resolve_sqlite_path(environ=None) -> Path:
+    """Resolve SQLite storage without tying the app to one hosting provider.
+
+    Precedence: DB_PATH, SQLITE_PATH, DATA_DIR, legacy Railway volume path,
+    then the repository directory for local development.
+    """
+    config = os.environ if environ is None else environ
+    explicit_path = str(config.get("DB_PATH") or config.get("SQLITE_PATH") or "").strip()
+    if explicit_path:
+        return Path(explicit_path).expanduser()
+
+    data_dir = str(
+        config.get("DATA_DIR") or config.get("RAILWAY_VOLUME_MOUNT_PATH") or ""
+    ).strip()
+    if data_dir:
+        return Path(data_dir).expanduser() / "bk_ww2.db"
+    return BASE_DIR / "bk_ww2.db"
 
 if USE_POSTGRES:
     import psycopg
@@ -106,10 +126,7 @@ if USE_POSTGRES:
 
     db = _PgProxy()
 else:
-    BASE_DIR = Path(__file__).resolve().parent
-    VOLUME_PATH = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH", "").strip()
-    DEFAULT_PATH = Path(VOLUME_PATH) / "bk_ww2.db" if VOLUME_PATH else BASE_DIR / "bk_ww2.db"
-    DB_PATH = Path(os.environ.get("DB_PATH", str(DEFAULT_PATH))).expanduser()
+    DB_PATH = resolve_sqlite_path()
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(str(DB_PATH), check_same_thread=False, timeout=30)
     db.row_factory = sqlite3.Row
