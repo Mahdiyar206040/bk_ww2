@@ -210,6 +210,91 @@ class EconomyActionTests(unittest.TestCase):
         self.assertEqual((player["money"], player["vault"], player["loan"]), before)
 
 
+class FactionActionRegressionTests(unittest.TestCase):
+    def make_state(self, **group_overrides):
+        group = {
+            "id": "axis",
+            "name": "Axis",
+            "leader_code": "DE",
+            "member_codes": [],
+            "left_codes": [],
+            "government_rules": ["fascism"],
+            "government_rule": "fascism",
+            "rule_source": "leader",
+            "requests": [],
+        }
+        group.update(group_overrides)
+        return {"version": 2, "factions": {"axis": group}}
+
+    def run_action(self, player, action, body, state):
+        store = {"faction_system": json.dumps(state, ensure_ascii=False)}
+        with (
+            mock.patch.object(bot, "kget", side_effect=lambda key, default="": store.get(key, default)),
+            mock.patch.object(bot, "kset", side_effect=lambda key, value: store.__setitem__(key, value)),
+        ):
+            result = bot.faction_action(700001, player, action, body)
+        saved = json.loads(store.get("faction_system", "{}"))
+        return result, saved
+
+    def test_faction_request_rejects_unknown_faction_without_creating_membership(self):
+        player = {"c": "FR", "power": 50}
+        result, saved = self.run_action(player, "faction_request", {"faction_id": "unknown"}, self.make_state())
+
+        self.assertEqual(result, "جناح انتخاب‌شده معتبر نیست.")
+        self.assertEqual(saved["factions"]["axis"]["member_codes"], [])
+        self.assertEqual(saved["factions"]["axis"]["requests"], [])
+
+    def test_faction_request_enforces_government_eligibility(self):
+        player = {"c": "FR", "power": 50}
+        result, saved = self.run_action(player, "faction_request", {"faction_id": "axis"}, self.make_state())
+
+        self.assertIn("نوع حکومت کشور شما مطابقت ندارد", result)
+        self.assertEqual(saved["factions"]["axis"]["requests"], [])
+
+    def test_faction_request_rejects_country_already_in_another_faction(self):
+        player = {"c": "DE", "power": 50}
+        state = self.make_state(member_codes=["DE"])
+        result, saved = self.run_action(player, "faction_request", {"faction_id": "axis"}, state)
+
+        self.assertEqual(result, "کشور شما هم‌اکنون عضو یک جناح است.")
+        self.assertEqual(saved["factions"]["axis"]["member_codes"], ["DE"])
+
+    def test_only_faction_leader_can_change_membership_rules(self):
+        player = {"c": "FR", "power": 50}
+        result, saved = self.run_action(
+            player, "faction_rules",
+            {"faction_id": "axis", "government_rules": ["democracy"]},
+            self.make_state(),
+        )
+
+        self.assertEqual(result, "فقط رهبر جناح می‌تواند قوانین، درخواست‌ها یا اعضای آن را مدیریت کند.")
+        self.assertEqual(saved["factions"]["axis"]["government_rules"], ["fascism"])
+
+    def test_faction_request_is_recorded_once_and_duplicate_pending_request_is_blocked(self):
+        player = {"c": "IT", "power": 50}
+        state = self.make_state()
+        state["factions"]["axis"]["government_rules"] = ["fascism", "monarchy"]
+        state["factions"]["axis"]["government_rule"] = "multiple"
+        store = {"faction_system": json.dumps(state, ensure_ascii=False)}
+
+        with (
+            mock.patch.object(bot, "kget", side_effect=lambda key, default="": store.get(key, default)),
+            mock.patch.object(bot, "kset", side_effect=lambda key, value: store.__setitem__(key, value)),
+            mock.patch.object(bot.time, "time", return_value=1_800_000_000),
+        ):
+            first = bot.faction_action(700002, player, "faction_request", {"faction_id": "axis"})
+            saved_once = json.loads(store["faction_system"])
+            second = bot.faction_action(700002, player, "faction_request", {"faction_id": "axis"})
+
+        requests = saved_once["factions"]["axis"]["requests"]
+        self.assertIsNone(first)
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0]["country_code"], "IT")
+        self.assertEqual(requests[0]["status"], "pending")
+        self.assertIn("درخواست عضویت شما", second)
+        self.assertEqual(len(json.loads(store["faction_system"])["factions"]["axis"]["requests"]), 1)
+
+
 class TelegramAuthTests(unittest.TestCase):
     def setUp(self):
         self.original_token = bot.TOKEN
