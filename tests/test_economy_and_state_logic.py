@@ -60,11 +60,20 @@ class TradeValidationTests(unittest.TestCase):
             "expires_at": 99,
         }]}
 
-        changed = process(object(), state, now=100)
+        class Context:
+            def __init__(self):
+                self.saved = None
+
+            def kset(self, key, value):
+                self.saved = (key, value)
+
+        ctx = Context()
+        changed = process(ctx, state, now=100)
 
         self.assertTrue(changed)
         self.assertEqual(state["trades"][0]["status"], "expired")
         self.assertEqual(state["trades"][0]["closed_at"], 100)
+        self.assertIsNotNone(ctx.saved)
 
 
 class CrisisLogicTests(unittest.TestCase):
