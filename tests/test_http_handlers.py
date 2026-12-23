@@ -219,6 +219,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             "c": "IR", "alive": True, "money": 50_000, "power": 50,
             "buildings": {"bank": 1}, "loan": 0, "vault": 0,
             "income_base": 20_000, "satisfaction": 70,
+            "profile_version": bot.PROFILE_VERSION,
         }
 
         payloads, save_player, action_results = await self._run_concurrent_economy_actions(
@@ -239,7 +240,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         }
         original_money = player["money"]
 
-        payloads, save_player = await self._run_concurrent_economy_actions(
+        payloads, save_player, action_results = await self._run_concurrent_economy_actions(
             player, "economy_tax", [{}, {}],
         )
 
@@ -253,6 +254,7 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             "c": "IR", "alive": True, "money": 500, "power": 50,
             "buildings": {"bank": 1}, "loan": 0, "vault": 0,
             "income_base": 20_000, "satisfaction": 70,
+            "profile_version": bot.PROFILE_VERSION,
         }
         original_balances = (player["money"], player["vault"], player["loan"])
 
