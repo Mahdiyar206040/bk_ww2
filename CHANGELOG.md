@@ -11,6 +11,10 @@ The format follows the principles of Keep a Changelog, and the project uses Sema
 ## Unreleased | در حال توسعه
 
 ### Added | افزوده‌شده
+- Provider-neutral Docker deployment image and build-only container CI job.
+- Provider-neutral SQLite volume configuration (`DATA_DIR` / `SQLITE_PATH`) with legacy Railway-volume compatibility and path-resolution tests.
+- Generic staging deploy-webhook workflow with HTTPS hostname separation checks for staging versus production.
+- Hosting/database portability guide covering PostgreSQL provider migration, SQLite migration limitations, staging isolation, and safe cutover.
 - Canonical `VERSION` file and a guarded tag-triggered GitHub Release workflow that validates SemVer, changelog metadata, and exact-commit CI before publishing.
 - Chromium-based Mini App browser smoke tests for the mocked Telegram launch, country-selection screen, country-claim UI flow, and waiting-phase lock; production APIs and player data are never contacted.
 - A dedicated GitHub Actions browser-test job using a pinned Playwright runner.
