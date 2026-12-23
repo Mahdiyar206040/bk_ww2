@@ -210,6 +210,45 @@ class EconomyActionTests(unittest.TestCase):
         self.assertEqual((player["money"], player["vault"], player["loan"]), before)
 
 
+    def test_daily_economy_settlement_is_idempotent_within_tehran_day(self):
+        player = self.make_player(economy_day=bot.datetime.now(bot.TEHRAN_TZ).date().toordinal() - 1)
+
+        first_result = bot.apply_daily_economy(player)
+        after_first = json.dumps(player, sort_keys=True)
+        second_result = bot.apply_daily_economy(player)
+
+        self.assertTrue(first_result)
+        self.assertFalse(second_result)
+        self.assertEqual(json.dumps(player, sort_keys=True), after_first)
+
+    def test_economy_tick_continues_after_one_player_settlement_fails(self):
+        players = [
+            (910000101, {"c": "AA"}),
+            (910000102, {"c": "BB"}),
+            (910000103, {"c": "CC"}),
+        ]
+
+        def settle(player):
+            if player["c"] == "AA":
+                raise RuntimeError("temporary player persistence failure")
+            return True
+
+        with (
+            mock.patch.object(bot, "all_players", return_value=players),
+            mock.patch.object(bot, "apply_daily_economy", side_effect=settle) as settle_mock,
+            mock.patch.object(bot, "pset") as save_player,
+            mock.patch.object(bot, "year_info", return_value={"year": 1934}),
+            mock.patch.object(bot, "world_events_process"),
+        ):
+            bot._economy_tick()
+
+        self.assertEqual(settle_mock.call_count, 3)
+        self.assertEqual(
+            [call.args[0] for call in save_player.call_args_list],
+            [910000102, 910000103],
+        )
+
+
 class FactionActionRegressionTests(unittest.TestCase):
     def make_state(self, **group_overrides):
         group = {
@@ -983,6 +1022,30 @@ class DatabasePersistenceIntegrationTests(unittest.TestCase):
         self.assertEqual(tuple(history), (2, "reset", 777))
         self.assertEqual(tuple(audit), (777, "season_reset", "2"))
 
+
+    def test_season_reset_rolls_back_every_write_when_audit_insert_fails(self):
+        database.pset(910000011, {"c": "IR", "money": 880_000, "alive": False})
+        original_execute = database._execute
+
+        def fail_on_history_insert(sql, params=()):
+            if str(sql).lstrip().upper().startswith("INSERT INTO SEASON_HISTORY"):
+                raise RuntimeError("simulated history write failure")
+            return original_execute(sql, params)
+
+        with mock.patch.object(database, "_execute", side_effect=fail_on_history_insert):
+            with self.assertRaisesRegex(RuntimeError, "simulated history write failure"):
+                database.reset_season(actor_id=777)
+
+        self.assertEqual(database.kget("season"), "wait")
+        self.assertEqual(database.kget("season_number"), "1")
+        self.assertEqual(
+            database.pget(910000011),
+            {"c": "IR", "money": 880_000, "alive": False},
+        )
+        self.assertEqual(database.db.execute("SELECT COUNT(*) FROM season_history").fetchone()[0], 0)
+        self.assertEqual(database.db.execute("SELECT COUNT(*) FROM audit_log").fetchone()[0], 0)
+        database.kset("reset_rollback_recovered", "yes")
+        self.assertEqual(database.kget("reset_rollback_recovered"), "yes")
 
     def test_player_save_is_a_serialized_snapshot_not_a_live_reference(self):
         player = {"c": "IR", "money": 7000, "inventory": {"food": 12}}
