@@ -1,0 +1,61 @@
+# Changelog | تاریخچهٔ تغییرات
+
+All notable changes to Burnt Kingdoms are documented in this file.
+
+تمام تغییرات مهم پروژهٔ Burnt Kingdoms در این فایل ثبت می‌شوند.
+
+The format follows the principles of Keep a Changelog, and the project uses Semantic Versioning where applicable.
+
+این فایل از ساختار Keep a Changelog پیروی می‌کند و نسخه‌ها تا حد امکان بر اساس Semantic Versioning شماره‌گذاری می‌شوند.
+
+## [Unreleased] | در حال توسعه
+
+### Added | افزوده‌شده
+- Contribution guidelines and a documented release process.
+- Bilingual release and versioning documentation.
+
+### Changed | تغییرکرده
+- Repository documentation now includes a changelog and contributor entry points.
+
+## [0.1.0] - 2026-12-23
+
+Initial documented project baseline. This entry records the state of the project at the first release-preparation milestone; it does not by itself mean that a GitHub Release has been published.
+
+نخستین خط مبنای مستندشدهٔ پروژه. این بخش وضعیت پروژه را در نخستین مرحلهٔ آماده‌سازی انتشار ثبت می‌کند؛ ثبت این نسخه در فایل به‌تنهایی به معنای انتشار رسمی GitHub Release نیست.
+
+### Added | افزوده‌شده
+- Persistent multiplayer grand-strategy gameplay delivered through a Telegram Bot and Telegram Mini App.
+- Country management, politics, government institutions, economy, banking, loans, diplomacy, intelligence, research, industry, and military-management systems.
+- Historical crises, world events, competitions, rankings, and community integration.
+- Bilingual README, project details, architecture documentation, and screenshot gallery.
+- Proprietary bilingual All Rights Reserved notice.
+- Automated regression tests covering selected core logic, economy actions, trade/crisis/regime behavior, and Telegram Web App authentication.
+- GitHub Actions checks for Python compilation and tests, focused Ruff diagnostics, JavaScript syntax, and Python dependency auditing.
+
+### Changed | تغییرکرده
+- Improved economy building purchase controls with quantity selection, maximum-quantity actions, and live cost/treasury previews.
+- Expanded government, parliament, diplomacy, trade, research, world-event, and intelligence interfaces and mechanics.
+- Improved database connection resilience and application health/cache behavior.
+
+### Fixed | رفع‌شده
+- Corrected multiple economy purchase preview and JavaScript syntax issues.
+- Fixed trade-expiry regression test persistence context.
+- Added regression coverage for selected authentication and game-logic behaviors.
+
+### Known limitations | محدودیت‌های شناخته‌شده
+- The project includes military equipment, production, stockpile, and army-training management; it does not currently provide a complete battle simulation engine.
+- Automated tests cover selected behaviors and do not replace end-to-end testing against Telegram, the production database, and the deployed Mini App.
+- The application currently runs as a single Python process; background loops should not be assumed to be distributed workers.
+
+---
+
+## Versioning | نسخه‌بندی
+
+- **MAJOR** (X.0.0): incompatible changes to documented interfaces, data formats, or major gameplay behavior.
+- **MINOR** (0.X.0): backward-compatible features and substantial gameplay additions.
+- **PATCH** (0.0.X): backward-compatible bug fixes, small corrections, and security fixes.
+
+نسخهٔ اصلی برای تغییرات ناسازگار، نسخهٔ فرعی برای قابلیت‌های جدید سازگار و نسخهٔ اصلاحی برای رفع اشکال‌های سازگار افزایش می‌یابد.
+
+[Unreleased]: https://github.com/Mahdiyar206040/bk_ww2/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Mahdiyar206040/bk_ww2/tree/v0.1.0
