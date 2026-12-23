@@ -64,10 +64,8 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertIn("err", payload)
         self.assertNotIn("text/html", response.headers.get("Content-Type", ""))
 
-    async def test_api_rejects_malformed_json_without_html_error_page(self):
-        # Invalid JSON becomes an empty body; verify it is rejected in the
-        # same production auth mode used by the deployed Mini App.
-        with patch.object(bot, "TOKEN", "ci-test-token"):
+    async def test_api_rejects_malformed_json_with_json_400(self):
+        with patch.object(bot, "auth") as auth_mock:
             response = await self.client.request(
                 "POST",
                 "/api/state",
@@ -75,9 +73,22 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
                 headers={"Content-Type": "application/json"},
             )
 
-        self.assertEqual(response.status, 401)
+        self.assertEqual(response.status, 400)
         payload = await response.json()
-        self.assertIn("err", payload)
+        self.assertTrue(payload.get("invalid_json"))
+        self.assertNotIn("text/html", response.headers.get("Content-Type", ""))
+        auth_mock.assert_not_called()
+
+    async def test_api_rejects_non_object_json_without_auth_or_state_changes(self):
+        with patch.object(bot, "auth") as auth_mock:
+            response = await self.client.request(
+                "POST", "/api/economy_build", json=["unexpected", "array"]
+            )
+
+        self.assertEqual(response.status, 400)
+        payload = await response.json()
+        self.assertTrue(payload.get("invalid_body"))
+        auth_mock.assert_not_called()
 
     async def test_authenticated_user_without_channel_membership_is_blocked(self):
         with (
