@@ -548,6 +548,184 @@ class GovernmentAndWorldEventRegressionTests(unittest.TestCase):
 
 
 
+class PoliticalAndWorldEventActionRegressionTests(unittest.TestCase):
+    def make_player(self, **overrides):
+        player = {
+            "c": "IR", "money": 500_000, "power": 100,
+            "satisfaction": 70, "income_base": 20_000,
+        }
+        player.update(overrides)
+        return player
+
+    def test_election_endorse_rejects_unknown_candidate_without_spending_power(self):
+        player = self.make_player()
+
+        error = government.election_action(
+            player, {"candidate_id": "not-a-candidate"}, "election_endorse",
+            1934, bot.safe_float, bot.safe_int, 10_000,
+        )
+
+        self.assertEqual(error, "نامزد انتخاب‌شده معتبر نیست.")
+        self.assertEqual(player["power"], 100)
+        self.assertNotIn("endorsed", player.get("election", {}))
+
+    def test_election_campaign_requires_a_valid_endorsement_without_spending_resources(self):
+        player = self.make_player()
+
+        error = government.election_action(
+            player, {}, "election_campaign", 1934,
+            bot.safe_float, bot.safe_int, 10_000,
+        )
+
+        self.assertEqual(error, "ابتدا از یکی از نامزدها حمایت کنید.")
+        self.assertEqual(player["money"], 500_000)
+        self.assertEqual(player["power"], 100)
+        self.assertEqual(player["election"]["campaign"], {})
+
+    def test_election_campaign_charges_exact_cost_and_sets_cooldown(self):
+        player = self.make_player()
+        candidate_id = government.election_candidates("IR")[0]["id"]
+        endorsed = government.election_action(
+            player, {"candidate_id": candidate_id}, "election_endorse",
+            1934, bot.safe_float, bot.safe_int, 10_000,
+        )
+        self.assertIsNone(endorsed)
+
+        with mock.patch.object(government.time, "time", return_value=1_800_000_000):
+            error = government.election_action(
+                player, {}, "election_campaign", 1934,
+                bot.safe_float, bot.safe_int, 10_000,
+            )
+
+        self.assertIsNone(error)
+        state = player["election"]
+        self.assertEqual(player["power"], 100 - government.ELECTION_CAMPAIGN_POWER)
+        self.assertEqual(player["money"], 490_000)
+        self.assertEqual(state["campaign"][candidate_id], government.ELECTION_CAMPAIGN_GAIN)
+        self.assertEqual(
+            state["campaign_ready_at"],
+            1_800_000_000 + government.ELECTION_CAMPAIGN_COOLDOWN,
+        )
+
+    def test_election_endorsement_switch_costs_power_only_when_candidate_changes(self):
+        player = self.make_player()
+        candidates = government.election_candidates("IR")
+        first_id, second_id = candidates[0]["id"], candidates[1]["id"]
+
+        first = government.election_action(
+            player, {"candidate_id": first_id}, "election_endorse",
+            1934, bot.safe_float, bot.safe_int, 10_000,
+        )
+        repeated = government.election_action(
+            player, {"candidate_id": first_id}, "election_endorse",
+            1934, bot.safe_float, bot.safe_int, 10_000,
+        )
+        switched = government.election_action(
+            player, {"candidate_id": second_id}, "election_endorse",
+            1934, bot.safe_float, bot.safe_int, 10_000,
+        )
+
+        self.assertIsNone(first)
+        self.assertEqual(repeated, "از این نامزد هم‌اکنون حمایت می‌کنید.")
+        self.assertIsNone(switched)
+        self.assertEqual(player["power"], 100 - government.ELECTION_SWITCH_POWER)
+        self.assertEqual(player["election"]["endorsed"], second_id)
+
+    def test_congress_rejects_unknown_bill_without_spending_power(self):
+        player = self.make_player()
+        support = {"democracy": 45, "fascism": 20, "communism": 15, "monarchy": 20}
+
+        error = government.congress_action(
+            player, {"bill_id": "unknown-bill"}, "congress_propose",
+            1934, support, bot.safe_float,
+        )
+
+        self.assertEqual(error, "لایحه معتبر نیست.")
+        self.assertEqual(player["power"], 100)
+        self.assertIsNone(player["congress"]["debate"])
+
+    def test_congress_rejects_bill_when_political_power_is_insufficient(self):
+        player = self.make_player(power=1)
+        support = {"democracy": 45, "fascism": 20, "communism": 15, "monarchy": 20}
+        bill_id = "farm_relief"
+        cost = government.BILLS[bill_id]["cost"]
+
+        error = government.congress_action(
+            player, {"bill_id": bill_id}, "congress_propose",
+            1934, support, bot.safe_float,
+        )
+
+        self.assertIn(f"{cost} قدرت سیاسی", error)
+        self.assertEqual(player["power"], 1)
+        self.assertIsNone(player["congress"]["debate"])
+
+    def test_congress_proposal_and_lobby_charge_exact_power_and_update_debate(self):
+        player = self.make_player(power=100)
+        support = {"democracy": 45, "fascism": 20, "communism": 15, "monarchy": 20}
+        bill_id = "farm_relief"
+        bill_cost = government.BILLS[bill_id]["cost"]
+
+        with mock.patch.object(government.time, "time", return_value=1_800_000_000):
+            proposal_error = government.congress_action(
+                player, {"bill_id": bill_id}, "congress_propose",
+                1934, support, bot.safe_float,
+            )
+            after_proposal = player["power"]
+            debate_before = dict(player["congress"]["debate"])
+            lobby_error = government.congress_action(
+                player, {}, "congress_lobby", 1934, support, bot.safe_float,
+            )
+
+        self.assertIsNone(proposal_error)
+        self.assertIsNone(lobby_error)
+        self.assertEqual(after_proposal, 100 - bill_cost)
+        self.assertEqual(player["power"], after_proposal - government.CONGRESS_LOBBY_POWER)
+        self.assertEqual(player["congress"]["debate"]["bill_id"], bill_id)
+        self.assertEqual(player["congress"]["debate"]["lobby"], 1)
+        self.assertGreaterEqual(
+            player["congress"]["debate"]["projected"], debate_before["projected"]
+        )
+
+    def test_world_conference_registration_requires_a_valid_stance_without_charging(self):
+        store = {"season_number": "1"}
+        get = lambda key, default=None: store.get(key, default)
+        set_value = lambda key, value: store.__setitem__(key, value)
+        player = self.make_player()
+        conference = next(
+            event for event in world_events.event_definitions(1934)
+            if event["type"] == "conference"
+        )
+
+        error = world_events.world_event_join(
+            123, player,
+            {"event_id": conference["id"], "tier": "basic", "stance": "invalid-stance"},
+            1934, get, set_value,
+        )
+
+        self.assertEqual(error, "موضع هیئت خود را در این کنفرانس انتخاب کنید.")
+        self.assertEqual(player["money"], 500_000)
+        self.assertNotIn(conference["id"], json.loads(store["world_events_state"]))
+
+    def test_world_event_rejects_registration_outside_its_window_without_charging(self):
+        store = {"season_number": "1"}
+        get = lambda key, default=None: store.get(key, default)
+        set_value = lambda key, value: store.__setitem__(key, value)
+        player = self.make_player()
+        olympics = next(
+            event for event in world_events.event_definitions(1934)
+            if event["type"] == "olympics"
+        )
+
+        error = world_events.world_event_join(
+            123, player, {"event_id": olympics["id"], "tier": "basic"},
+            olympics["year"] + 1, get, set_value,
+        )
+
+        self.assertEqual(error, "مهلت ثبت‌نام این رویداد فعال نیست.")
+        self.assertEqual(player["money"], 500_000)
+        self.assertNotIn(olympics["id"], json.loads(store["world_events_state"]))
+
+
 class DatabasePersistenceIntegrationTests(unittest.TestCase):
     """Exercise the real database module against a disposable on-disk SQLite DB."""
 
