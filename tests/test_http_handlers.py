@@ -90,6 +90,31 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertTrue(payload.get("invalid_body"))
         auth_mock.assert_not_called()
 
+    async def test_api_rejects_authenticated_user_without_numeric_id(self):
+        with (
+            patch.object(bot, "auth", return_value={"first_name": "Invalid"}),
+            patch.object(bot, "check_user_membership", new=AsyncMock()) as membership_mock,
+        ):
+            response = await self.client.request(
+                "POST", "/api/state", json={"init": "signed-test-data"}
+            )
+
+        self.assertEqual(response.status, 401)
+        self.assertIn("err", await response.json())
+        membership_mock.assert_not_awaited()
+
+    async def test_api_rejects_non_object_auth_result(self):
+        with (
+            patch.object(bot, "auth", return_value=["not", "a", "user"]),
+            patch.object(bot, "check_user_membership", new=AsyncMock()) as membership_mock,
+        ):
+            response = await self.client.request(
+                "POST", "/api/state", json={"init": "signed-test-data"}
+            )
+
+        self.assertEqual(response.status, 401)
+        membership_mock.assert_not_awaited()
+
     async def test_authenticated_user_without_channel_membership_is_blocked(self):
         with (
             patch.object(bot, "auth", return_value={"id": 81001, "first_name": "CI"}),
