@@ -11,6 +11,8 @@ The format follows the principles of Keep a Changelog, and the project uses Sema
 ## Unreleased | در حال توسعه
 
 ### Added | افزوده‌شده
+- Chromium-based Mini App browser smoke tests for the mocked Telegram launch, country-selection screen, country-claim UI flow, and waiting-phase lock; production APIs and player data are never contacted.
+- A dedicated GitHub Actions browser-test job using a pinned Playwright runner.
 - Read-only deployment smoke checks for the public health endpoint and country catalog.
 - A manually triggered, staging-only Render deploy workflow gated on successful CI for the exact commit.
 - Operational runbook for monitoring, PostgreSQL backup/restore drills, privacy-safe analytics, local load probing, and release safety.
