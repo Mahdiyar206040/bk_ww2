@@ -551,7 +551,7 @@ class DatabasePersistenceIntegrationTests(unittest.TestCase):
         self.assertTrue(reset_profile["alive"])
         self.assertNotIn("research", reset_profile)
         self.assertNotIn("last_country", reset_profile)
-        self.assertEqual(database.pget(910000007), unassigned)
+        self.assertEqual(database.pget(910000007), {**unassigned, "alive": True})
         self.assertEqual(database.all_players(), [])
         history = database.db.execute(
             "SELECT season_number, action, actor_id FROM season_history"
