@@ -31,37 +31,34 @@
 
 ## 📸 Screenshots | تصاویر محیط بازی
 
-تصاویر زیر به‌صورت جداگانه و عمودی نمایش داده می‌شوند تا در نمایشگرهای کوچک و بزرگ روی هم نیفتند. برای دیدن هر تصویر با اندازهٔ کامل، روی آن کلیک کنید.
+<p align="center">نمایی از بخش‌های مختلف بازی · A glimpse into the game interface</p>
 
-### 1. World Chronicle · رویدادهای تاریخی جهان
+<table>
+  <tr>
+    <th align="center">🌍 World Chronicle<br>رویدادهای تاریخی</th>
+    <th align="center">🏛️ Country Overview<br>مدیریت کشور</th>
+    <th align="center">🤝 Faction Overview<br>نمای جناح‌ها</th>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="screenshots/world-chronicle.webp">
+        <img src="screenshots/world-chronicle.webp" alt="World Chronicle" width="100%">
+      </a>
+    </td>
+    <td align="center" width="33%">
+      <a href="screenshots/country-overview.webp">
+        <img src="screenshots/country-overview.webp" alt="Country Overview" width="100%">
+      </a>
+    </td>
+    <td align="center" width="33%">
+      <a href="screenshots/faction-overview.webp">
+        <img src="screenshots/faction-overview.webp" alt="Faction Overview" width="100%">
+      </a>
+    </td>
+  </tr>
+</table>
 
-<p align="center">
-  <a href="screenshots/world-chronicle.webp">
-    <img src="screenshots/world-chronicle.webp" alt="Burnt Kingdoms — World Chronicle" width="360">
-  </a>
-</p>
-
----
-
-### 2. Country Overview · مدیریت کشور
-
-<p align="center">
-  <a href="screenshots/country-overview.webp">
-    <img src="screenshots/country-overview.webp" alt="Burnt Kingdoms — Country Overview" width="360">
-  </a>
-</p>
-
----
-
-### 3. Faction Overview · نمای جناح‌ها
-
-<p align="center">
-  <a href="screenshots/faction-overview.webp">
-    <img src="screenshots/faction-overview.webp" alt="Burnt Kingdoms — Faction Overview" width="360">
-  </a>
-</p>
-
----
+<sub align="center">Click an image to open it at full resolution. · برای مشاهدهٔ تصویر با اندازهٔ کامل، روی آن کلیک کنید.</sub>
 
 ---
 
