@@ -21,8 +21,8 @@ This document defines the release checklist for Burnt Kingdoms.
 ## 2. Validate | اعتبارسنجی
 
 - Confirm the latest GitHub Actions workflow on the target commit is successful.
-- Confirm all five CI jobs pass: Python compilation/unit tests, Ruff, JavaScript syntax, dependency audit, and PostgreSQL persistence integration.
-- Confirm the Python test job includes the Mini App script-reference checks in tests/test_frontend_assets.py.
+- Confirm all six CI jobs pass: Python compilation/unit tests, Ruff, JavaScript syntax, dependency audit, PostgreSQL persistence integration, and Chromium-based Mini App browser smoke tests.
+- Confirm the Python test job includes the Mini App script-reference checks in tests/test_frontend_assets.py, and the browser job covers the mocked Telegram launch, country selection, claim flow, and waiting-phase lock.
 - Review dependency-audit findings and resolve or explicitly document any accepted exception.
 - Perform staging checks for Telegram authentication, channel membership, country selection, core country-management actions, and Mini App behavior inside Telegram.
 - Verify that local JavaScript assets referenced by index.html load successfully; automated reference checks do not replace a real Telegram WebView smoke test.
@@ -30,9 +30,9 @@ This document defines the release checklist for Burnt Kingdoms.
 - Do not use production player data for local or staging tests.
 
 - موفقیت آخرین اجرای GitHub Actions روی commit مقصد را بررسی کنید.
-- موفقیت هر چهار job شامل تست و کامپایل پایتون، Ruff، بررسی نحوی JavaScript و ممیزی وابستگی‌ها را تأیید کنید.
+- موفقیت هر شش job شامل تست و کامپایل پایتون، Ruff، بررسی نحوی JavaScript، ممیزی وابستگی‌ها، یکپارچگی PostgreSQL و تست مرورگری Mini App را تأیید کنید.
 - یافته‌های ممیزی وابستگی‌ها را بررسی و اصلاح یا استثناهای پذیرفته‌شده را مستند کنید.
-- احراز هویت تلگرام، ماندگاری دیتابیس و رفتار Mini App را در محیط آزمایشی بررسی کنید.
+- تست مرورگری از پل تلگرام شبیه‌سازی‌شده استفاده می‌کند و جایگزین بررسی واقعی احراز هویت تلگرام و رفتار WebView در محیط آزمایشی نیست.
 - برای تست محلی یا آزمایشی از دادهٔ واقعی بازیکنان استفاده نکنید.
 
 ## 3. Version and tag | نسخه و Tag
