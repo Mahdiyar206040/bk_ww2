@@ -1700,9 +1700,15 @@ def auth(init_data):
         if current_timestamp - auth_timestamp > 24 * 60 * 60:
             return None
 
-        if "user" in fields:
-            return json.loads(fields["user"])
-        return {"id": int(fields.get("id", 1001)), "first_name": "کاربر"}
+        if "user" not in fields:
+            print("[auth-fail] missing user identity")
+            return None
+
+        user = json.loads(fields["user"])
+        if not isinstance(user, dict) or not str(user.get("id", "")).isdigit():
+            print("[auth-fail] invalid user identity")
+            return None
+        return user
     except Exception as exc:
         print("[auth-error]", exc)
         return None
