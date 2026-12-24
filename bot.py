@@ -58,6 +58,27 @@ ANNOUNCE_CHANNEL = os.environ.get("ANNOUNCE_CHANNEL", "").strip()
 PORT = int(os.environ.get("PORT", 8080))
 PROCESS_STARTED_MONOTONIC = time.monotonic()
 
+
+def is_production_environment(environ=None):
+    """Detect explicitly configured production environments and Render services."""
+    config = os.environ if environ is None else environ
+    environment = str(config.get("BK_ENV") or config.get("APP_ENV") or "").strip().lower()
+    return (
+        environment in {"production", "prod"}
+        or bool(str(config.get("RENDER_SERVICE_ID") or "").strip())
+        or str(config.get("RENDER") or "").strip().lower() == "true"
+    )
+
+
+def validate_runtime_security_config(environ=None):
+    """Fail closed when a public production deployment has no Telegram token."""
+    config = os.environ if environ is None else environ
+    if is_production_environment(config) and not str(config.get("BOT_TOKEN") or "").strip():
+        raise RuntimeError(
+            "BOT_TOKEN is required in production; refusing to start with insecure tokenless authentication."
+        )
+
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_PATH = os.path.join(BASE_DIR, "index.html")
 GEOJSON_PATH = os.path.join(BASE_DIR, "world_geo.json")
@@ -5009,6 +5030,7 @@ async def safe_bot_polling():
 
 
 async def main():
+    validate_runtime_security_config()
     global _MAIN_LOOP
     _MAIN_LOOP = asyncio.get_running_loop()
     economy_task = asyncio.create_task(economy_scheduler())
