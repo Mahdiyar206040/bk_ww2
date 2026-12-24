@@ -138,7 +138,8 @@ def _execute(sql: str, params: tuple = ()):
     """Execute portable parameterized SQL on the selected backend."""
     if USE_POSTGRES:
         sql = sql.replace("?", "%s")
-    return db.execute(sql, params)
+    with _DB_LOCK:
+        return db.execute(sql, params)
 
 
 @contextmanager
@@ -177,7 +178,8 @@ def _commit_if_needed():
         return
     if USE_POSTGRES and getattr(db, "_in_tx", False):
         return
-    db.commit()
+    with _DB_LOCK:
+        db.commit()
 
 
 def _table_exists(name: str) -> bool:
