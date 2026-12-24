@@ -6,7 +6,7 @@ import unittest
 
 
 WORKFLOWS_DIR = Path(__file__).resolve().parents[1] / ".github" / "workflows"
-USES_PATTERN = re.compile(r"^\\s*uses:\\s*([^\\s#]+)", re.MULTILINE)
+USES_PATTERN = re.compile(r"^\s*uses:\s*([^\s#]+)", re.MULTILINE)
 FULL_SHA_PATTERN = re.compile(r"[0-9a-fA-F]{40}")
 
 
@@ -43,7 +43,7 @@ class GitHubActionPinningTests(unittest.TestCase):
 
     def test_local_and_docker_actions_are_not_treated_as_remote_refs(self):
         text = """
-        uses: ./ .github/actions/example
+        uses: ./.github/actions/example
         uses: docker://alpine:3.20
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         """
