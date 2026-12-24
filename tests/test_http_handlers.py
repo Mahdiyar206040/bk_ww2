@@ -235,6 +235,22 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertTrue((await response.json()).get("origin_not_allowed"))
         auth_mock.assert_not_called()
 
+    async def test_api_post_echoes_explicitly_configured_trusted_origin(self):
+        origin = "https://mini.example"
+        with (
+            patch.dict(os.environ, {"BK_ALLOWED_ORIGINS": origin}),
+            patch.object(bot, "_api_handler_impl", return_value=web.json_response({"ok": True})),
+        ):
+            response = await self.client.request(
+                "POST", "/api/state",
+                headers={"Origin": origin},
+                json={"init": "signed-test-data"},
+            )
+
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), origin)
+        self.assertEqual(response.headers.get("Vary"), "Origin")
+
 
     async def test_api_releases_global_action_lock_after_unexpected_action_error(self):
         player = {
