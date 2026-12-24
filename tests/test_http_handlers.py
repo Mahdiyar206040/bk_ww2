@@ -111,7 +111,12 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         ):
             first = await self.client.request("POST", "/api/session", json={"init": init_data})
             first_payload = await first.json()
-            replay = await self.client.request("POST", "/api/session", json={"init": init_data})
+            # Telegram signs a canonical field set, not the query-string order.
+            # Reordering parameters must not create a second exchange opportunity.
+            reordered_init_data = "&".join(reversed(init_data.split("&")))
+            replay = await self.client.request(
+                "POST", "/api/session", json={"init": reordered_init_data}
+            )
             replay_payload = await replay.json()
 
         self.assertEqual(first.status, 200, repr(first_payload))
@@ -121,6 +126,8 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertNotEqual(token, init_data)
         token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
         self.assertEqual(database.get_auth_session(token_hash), uid)
+        self.assertIsNone(database.get_auth_session(token_hash, now=first_payload["expires_at"]))
+        self.assertEqual(first.headers.get("Cache-Control"), "no-store")
         self.assertEqual(replay.status, 409, repr(replay_payload))
         self.assertTrue(replay_payload.get("init_data_replayed"))
 
