@@ -19,20 +19,39 @@ class SmokeCheckError(RuntimeError):
 
 def normalize_base_url(value: str) -> str:
     value = str(value or "").strip().rstrip("/")
-    parsed = urlsplit(value)
-    if parsed.scheme not in {"https", "http"} or not parsed.hostname:
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+    except ValueError as exc:
+        raise SmokeCheckError("Provide a valid http(s) base URL.") from exc
+    if parsed.scheme not in {"https", "http"} or not hostname:
         raise SmokeCheckError("Provide a complete http(s) base URL.")
     if parsed.username or parsed.password:
         raise SmokeCheckError("Credentials must not be embedded in the base URL.")
-    if parsed.scheme == "http" and parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
+    if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
+        raise SmokeCheckError("Provide only the base URL, without a path, query, or fragment.")
+    if parsed.scheme == "http" and hostname not in {"localhost", "127.0.0.1", "::1"}:
         raise SmokeCheckError("Plain HTTP is allowed only for a local development server.")
     return value
 
 
+def validate_request_url(url: str) -> None:
+    """Reject unsupported URL schemes and unsafe URL components before opening a request."""
+    try:
+        parsed = urlsplit(str(url))
+        normalize_base_url(f"{parsed.scheme}://{parsed.netloc}")
+    except ValueError as exc:
+        raise SmokeCheckError("Provide a valid http(s) request URL.") from exc
+    if not parsed.path.startswith("/") or parsed.query or parsed.fragment:
+        raise SmokeCheckError("The smoke-check request URL contains unsupported components.")
+
+
 def fetch_json(url: str, timeout: float = 8.0) -> dict:
+    validate_request_url(url)
     request = Request(url, headers={"Accept": "application/json", "User-Agent": "BK-WW2-SmokeCheck/1.0"})
     try:
-        with urlopen(request, timeout=timeout) as response:
+        # validate_request_url restricts requests to HTTP(S); remote HTTP is rejected.
+        with urlopen(request, timeout=timeout) as response:  # nosec B310
             if response.status != 200:
                 raise SmokeCheckError(f"{url} returned HTTP {response.status}.")
             payload = json.loads(response.read().decode("utf-8"))

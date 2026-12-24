@@ -31,7 +31,8 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
             "season_history",
             "audit_log",
         ):
-            database.db.execute(f"DELETE FROM {table}")
+            # The table identifier comes only from the fixed literal allowlist above.
+            database.db.execute(f"DELETE FROM {table}")  # nosec B608
         database.db.commit()
         database.init_db()
 
