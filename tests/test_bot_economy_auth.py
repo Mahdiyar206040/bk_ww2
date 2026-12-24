@@ -361,7 +361,7 @@ class TelegramAuthTests(unittest.TestCase):
 
     def make_signed_init_data(self, user):
         fields = {
-            "auth_date": "1798000000",
+            "auth_date": str(int(bot.time.time())),
             "query_id": "AAExampleQuery",
             "user": json.dumps(user, separators=(",", ":"), ensure_ascii=False),
         }
