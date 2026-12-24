@@ -292,6 +292,10 @@
       updatedBody = session.mode === 'secure'
         ? removeInitFromJson(bodyText)
         : addInitToJson(bodyText);
+      if (session.mode === 'secure' && updatedBody === null) {
+        showProblem();
+        return watchResponse(Promise.resolve(authFailureResponse(400, 'بدنهٔ درخواست بازی قابل پردازش نیست.')), true);
+      }
     }
 
     var nextInit = Object.assign({}, init || {});
@@ -301,6 +305,10 @@
       headers = new Headers(baseHeaders);
       if (session.mode === 'secure') headers.set('Authorization', 'Bearer ' + session.token);
     } catch (e) {
+      if (session.mode === 'secure') {
+        showProblem();
+        return watchResponse(Promise.resolve(authFailureResponse(401)), true);
+      }
       return watchResponse(originalFetch.call(fetchContext, input, init), true);
     }
 
@@ -312,6 +320,10 @@
         var nextRequest = new Request(input, nextInit);
         return watchResponse(originalFetch.call(window, nextRequest), true);
       } catch (e) {
+        if (session.mode === 'secure') {
+          showProblem();
+          return watchResponse(Promise.resolve(authFailureResponse(401)), true);
+        }
         return watchResponse(originalFetch.call(window, input, init), true);
       }
     }
@@ -337,13 +349,9 @@
     }
 
     if (typeof Request !== 'undefined' && input instanceof Request) {
-      return input.clone().text().then(function (requestBody) {
+      return input.clone().text().catch(function () { return null; }).then(function (requestBody) {
         return ensureSession().then(function (session) {
           return dispatchGameRequest(input, init, requestBody ? requestBody : null, session, fetchContext);
-        });
-      }).catch(function () {
-        return ensureSession().then(function (session) {
-          return dispatchGameRequest(input, init, null, session, fetchContext);
         });
       });
     }
