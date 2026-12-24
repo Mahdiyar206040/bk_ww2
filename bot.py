@@ -3541,7 +3541,7 @@ async def options_handler(request):
     return resp
 
 
-FIX_TAG = '<script src="/static/bk_fix.js?v=20261204fix1"></script>'
+FIX_TAG = '<script src="/static/bk_fix.js?v=20261224sessions1"></script>'
 
 
 _INDEX_CACHE = {"mtime": None, "html": ""}
