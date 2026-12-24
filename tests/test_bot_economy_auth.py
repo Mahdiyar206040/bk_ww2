@@ -379,7 +379,8 @@ class TelegramAuthTests(unittest.TestCase):
     def test_valid_telegram_signature_returns_user(self):
         user = {"id": 123456, "first_name": "Test", "username": "tester"}
 
-        result = bot.auth(self.make_signed_init_data(user))
+        with mock.patch.object(bot, "TOKEN", "test-bot-token"):
+            result = bot.auth(self.make_signed_init_data(user))
 
         self.assertEqual(result, user)
 
