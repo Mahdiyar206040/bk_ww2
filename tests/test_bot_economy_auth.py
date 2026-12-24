@@ -1190,7 +1190,7 @@ class ApiRateLimitMemoryTests(unittest.TestCase):
 
         self.assertTrue(allowed)
         self.assertEqual(list(buckets), [2002, 2001])
-        self.assertEqual(buckets[2001], [20.0])
+        self.assertEqual(buckets[2001], [0.0, 20.0])
 
     def test_expired_bucket_for_same_user_starts_a_fresh_window(self):
         buckets = __import__("collections").OrderedDict({3001: [0.0, 1.0]})
