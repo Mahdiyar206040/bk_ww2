@@ -172,6 +172,45 @@ def atomic():
             _TX_LOCAL.depth = 0
 
 
+def create_auth_session(
+    session_hash: str,
+    init_data_hash: str,
+    uid: int,
+    created_at: int,
+    expires_at: int,
+    init_data_expires_at: int,
+) -> bool:
+    """Create one opaque auth session; each signed Telegram initData is single-use."""
+    with atomic():
+        # Keep replay fingerprints until Telegram initData itself is no longer valid.
+        _execute(
+            "DELETE FROM auth_sessions WHERE init_data_expires_at <= ?",
+            (int(created_at),),
+        )
+        cursor = _execute(
+            "INSERT INTO auth_sessions "
+            "(session_hash, init_data_hash, uid, created_at, expires_at, init_data_expires_at, revoked_at) "
+            "VALUES(?, ?, ?, ?, ?, ?, NULL) ON CONFLICT DO NOTHING",
+            (
+                str(session_hash), str(init_data_hash), int(uid), int(created_at),
+                int(expires_at), int(init_data_expires_at),
+            ),
+        )
+        return cursor.rowcount == 1
+
+
+def get_auth_session(session_hash: str, now: int | None = None) -> int | None:
+    """Return the Telegram user ID for a live, non-revoked opaque session hash."""
+    current = int(time.time()) if now is None else int(now)
+    row = _execute(
+        "SELECT uid, expires_at, revoked_at FROM auth_sessions WHERE session_hash=?",
+        (str(session_hash),),
+    ).fetchone()
+    if not row or row["revoked_at"] is not None or int(row["expires_at"]) <= current:
+        return None
+    return int(row["uid"])
+
+
 def _commit_if_needed():
     """Avoid committing an enclosing atomic transaction from a helper."""
     if getattr(_TX_LOCAL, "depth", 0):
@@ -257,6 +296,17 @@ def init_db() -> None:
                 created_at BIGINT NOT NULL
             )
         """)
+        _execute("""
+            CREATE TABLE IF NOT EXISTS auth_sessions (
+                session_hash TEXT PRIMARY KEY,
+                init_data_hash TEXT NOT NULL UNIQUE,
+                uid BIGINT NOT NULL,
+                created_at BIGINT NOT NULL,
+                expires_at BIGINT NOT NULL,
+                init_data_expires_at BIGINT NOT NULL,
+                revoked_at BIGINT
+            )
+        """)
         _execute("CREATE INDEX IF NOT EXISTS idx_players_country ON players(country_code)")
         _execute("CREATE INDEX IF NOT EXISTS idx_season_history_number ON season_history(season_number)")
         now = int(time.time())
@@ -319,6 +369,17 @@ def init_db() -> None:
         CREATE TABLE IF NOT EXISTS audit_log (
             id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id INTEGER, action TEXT NOT NULL,
             target TEXT, details TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL
+        )
+    """)
+    _execute("""
+        CREATE TABLE IF NOT EXISTS auth_sessions (
+            session_hash TEXT PRIMARY KEY,
+            init_data_hash TEXT NOT NULL UNIQUE,
+            uid INTEGER NOT NULL,
+            created_at INTEGER NOT NULL,
+            expires_at INTEGER NOT NULL,
+            init_data_expires_at INTEGER NOT NULL,
+            revoked_at INTEGER
         )
     """)
     _execute("CREATE INDEX IF NOT EXISTS idx_players_country ON players(country_code)")
