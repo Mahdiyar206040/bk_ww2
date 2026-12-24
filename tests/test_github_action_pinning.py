@@ -63,7 +63,7 @@ class GitHubActionPinningTests(unittest.TestCase):
         for workflow in workflow_files:
             lines = workflow.read_text(encoding="utf-8").splitlines()
             for index, line in enumerate(lines):
-                if not re.match(r"^\\s*uses:\\s*actions/checkout@", line):
+                if not re.match(r"^\s*uses:\s*actions/checkout@", line):
                     continue
 
                 step_lines = []
@@ -71,19 +71,19 @@ class GitHubActionPinningTests(unittest.TestCase):
                 for following in lines[index + 1:]:
                     if following.strip():
                         indent = len(following) - len(following.lstrip())
-                        if indent < base_indent or re.match(r"^\\s*-\\s+", following):
+                        if indent < base_indent or re.match(r"^\s*-\s+", following):
                             break
                     step_lines.append(following)
 
-                checkout_steps.append((workflow.name, "\\n".join(step_lines)))
+                checkout_steps.append((workflow.name, "\n".join(step_lines)))
 
         self.assertTrue(checkout_steps, "No actions/checkout steps found")
         for workflow_name, step_text in checkout_steps:
             with self.subTest(workflow=workflow_name):
-                self.assertRegex(step_text, r"(?m)^\\s*with:\\s*$")
+                self.assertRegex(step_text, r"(?m)^\s*with:\s*$")
                 self.assertRegex(
                     step_text,
-                    r"(?m)^\\s+persist-credentials:\\s*false\\s*$",
+                    r"(?m)^\s+persist-credentials:\s*false\s*$",
                     f"{workflow_name} must disable persisted checkout credentials",
                 )
 
