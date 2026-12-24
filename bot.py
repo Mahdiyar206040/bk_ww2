@@ -108,23 +108,67 @@ def consume_api_rate_limit(user_id, now=None):
 
 
 def is_production_environment(environ=None):
-    """Detect explicitly configured production environments and Render services."""
+    """Detect production markers without allowing one env var to override another."""
     config = os.environ if environ is None else environ
-    environment = str(config.get("BK_ENV") or config.get("APP_ENV") or "").strip().lower()
+    environments = {
+        str(config.get(key) or "").strip().lower()
+        for key in ("BK_ENV", "APP_ENV")
+    }
     return (
-        environment in {"production", "prod"}
+        bool(environments & {"production", "prod"})
         or bool(str(config.get("RENDER_SERVICE_ID") or "").strip())
         or str(config.get("RENDER") or "").strip().lower() == "true"
     )
 
 
-def validate_runtime_security_config(environ=None):
-    """Fail closed when a public production deployment has no Telegram token."""
+def is_local_development_environment(environ=None):
+    """Return true only for an explicitly named local/test environment."""
     config = os.environ if environ is None else environ
-    if is_production_environment(config) and not str(config.get("BOT_TOKEN") or "").strip():
-        raise RuntimeError(
-            "BOT_TOKEN is required in production; refusing to start with insecure tokenless authentication."
-        )
+    environments = {
+        str(config.get(key) or "").strip().lower()
+        for key in ("BK_ENV", "APP_ENV")
+        if str(config.get(key) or "").strip()
+    }
+    local_environments = {"development", "dev", "local", "test", "testing"}
+    deployment_markers = (
+        "RENDER_SERVICE_ID",
+        "VERCEL",
+        "DYNO",
+        "FLY_APP_NAME",
+        "RAILWAY_ENVIRONMENT",
+        "K_SERVICE",
+        "AWS_LAMBDA_FUNCTION_NAME",
+        "CF_PAGES",
+    )
+    has_deployment_marker = any(str(config.get(key) or "").strip() for key in deployment_markers)
+    has_render_marker = str(config.get("RENDER") or "").strip().lower() == "true"
+    return (
+        bool(environments)
+        and environments.issubset(local_environments)
+        and not has_deployment_marker
+        and not has_render_marker
+        and not is_production_environment(config)
+    )
+
+
+def insecure_dev_auth_enabled(environ=None):
+    """Require an explicit opt-in in a clearly local development environment."""
+    config = os.environ if environ is None else environ
+    opted_in = str(config.get("BK_ALLOW_INSECURE_DEV_AUTH") or "").strip().lower() == "true"
+    return opted_in and is_local_development_environment(config)
+
+
+def validate_runtime_security_config(environ=None):
+    """Fail closed by default; tokenless auth is an explicit local-only opt-in."""
+    config = os.environ if environ is None else environ
+    if str(config.get("BOT_TOKEN") or "").strip():
+        return
+    if insecure_dev_auth_enabled(config):
+        return
+    raise RuntimeError(
+        "BOT_TOKEN is required; tokenless authentication is disabled unless "
+        "BK_ALLOW_INSECURE_DEV_AUTH=true is set in an explicit local development environment."
+    )
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -1717,15 +1761,20 @@ async def publish_statement(uid, user, player, body):
 
 
 def auth(init_data):
-    # Never accept a missing Telegram initData when a real bot token is configured.
-    # The old fallback let unauthenticated requests act as the shared test user (1001).
+    # Tokenless authentication is disabled everywhere except an explicitly
+    # opted-in local development/test environment. Never trust a user payload
+    # without Telegram's HMAC when the bot token is absent.
+    if not TOKEN and not insecure_dev_auth_enabled():
+        print("[auth-fail] BOT_TOKEN missing; tokenless auth is disabled")
+        return None
+
     if not init_data:
         if TOKEN:
             print("[auth-fail] empty initData")
             return None
         return {"id": 1001, "first_name": "فرمانده آزمایشی", "username": "commander_dev"}
 
-    # Tokenless mode is only for local UI development; it is not secure for public hosting.
+    # Local-only UI development fallback; never enabled on a public host.
     if not TOKEN:
         try:
             fields = dict(parse_qsl(init_data, keep_blank_values=True, max_num_fields=64))
