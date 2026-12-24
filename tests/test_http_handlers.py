@@ -58,6 +58,33 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertTrue(payload["countries"])
         self.assertIn("IR", payload["countries"])
 
+    async def test_api_rate_limit_returns_429_after_user_budget_is_exhausted(self):
+        user_id = 82999
+        with (
+            patch.object(bot, "auth", return_value={"id": user_id, "first_name": "CI"}),
+            patch.object(bot, "API_RATE_LIMIT_REQUESTS", 2),
+            patch.dict(bot._API_REQUEST_TIMESTAMPS, {}, clear=True),
+            patch.object(bot, "check_user_membership", new=AsyncMock()) as membership_mock,
+        ):
+            first = await self.client.request(
+                "POST", "/api/unknown_for_rate_limit", json={"init": "signed-test-data"}
+            )
+            second = await self.client.request(
+                "POST", "/api/unknown_for_rate_limit", json={"init": "signed-test-data"}
+            )
+            limited = await self.client.request(
+                "POST", "/api/unknown_for_rate_limit", json={"init": "signed-test-data"}
+            )
+            payload = await limited.json()
+
+        self.assertEqual(first.status, 404)
+        self.assertEqual(second.status, 404)
+        self.assertEqual(limited.status, 429, repr(payload))
+        self.assertTrue(payload.get("rate_limited"))
+        self.assertGreaterEqual(payload.get("retry_after", 0), 1)
+        self.assertEqual(limited.headers.get("Retry-After"), str(payload["retry_after"]))
+        membership_mock.assert_not_awaited()
+
     async def test_api_rejects_missing_telegram_init_data_with_json_401(self):
         # Production rejects empty initData when a bot token is configured.
         # Force that production auth mode only for this request; the rest of the
