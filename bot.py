@@ -1862,7 +1862,7 @@ def cache_membership_result(uid, is_member, missing, now=None):
     _MEMBERSHIP_CACHE.pop(uid, None)
     _MEMBERSHIP_CACHE[uid] = (current, bool(is_member), list(missing))
     while _MEMBERSHIP_CACHE:
-        oldest_uid, oldest_value = next(iter(_MEMBERSHIP_CACHE.items()))
+        _, oldest_value = next(iter(_MEMBERSHIP_CACHE.items()))
         expired = current - oldest_value[0] >= _MEMBERSHIP_CACHE_TTL
         over_capacity = len(_MEMBERSHIP_CACHE) > _MEMBERSHIP_CACHE_MAX_ENTRIES
         if not expired and not over_capacity:
