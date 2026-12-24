@@ -11,6 +11,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from collections import OrderedDict
 from unittest import mock
 from urllib.parse import urlencode
 
@@ -1162,7 +1163,7 @@ class PoliticalBalanceRegressionTests(unittest.TestCase):
 
 class ApiRateLimitMemoryTests(unittest.TestCase):
     def test_expired_user_buckets_are_pruned_before_new_bucket_is_added(self):
-        buckets = __import__("collections").OrderedDict({
+        buckets = OrderedDict({
             1001: [0.0],
             1002: [59.0],
         })
