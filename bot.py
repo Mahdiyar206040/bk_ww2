@@ -3615,7 +3615,12 @@ async def api_handler(request):
     if not is_allowed_api_origin(request):
         return web.json_response({"err": "مبدأ درخواست مجاز نیست.", "origin_not_allowed": True}, status=403)
     try:
-        return await _api_handler_impl(request)
+        response = await _api_handler_impl(request)
+        origin = str(request.headers.get("Origin") or "").strip()
+        if origin:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Vary"] = "Origin"
+        return response
     except web.HTTPException:
         raise
     except Exception as exc:
