@@ -1302,5 +1302,50 @@ class ApiRateLimitMemoryTests(unittest.TestCase):
         self.assertEqual(buckets[3001], [61.0])
 
 
+    def test_user_bucket_table_evicts_oldest_entry_at_capacity(self):
+        buckets = OrderedDict({4001: [10.0], 4002: [20.0]})
+        with (
+            mock.patch.object(bot, "_API_REQUEST_TIMESTAMPS", buckets),
+            mock.patch.object(bot, "API_RATE_LIMIT_MAX_USERS", 2),
+        ):
+            allowed, retry_after = bot.consume_api_rate_limit(4003, now=30.0)
+
+        self.assertTrue(allowed)
+        self.assertEqual(retry_after, 0)
+        self.assertEqual(list(buckets), [4002, 4003])
+
+
+class MembershipCacheMemoryTests(unittest.TestCase):
+    def test_membership_cache_prunes_expired_entries_before_capacity(self):
+        cache = OrderedDict({
+            5001: (0.0, True, []),
+            5002: (50.0, False, [{"username": "required"}]),
+        })
+        with (
+            mock.patch.object(bot, "_MEMBERSHIP_CACHE", cache),
+            mock.patch.object(bot, "_MEMBERSHIP_CACHE_TTL", 60),
+            mock.patch.object(bot, "_MEMBERSHIP_CACHE_MAX_ENTRIES", 3),
+        ):
+            bot.cache_membership_result(5003, True, [], now=61.0)
+
+        self.assertEqual(list(cache), [5002, 5003])
+        self.assertEqual(cache[5003], (61.0, True, []))
+
+    def test_membership_cache_evicts_least_recently_used_entry_at_capacity(self):
+        cache = OrderedDict({
+            6001: (10.0, True, []),
+            6002: (20.0, False, [{"username": "required"}]),
+        })
+        with (
+            mock.patch.object(bot, "_MEMBERSHIP_CACHE", cache),
+            mock.patch.object(bot, "_MEMBERSHIP_CACHE_TTL", 180),
+            mock.patch.object(bot, "_MEMBERSHIP_CACHE_MAX_ENTRIES", 2),
+        ):
+            bot.cache_membership_result(6003, True, [], now=30.0)
+
+        self.assertEqual(list(cache), [6002, 6003])
+        self.assertEqual(len(cache), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
