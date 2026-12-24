@@ -4,6 +4,7 @@ from collections import OrderedDict
 import base64
 import hashlib
 import hmac
+import ipaddress
 from html import escape as html_escape
 import json
 import math
@@ -82,6 +83,55 @@ API_BODY_READ_CHUNK_BYTES = 16 * 1024
 SECURE_SESSIONS_ENABLED = os.environ.get("BK_ENABLE_SECURE_SESSIONS", "").strip().lower() in {"1", "true", "yes", "on"}
 AUTH_SESSION_TTL_SECONDS = 12 * 60 * 60
 _API_REQUEST_TIMESTAMPS = OrderedDict()
+
+# Per-client-IP budget for requests rejected before authentication/body parsing.
+# Render's edge forwards CF-Connecting-IP; do not trust arbitrary X-Forwarded-For.
+API_IP_RATE_LIMIT_WINDOW_SECONDS = 60.0
+API_IP_RATE_LIMIT_REQUESTS = 120
+API_IP_RATE_LIMIT_MAX_BUCKETS = 4096
+_API_IP_REQUEST_TIMESTAMPS = OrderedDict()
+
+
+def trusted_api_client_ip(headers):
+    """Return a normalized client IP from the edge-provided Cloudflare header only."""
+    raw_ip = str(headers.get("CF-Connecting-IP") or "").strip()
+    if not raw_ip:
+        return None
+    try:
+        return str(ipaddress.ip_address(raw_ip))
+    except ValueError:
+        return None
+
+
+def consume_api_ip_rate_limit(client_ip, now=None):
+    """Return (allowed, retry_after_seconds) for a bounded per-IP sliding window."""
+    normalized_ip = str(ipaddress.ip_address(client_ip))
+    current = time.monotonic() if now is None else float(now)
+    cutoff = current - API_IP_RATE_LIMIT_WINDOW_SECONDS
+
+    # Ordered by last activity so expired buckets can be removed from the front.
+    while _API_IP_REQUEST_TIMESTAMPS:
+        _, oldest_timestamps = next(iter(_API_IP_REQUEST_TIMESTAMPS.items()))
+        if oldest_timestamps and oldest_timestamps[-1] > cutoff:
+            break
+        _API_IP_REQUEST_TIMESTAMPS.popitem(last=False)
+
+    timestamps = _API_IP_REQUEST_TIMESTAMPS.pop(normalized_ip, [])
+    while timestamps and timestamps[0] <= cutoff:
+        timestamps.pop(0)
+
+    if len(timestamps) >= API_IP_RATE_LIMIT_REQUESTS:
+        retry_after = max(
+            1, math.ceil(API_IP_RATE_LIMIT_WINDOW_SECONDS - (current - timestamps[0]))
+        )
+        _API_IP_REQUEST_TIMESTAMPS[normalized_ip] = timestamps
+        return False, retry_after
+
+    timestamps.append(current)
+    _API_IP_REQUEST_TIMESTAMPS[normalized_ip] = timestamps
+    while len(_API_IP_REQUEST_TIMESTAMPS) > API_IP_RATE_LIMIT_MAX_BUCKETS:
+        _API_IP_REQUEST_TIMESTAMPS.popitem(last=False)
+    return True, 0
 
 
 def consume_api_rate_limit(user_id, now=None):
@@ -3686,7 +3736,24 @@ def apply_api_security_headers(response):
 
 
 async def api_handler(request):
-    """Reject untrusted browser origins before parsing or processing API actions."""
+    """Apply pre-authentication IP limits before parsing or processing API actions."""
+    client_ip = trusted_api_client_ip(request.headers)
+    if client_ip:
+        ip_allowed, ip_retry_after = consume_api_ip_rate_limit(client_ip)
+        if not ip_allowed:
+            response = web.json_response(
+                {
+                    "ok": False,
+                    "err": "تعداد درخواست‌ها از این شبکه بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.",
+                    "rate_limited": True,
+                    "rate_limit_scope": "ip",
+                    "retry_after": ip_retry_after,
+                },
+                status=429,
+            )
+            response.headers["Retry-After"] = str(ip_retry_after)
+            return apply_api_security_headers(response)
+
     if not is_allowed_api_origin(request):
         return apply_api_security_headers(web.json_response(
             {"err": "مبدأ درخواست مجاز نیست.", "origin_not_allowed": True}, status=403
