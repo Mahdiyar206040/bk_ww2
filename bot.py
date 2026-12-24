@@ -54,6 +54,17 @@ def is_admin(user_id):
         return int(user_id) in ADMIN_IDS
     except (TypeError, ValueError):
         return False
+
+
+def is_admin_message(message, allow_groups=False):
+    """Allow configured admins in private chats; selected commands may opt into groups."""
+    sender = getattr(message, "from_user", None)
+    chat = getattr(message, "chat", None)
+    chat_type = getattr(chat, "type", None) if chat is not None else None
+    allowed_chat = chat_type == "private" or (
+        allow_groups and chat_type in {"group", "supergroup"}
+    )
+    return sender is not None and allowed_chat and is_admin(getattr(sender, "id", None))
 ANNOUNCE_CHANNEL = os.environ.get("ANNOUNCE_CHANNEL", "").strip()
 PORT = int(os.environ.get("PORT", 8080))
 PROCESS_STARTED_MONOTONIC = time.monotonic()
@@ -4364,7 +4375,7 @@ if dp:
 
     @dp.message(Command("season"))
     async def cmd_season(msg: Message):
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("شما دسترسی مدیریت ندارید.")
         p = (msg.text or "").split()
         labels = {"wait": "اتاق انتظار؛ انتخاب کشور بسته", "pick": "انتخاب کشور باز", "live": "سیزن فعال؛ انتخاب کشور بسته"}
@@ -4398,7 +4409,7 @@ if dp:
 
     @dp.message(Command("gameyear"))
     async def cmd_gameyear(msg: Message):
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("شما دسترسی مدیریت ندارید.")
         p = (msg.text or "").split()
         info = year_info(kget)
@@ -4419,7 +4430,7 @@ if dp:
 
     @dp.message(Command("feedbacks"))
     async def cmd_feedbacks(msg: Message):
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
         try:
             items = json.loads(kget("player_feedback", "[]") or "[]")
@@ -4438,7 +4449,7 @@ if dp:
 
     @dp.message(Command("resetseason"))
     async def cmd_resetseason(msg: Message):
-        if msg.from_user.id not in ADMIN_IDS:
+        if not is_admin_message(msg):
             return await msg.answer("شما دسترسی مدیریت ندارید.")
         number, released = reset_season(msg.from_user.id)
         reset_game_clock(kset)
@@ -4451,7 +4462,7 @@ if dp:
 
     @dp.message(Command("switchcountry"))
     async def cmd_switchcountry(msg: Message):
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
 
         parts = (msg.text or "").split()
@@ -4502,7 +4513,7 @@ if dp:
 
     @dp.message(Command("war"))
     async def cmd_war(msg: Message):
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("شما دسترسی مدیریت ندارید.")
         parts = (msg.text or "").split()
         if len(parts) != 2 or parts[1].lower() not in ("open", "close"):
@@ -4514,7 +4525,7 @@ if dp:
     @dp.message(Command("inteladmin"))
     async def cmd_inteladmin(msg: Message):
         """Admin-only controls for testing the fictional intelligence gameplay system."""
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
         args = (msg.text or "").split()
         help_text = (
@@ -4666,7 +4677,7 @@ if dp:
     @dp.message(Command("testintel"))
     async def cmd_testintel(msg: Message):
         """Run intelligence feature smoke tests on disposable in-memory data only."""
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
 
         owner_code = "IR" if "IR" in COUNTRIES else next(iter(COUNTRIES))
@@ -4755,7 +4766,7 @@ if dp:
     @dp.message(Command("assign"))
     async def cmd_assign(msg: Message):
         """Give a country to a player who joined after country selection closed."""
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg, allow_groups=True):
             return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
         parts = (msg.text or "").split()[1:]
         reply_user = msg.reply_to_message.from_user if msg.reply_to_message and msg.reply_to_message.from_user else None
@@ -4826,7 +4837,7 @@ if dp:
     @dp.message(Command("unassign"))
     async def cmd_unassign(msg: Message):
         """Release a country's player while preserving the player's profile data."""
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
         parts = (msg.text or "").split()[1:]
         if len(parts) != 1:
@@ -4863,7 +4874,7 @@ if dp:
 
     @dp.message(Command("addpower"))
     async def cmd_addpower(msg: Message):
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
         parts = (msg.text or "").split()[1:]
         usage = (
@@ -4918,7 +4929,7 @@ if dp:
 
     @dp.message(Command("addmoney"))
     async def cmd_addmoney(msg: Message):
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
         parts = (msg.text or "").split()[1:]
         usage = ("افزودن پول به خزانه:\n/addmoney CODE AMOUNT — مثال: /addmoney DE 50000\n"
@@ -4954,7 +4965,7 @@ if dp:
 
     @dp.message(Command("leaderboard"))
     async def cmd_leaderboard(msg: Message):
-        if not is_admin(msg.from_user.id):
+        if not is_admin_message(msg):
             return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
         parts = (msg.text or "").split()[1:]
         sort_key = parts[0].lower() if parts else "power"
@@ -4975,6 +4986,8 @@ if dp:
 
     @dp.message(Command("status"))
     async def cmd_status(msg: Message):
+        if not is_admin_message(msg):
+            return await msg.answer("این دستور فقط برای مدیران بازی در گفتگوی خصوصی در دسترس است.")
         pl = all_players()
         lines = [f"[آمار] <b>آمار سیزن:</b> {len(pl)} از {sum(1 for c in COUNTRIES.values() if c.get('selectable') != 'no')} کشور تصاحب شده"]
         for uid, p in pl:
@@ -4986,7 +4999,7 @@ if dp:
 
     @dp.message(Command("reset"))
     async def cmd_reset(msg: Message):
-        if msg.from_user.id not in ADMIN_IDS:
+        if not is_admin_message(msg):
             return await msg.answer("شما دسترسی مدیریت ندارید.")
         p = msg.text.split()
         if len(p) < 2:
