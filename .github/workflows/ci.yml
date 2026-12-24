@@ -77,7 +77,7 @@ jobs:
         run: python -m pip install bandit==1.8.6
 
       - name: Scan Python source for medium and high severity issues
-        run: bandit --recursive . --configfile .bandit --severity-level medium
+        run: bandit --recursive . --severity-level medium
 
   javascript-checks:
     name: JavaScript syntax
