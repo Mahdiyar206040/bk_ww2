@@ -1293,15 +1293,43 @@ def military_factory_build(player, body):
 
 
 def run_military_factories(player):
-    """One day of production: every factory makes its daily output if mines supplied the recipe."""
+    """Run factories at full capacity when supplied, or reduced emergency capacity during resource deficits."""
     factories = player.get("military_factories")
     if not isinstance(factories, dict) or not factories:
         player["military_last_production"] = {}
         return
+
     catalog = military_catalog_for(player)
     inventory = player.get("military_inventory")
     if not isinstance(inventory, dict):
         inventory = {}
+
+    # Compare daily mine output with the full-capacity demand of all factories.
+    # A negative balance reduces every factory's operating efficiency instead of
+    # shutting production down completely.
+    daily = daily_yields(player)
+    daily_supply = dict(daily.get("materials") or {})
+    daily_supply["oil"] = safe_int(daily.get("oil"))
+    total_need = {}
+    for item_id, count in factories.items():
+        item = catalog.get(item_id)
+        count = safe_int(count)
+        if not item or count <= 0:
+            continue
+        capacity = count * max(1, safe_int(item.get("factory_output"), 1))
+        for resource, need in (item.get("recipe") or {}).items():
+            total_need[resource] = total_need.get(resource, 0) + max(0, safe_int(need)) * capacity
+
+    efficiency = 1.0
+    for resource, demand in total_need.items():
+        if demand > 0:
+            supply = max(0, safe_int(daily_supply.get(resource)))
+            efficiency = min(efficiency, supply / demand)
+
+    # Keep factories running at a reduced emergency rate even when a resource's
+    # daily balance is deeply negative. The 15% floor prevents a complete shutdown.
+    efficiency = max(0.15, min(1.0, efficiency))
+
     produced_today = {}
     for item_id, count in factories.items():
         item = catalog.get(item_id)
@@ -1312,18 +1340,18 @@ def run_military_factories(player):
         if safe_int(player.get("sabotage_until")) > int(time.time()):
             wanted = max(1, int(wanted * 0.85))   # foreign sabotage: 15% less output for a day
         recipe = item.get("recipe") or {}
-        possible = wanted
-        for res, need in recipe.items():
-            need = safe_int(need)
+        possible = max(1, int(wanted * efficiency))
+        for resource, need in recipe.items():
+            need = max(0, safe_int(need))
             if need > 0:
-                possible = min(possible, resource_stock(player, res) // need)
-        if possible <= 0:
-            produced_today[item_id] = 0
-            continue
-        for res, need in recipe.items():
-            change_resource(player, res, -safe_int(need) * possible)
+                # Consume only what is actually available; emergency production
+                # may continue at reduced efficiency while stocks are depleted.
+                consumed = min(resource_stock(player, resource), need * possible)
+                if consumed > 0:
+                    change_resource(player, resource, -consumed)
         inventory[item_id] = safe_int(inventory.get(item_id)) + possible
         produced_today[item_id] = possible
+
     player["military_inventory"] = inventory
     player["military_last_production"] = produced_today
 
