@@ -1331,6 +1331,9 @@ def run_military_factories(player):
     efficiency = max(0.15, min(1.0, efficiency))
 
     produced_today = {}
+    remainders = player.get("military_production_remainders")
+    if not isinstance(remainders, dict):
+        remainders = {}
     for item_id, count in factories.items():
         item = catalog.get(item_id)
         count = safe_int(count)
@@ -1338,9 +1341,16 @@ def run_military_factories(player):
             continue
         wanted = count * max(1, safe_int(item.get("factory_output"), 1))
         if safe_int(player.get("sabotage_until")) > int(time.time()):
-            wanted = max(1, int(wanted * 0.85))   # foreign sabotage: 15% less output for a day
+            wanted *= 0.85  # foreign sabotage: 15% less output for a day
+        # Carry fractional output forward so even a single factory is genuinely
+        # slowed by a deficit instead of being rounded back up to full production.
+        exact_output = wanted * efficiency + max(0.0, safe_float(remainders.get(item_id)))
+        possible = int(exact_output)
+        remainders[item_id] = round(exact_output - possible, 6)
+        if possible <= 0:
+            produced_today[item_id] = 0
+            continue
         recipe = item.get("recipe") or {}
-        possible = max(1, int(wanted * efficiency))
         for resource, need in recipe.items():
             need = max(0, safe_int(need))
             if need > 0:
@@ -1353,6 +1363,7 @@ def run_military_factories(player):
         produced_today[item_id] = possible
 
     player["military_inventory"] = inventory
+    player["military_production_remainders"] = remainders
     player["military_last_production"] = produced_today
 
 
