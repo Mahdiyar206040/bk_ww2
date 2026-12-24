@@ -201,18 +201,55 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertTrue(payload.get("season_locked"))
         self.assertIn("err", payload)
 
-    async def test_api_preflight_allows_expected_methods_and_headers(self):
-        response = await self.client.request("OPTIONS", "/api/state")
+    async def test_api_preflight_allows_same_host_origin_with_restricted_methods(self):
+        origin = str(self.client.make_url("/")).rstrip("/")
+        response = await self.client.request(
+            "OPTIONS", "/api/state", headers={"Origin": origin}
+        )
 
         self.assertEqual(response.status, 204)
-        self.assertEqual(
-            response.headers.get("Access-Control-Allow-Methods"),
-            "GET, POST, OPTIONS",
+        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), origin)
+        self.assertEqual(response.headers.get("Access-Control-Allow-Methods"), "POST, OPTIONS")
+        self.assertIn("Authorization", response.headers.get("Access-Control-Allow-Headers", ""))
+        self.assertEqual(response.headers.get("Vary"), "Origin")
+
+    async def test_api_preflight_rejects_untrusted_origin(self):
+        response = await self.client.request(
+            "OPTIONS", "/api/state", headers={"Origin": "https://attacker.example"}
         )
-        self.assertIn(
-            "Authorization",
-            response.headers.get("Access-Control-Allow-Headers", ""),
-        )
+
+        self.assertEqual(response.status, 403)
+        payload = await response.json()
+        self.assertTrue(payload.get("origin_not_allowed"))
+        self.assertNotIn("Access-Control-Allow-Origin", response.headers)
+
+    async def test_api_post_rejects_untrusted_origin_before_authentication(self):
+        with patch.object(bot, "auth") as auth_mock:
+            response = await self.client.request(
+                "POST", "/api/state",
+                headers={"Origin": "https://attacker.example"},
+                json={"init": "signed-test-data"},
+            )
+
+        self.assertEqual(response.status, 403)
+        self.assertTrue((await response.json()).get("origin_not_allowed"))
+        auth_mock.assert_not_called()
+
+    async def test_api_post_echoes_explicitly_configured_trusted_origin(self):
+        origin = "https://mini.example"
+        with (
+            patch.dict(os.environ, {"BK_ALLOWED_ORIGINS": origin}),
+            patch.object(bot, "_api_handler_impl", return_value=web.json_response({"ok": True})),
+        ):
+            response = await self.client.request(
+                "POST", "/api/state",
+                headers={"Origin": origin},
+                json={"init": "signed-test-data"},
+            )
+
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), origin)
+        self.assertEqual(response.headers.get("Vary"), "Origin")
 
 
     async def test_api_releases_global_action_lock_after_unexpected_action_error(self):
