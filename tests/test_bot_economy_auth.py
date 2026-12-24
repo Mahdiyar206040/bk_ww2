@@ -1303,6 +1303,48 @@ class PoliticalBalanceRegressionTests(unittest.TestCase):
                 self.assertAlmostEqual(sum(first.values()), 100.0, delta=0.2)
 
 
+class ApiOriginSecurityTests(unittest.TestCase):
+    def make_request(self, origin, host="bk-ww2.onrender.com"):
+        headers = {} if origin is None else {"Origin": origin}
+        return mock.Mock(headers=headers, host=host)
+
+    def test_missing_origin_remains_allowed_for_telegram_compatibility(self):
+        self.assertTrue(bot.is_allowed_api_origin(self.make_request(None)))
+
+    def test_same_host_origin_is_allowed(self):
+        self.assertTrue(bot.is_allowed_api_origin(
+            self.make_request("https://bk-ww2.onrender.com")
+        ))
+
+    def test_explicitly_configured_origin_is_allowed(self):
+        with mock.patch.dict(
+            os.environ, {"BK_ALLOWED_ORIGINS": "https://trusted.example"}
+        ):
+            self.assertTrue(bot.is_allowed_api_origin(
+                self.make_request("https://trusted.example")
+            ))
+
+    def test_unconfigured_cross_origin_is_rejected(self):
+        with mock.patch.dict(os.environ, {"BK_ALLOWED_ORIGINS": ""}):
+            self.assertFalse(bot.is_allowed_api_origin(
+                self.make_request("https://attacker.example")
+            ))
+
+    def test_malformed_or_non_origin_urls_are_rejected(self):
+        invalid_origins = (
+            "javascript:alert(1)",
+            "https://trusted.example/path",
+            "https://trusted.example?x=1",
+            "https://user@trusted.example",
+            "not a url",
+        )
+        for origin in invalid_origins:
+            with self.subTest(origin=origin):
+                self.assertFalse(bot.is_allowed_api_origin(
+                    self.make_request(origin)
+                ))
+
+
 class ApiIpRateLimitTests(unittest.TestCase):
     def setUp(self):
         self.original_buckets = bot._API_IP_REQUEST_TIMESTAMPS
