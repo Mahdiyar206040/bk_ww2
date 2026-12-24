@@ -3752,7 +3752,7 @@ async def _api_handler_impl(request):
         try:
             fields = dict(parse_qsl(init_data, keep_blank_values=True, max_num_fields=64))
             auth_timestamp = int(fields.get("auth_date", ""))
-            canonical_init_data = "\\n".join(
+            canonical_init_data = "\n".join(
                 f"{key}={value}" for key, value in sorted(fields.items())
             )
         except (TypeError, ValueError):
