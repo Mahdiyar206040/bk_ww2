@@ -98,7 +98,7 @@ class GitHubActionPinningTests(unittest.TestCase):
             with self.subTest(workflow=workflow.name):
                 self.assertRegex(
                     content,
-                    r"(?m)^permissions:\\s*$",
+                    r"(?m)^permissions:\s*$",
                     "Every workflow must declare explicit top-level token permissions",
                 )
 
