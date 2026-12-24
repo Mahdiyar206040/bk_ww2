@@ -74,6 +74,8 @@ PROCESS_STARTED_MONOTONIC = time.monotonic()
 # multi-instance deployments should move this counter to a shared store.
 API_RATE_LIMIT_WINDOW_SECONDS = 60.0
 API_RATE_LIMIT_REQUESTS = 90
+API_MAX_BODY_BYTES = 128 * 1024
+API_BODY_READ_CHUNK_BYTES = 16 * 1024
 _API_REQUEST_TIMESTAMPS = OrderedDict()
 
 
@@ -3636,8 +3638,29 @@ async def api_handler(request):
 
 
 async def _api_handler_impl(request):
+    if request.content_type != "application/json":
+        return web.json_response(
+            {"err": "نوع محتوای درخواست باید application/json باشد.", "invalid_json": True},
+            status=400,
+        )
+
+    # Read in bounded chunks so both Content-Length and chunked requests are
+    # subject to the same API-specific limit before JSON parsing/authentication.
+    raw_body = bytearray()
     try:
-        body = await request.json()
+        async for chunk in request.content.iter_chunked(API_BODY_READ_CHUNK_BYTES):
+            raw_body.extend(chunk)
+            if len(raw_body) > API_MAX_BODY_BYTES:
+                return web.json_response(
+                    {
+                        "ok": False,
+                        "err": "حجم درخواست بیش از حد مجاز است.",
+                        "payload_too_large": True,
+                        "max_bytes": API_MAX_BODY_BYTES,
+                    },
+                    status=413,
+                )
+        body = json.loads(bytes(raw_body))
     except Exception:
         return web.json_response(
             {"err": "بدنهٔ درخواست باید JSON معتبر باشد.", "invalid_json": True},

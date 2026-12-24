@@ -99,6 +99,22 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertIn("err", payload)
         self.assertNotIn("text/html", response.headers.get("Content-Type", ""))
 
+    async def test_api_rejects_oversized_json_before_authentication(self):
+        oversized_body = b" " * (bot.API_MAX_BODY_BYTES + 1)
+        with patch.object(bot, "auth") as auth_mock:
+            response = await self.client.request(
+                "POST",
+                "/api/state",
+                data=oversized_body,
+                headers={"Content-Type": "application/json"},
+            )
+            payload = await response.json()
+
+        self.assertEqual(response.status, 413)
+        self.assertTrue(payload.get("payload_too_large"))
+        self.assertEqual(payload.get("max_bytes"), bot.API_MAX_BODY_BYTES)
+        auth_mock.assert_not_called()
+
     async def test_api_rejects_malformed_json_with_json_400(self):
         with patch.object(bot, "auth") as auth_mock:
             response = await self.client.request(
