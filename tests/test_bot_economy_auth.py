@@ -335,6 +335,23 @@ class FactionActionRegressionTests(unittest.TestCase):
 
 
 class TelegramAuthTests(unittest.TestCase):
+    def test_production_environment_requires_telegram_token(self):
+        with self.assertRaisesRegex(RuntimeError, "BOT_TOKEN is required"):
+            bot.validate_runtime_security_config({"BK_ENV": "production"})
+
+    def test_render_environment_requires_telegram_token(self):
+        with self.assertRaisesRegex(RuntimeError, "BOT_TOKEN is required"):
+            bot.validate_runtime_security_config({"RENDER_SERVICE_ID": "srv-test"})
+
+    def test_local_environment_allows_tokenless_development(self):
+        bot.validate_runtime_security_config({"APP_ENV": "development"})
+
+    def test_production_environment_accepts_configured_telegram_token(self):
+        bot.validate_runtime_security_config({
+            "APP_ENV": "production",
+            "BOT_TOKEN": "configured-test-token",
+        })
+
     def setUp(self):
         self.original_token = bot.TOKEN
         bot.TOKEN = "test-bot-token"
