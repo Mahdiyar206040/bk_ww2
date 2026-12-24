@@ -55,6 +55,38 @@ class GitHubActionPinningTests(unittest.TestCase):
     def test_mutable_tag_is_detected(self):
         self.assertEqual(external_action_refs("uses: actions/checkout@v4"), ["v4"])
 
+    def test_checkout_steps_do_not_persist_github_credentials(self):
+        workflow_files = sorted(WORKFLOWS_DIR.glob("*.yml"))
+        workflow_files += sorted(WORKFLOWS_DIR.glob("*.yaml"))
+        checkout_steps = []
+
+        for workflow in workflow_files:
+            lines = workflow.read_text(encoding="utf-8").splitlines()
+            for index, line in enumerate(lines):
+                if not re.match(r"^\s*uses:\s*actions/checkout@", line):
+                    continue
+
+                step_lines = []
+                base_indent = len(line) - len(line.lstrip())
+                for following in lines[index + 1:]:
+                    if following.strip():
+                        indent = len(following) - len(following.lstrip())
+                        if indent < base_indent or re.match(r"^\s*-\s+", following):
+                            break
+                    step_lines.append(following)
+
+                checkout_steps.append((workflow.name, "\n".join(step_lines)))
+
+        self.assertTrue(checkout_steps, "No actions/checkout steps found")
+        for workflow_name, step_text in checkout_steps:
+            with self.subTest(workflow=workflow_name):
+                self.assertRegex(step_text, r"(?m)^\s*with:\s*$")
+                self.assertRegex(
+                    step_text,
+                    r"(?m)^\s+persist-credentials:\s*false\s*$",
+                    f"{workflow_name} must disable persisted checkout credentials",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
