@@ -4237,6 +4237,7 @@ async def _api_handler_impl(request):
                             relation["pact_until"] = now + safe_int(proposal.get("years")) * 365 * 86400
                             relation["pact_years"] = safe_int(proposal.get("years"))
                         diplomacy_changed = True
+                        status_text = "پذیرفته شد" if decision == "accept" else "رد شد"
                         pending_notifications.append((sender_uid, f"📜 پیشنهاد پیمان عدم تجاوز شما توسط کشور {player.get('c')} {status_text}."))
 
                 if error is None:
