@@ -143,6 +143,10 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
             )
 
         self.assertEqual(response.status, 401)
+        self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+        self.assertEqual(response.headers.get("Pragma"), "no-cache")
+        self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(response.headers.get("Referrer-Policy"), "no-referrer")
         auth_mock.assert_not_called()
         membership_mock.assert_not_awaited()
 
