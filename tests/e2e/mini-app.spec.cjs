@@ -191,4 +191,12 @@ test("secure session exchange is reused and initData is removed from game reques
   expect(claimHasBearer).toBe(true);
   expect(claimHasInit).toBe(false);
   expect(sessionExchanges).toBe(1);
+  expect(await page.evaluate(() => sessionStorage.getItem("bk_tg_init"))).toBeNull();
+
+  // A hard reload in the same Telegram WebView reuses the tab-scoped session.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#section-selection")).toBeVisible();
+  expect(sessionExchanges).toBe(1);
+  expect(stateHasBearer).toBe(true);
+  expect(stateHasInit).toBe(false);
 });
