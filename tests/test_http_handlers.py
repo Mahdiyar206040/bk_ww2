@@ -165,6 +165,44 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         auth_mock.assert_not_called()
         membership_mock.assert_not_awaited()
 
+    async def test_secure_session_token_authenticates_api_without_reusing_init_data(self):
+        uid = 83007
+        init_data = urlencode({
+            "auth_date": str(int(time.time())),
+            "query_id": f"session-api-test-{uid}-{time.time_ns()}",
+            "user": json.dumps({"id": uid}),
+        })
+        with (
+            patch.object(bot, "SECURE_SESSIONS_ENABLED", True),
+            patch.object(bot, "auth", return_value={"id": uid}) as auth_mock,
+            patch.object(
+                bot, "check_user_membership", new=AsyncMock(return_value=(True, []))
+            ) as membership_mock,
+            patch.object(bot, "get_api_state", return_value={"secure_session": True}),
+            patch.object(bot, "pget", return_value=None),
+        ):
+            session_response = await self.client.request(
+                "POST", "/api/session", json={"init": init_data}
+            )
+            session_payload = await session_response.json()
+            self.assertEqual(session_response.status, 200, repr(session_payload))
+
+            token = session_payload["session_token"]
+            api_response = await self.client.request(
+                "POST",
+                "/api/check_membership",
+                headers={"Authorization": f"Bearer {token}"},
+                # This forged legacy value must be ignored when secure sessions
+                # are enabled; only the server-issued Bearer token authenticates.
+                json={"init": "forged-legacy-init-data"},
+            )
+            api_payload = await api_response.json()
+
+        self.assertEqual(api_response.status, 200, repr(api_payload))
+        self.assertTrue(api_payload.get("ok"))
+        auth_mock.assert_called_once_with(init_data)
+        membership_mock.assert_awaited_once_with(uid, force=True)
+
     async def test_api_rejects_missing_telegram_init_data_with_json_401(self):
         # Production rejects empty initData when a bot token is configured.
         # Force that production auth mode only for this request; the rest of the
