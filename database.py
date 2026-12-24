@@ -9,13 +9,17 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 USE_POSTGRES = bool(DATABASE_URL)
 BASE_DIR = Path(__file__).resolve().parent
+_DB_LOCK = threading.RLock()
+_TX_LOCAL = threading.local()
 
 
 def resolve_sqlite_path(environ=None) -> Path:
@@ -42,11 +46,6 @@ if USE_POSTGRES:
 
     # Railway private-network URLs do not require SSL; psycopg uses the URL's
     # sslmode if one is explicitly supplied.
-    import threading
-    from contextlib import contextmanager
-
-    _DB_LOCK = threading.RLock()
-
     def _pg_connect():
         """Open a connection that cannot hang forever on a dead network path."""
         conn = psycopg.connect(
@@ -140,6 +139,45 @@ def _execute(sql: str, params: tuple = ()):
     if USE_POSTGRES:
         sql = sql.replace("?", "%s")
     return db.execute(sql, params)
+
+
+@contextmanager
+def atomic():
+    """Commit a group of database writes together on SQLite and PostgreSQL."""
+    with _DB_LOCK:
+        depth = getattr(_TX_LOCAL, "depth", 0)
+        if depth:
+            _TX_LOCAL.depth = depth + 1
+            try:
+                yield
+            finally:
+                _TX_LOCAL.depth = depth
+            return
+
+        _TX_LOCAL.depth = 1
+        try:
+            if USE_POSTGRES:
+                with db.transaction():
+                    yield
+            else:
+                db.execute("BEGIN IMMEDIATE")
+                try:
+                    yield
+                    db.commit()
+                except Exception:
+                    db.rollback()
+                    raise
+        finally:
+            _TX_LOCAL.depth = 0
+
+
+def _commit_if_needed():
+    """Avoid committing an enclosing atomic transaction from a helper."""
+    if getattr(_TX_LOCAL, "depth", 0):
+        return
+    if USE_POSTGRES and getattr(db, "_in_tx", False):
+        return
+    db.commit()
 
 
 def _table_exists(name: str) -> bool:
@@ -328,7 +366,7 @@ def kset(key: str, value: Any) -> None:
         "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
         (str(key), str(value), int(time.time())),
     )
-    db.commit()
+    _commit_if_needed()
 
 
 def pget(uid: int) -> dict[str, Any] | None:
@@ -351,7 +389,7 @@ def pset(uid: int, data: dict[str, Any]) -> None:
         "ON CONFLICT(uid) DO UPDATE SET country_code=excluded.country_code, data=excluded.data, updated_at=excluded.updated_at",
         (int(uid), code, payload, int(data.get("created_at") or now), now),
     )
-    db.commit()
+    _commit_if_needed()
 
 
 def sync_country_catalog(countries: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -428,12 +466,12 @@ def save_country_politics(code: str, data: dict[str, Any]) -> None:
         "ON CONFLICT(country_code) DO UPDATE SET data=excluded.data, updated_at=excluded.updated_at",
         (normalized, json.dumps(data, ensure_ascii=False), int(time.time())),
     )
-    db.commit()
+    _commit_if_needed()
 
 
 def pdel(uid: int) -> None:
     _execute("DELETE FROM players WHERE uid=?", (int(uid),))
-    db.commit()
+    _commit_if_needed()
 
 
 def all_players() -> list[tuple[int, dict[str, Any]]]:
