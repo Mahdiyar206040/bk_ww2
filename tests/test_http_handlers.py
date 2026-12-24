@@ -28,6 +28,15 @@ import bot  # noqa: E402
 
 
 class HTTPHandlerRegressionTests(AioHTTPTestCase):
+    async def asyncSetUp(self):
+        # Legacy endpoint tests exercise the compatibility path. Dedicated
+        # tests explicitly enable secure sessions and verify the production
+        # default separately.
+        self._secure_sessions_patch = patch.object(bot, "SECURE_SESSIONS_ENABLED", False)
+        self._secure_sessions_patch.start()
+        self.addCleanup(self._secure_sessions_patch.stop)
+        await super().asyncSetUp()
+
     async def get_application(self):
         app = web.Application()
         app.router.add_get("/health", bot.health_handler)
