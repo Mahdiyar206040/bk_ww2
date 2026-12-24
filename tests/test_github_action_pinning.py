@@ -88,5 +88,20 @@ class GitHubActionPinningTests(unittest.TestCase):
                 )
 
 
+    def test_workflows_declare_explicit_token_permissions(self):
+        workflow_files = sorted(WORKFLOWS_DIR.glob("*.yml"))
+        workflow_files += sorted(WORKFLOWS_DIR.glob("*.yaml"))
+        self.assertTrue(workflow_files, "No GitHub Actions workflow files found")
+
+        for workflow in workflow_files:
+            content = workflow.read_text(encoding="utf-8")
+            with self.subTest(workflow=workflow.name):
+                self.assertRegex(
+                    content,
+                    r"(?m)^permissions:\\s*$",
+                    "Every workflow must declare explicit top-level token permissions",
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
