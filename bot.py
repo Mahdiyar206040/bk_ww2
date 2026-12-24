@@ -108,11 +108,14 @@ def consume_api_rate_limit(user_id, now=None):
 
 
 def is_production_environment(environ=None):
-    """Detect explicitly configured production environments and Render services."""
+    """Detect production markers without allowing one env var to override another."""
     config = os.environ if environ is None else environ
-    environment = str(config.get("BK_ENV") or config.get("APP_ENV") or "").strip().lower()
+    environments = {
+        str(config.get(key) or "").strip().lower()
+        for key in ("BK_ENV", "APP_ENV")
+    }
     return (
-        environment in {"production", "prod"}
+        bool(environments & {"production", "prod"})
         or bool(str(config.get("RENDER_SERVICE_ID") or "").strip())
         or str(config.get("RENDER") or "").strip().lower() == "true"
     )
@@ -121,7 +124,12 @@ def is_production_environment(environ=None):
 def is_local_development_environment(environ=None):
     """Return true only for an explicitly named local/test environment."""
     config = os.environ if environ is None else environ
-    environment = str(config.get("BK_ENV") or config.get("APP_ENV") or "").strip().lower()
+    environments = {
+        str(config.get(key) or "").strip().lower()
+        for key in ("BK_ENV", "APP_ENV")
+        if str(config.get(key) or "").strip()
+    }
+    local_environments = {"development", "dev", "local", "test", "testing"}
     deployment_markers = (
         "RENDER_SERVICE_ID",
         "VERCEL",
@@ -135,7 +143,8 @@ def is_local_development_environment(environ=None):
     has_deployment_marker = any(str(config.get(key) or "").strip() for key in deployment_markers)
     has_render_marker = str(config.get("RENDER") or "").strip().lower() == "true"
     return (
-        environment in {"development", "dev", "local", "test", "testing"}
+        bool(environments)
+        and environments.issubset(local_environments)
         and not has_deployment_marker
         and not has_render_marker
         and not is_production_environment(config)
