@@ -1160,5 +1160,50 @@ class PoliticalBalanceRegressionTests(unittest.TestCase):
                 self.assertAlmostEqual(sum(first.values()), 100.0, delta=0.2)
 
 
+class ApiRateLimitMemoryTests(unittest.TestCase):
+    def test_expired_user_buckets_are_pruned_before_new_bucket_is_added(self):
+        buckets = __import__("collections").OrderedDict({
+            1001: [0.0],
+            1002: [59.0],
+        })
+        with (
+            mock.patch.object(bot, "_API_REQUEST_TIMESTAMPS", buckets),
+            mock.patch.object(bot, "API_RATE_LIMIT_WINDOW_SECONDS", 60.0),
+        ):
+            allowed, retry_after = bot.consume_api_rate_limit(1003, now=61.0)
+
+        self.assertTrue(allowed)
+        self.assertEqual(retry_after, 0)
+        self.assertEqual(list(buckets), [1002, 1003])
+
+    def test_recently_active_bucket_is_retained_and_moved_to_newest_position(self):
+        buckets = __import__("collections").OrderedDict({
+            2001: [0.0],
+            2002: [10.0],
+        })
+        with (
+            mock.patch.object(bot, "_API_REQUEST_TIMESTAMPS", buckets),
+            mock.patch.object(bot, "API_RATE_LIMIT_WINDOW_SECONDS", 60.0),
+        ):
+            allowed, _ = bot.consume_api_rate_limit(2001, now=20.0)
+
+        self.assertTrue(allowed)
+        self.assertEqual(list(buckets), [2002, 2001])
+        self.assertEqual(buckets[2001], [20.0])
+
+    def test_expired_bucket_for_same_user_starts_a_fresh_window(self):
+        buckets = __import__("collections").OrderedDict({3001: [0.0, 1.0]})
+        with (
+            mock.patch.object(bot, "_API_REQUEST_TIMESTAMPS", buckets),
+            mock.patch.object(bot, "API_RATE_LIMIT_WINDOW_SECONDS", 60.0),
+            mock.patch.object(bot, "API_RATE_LIMIT_REQUESTS", 2),
+        ):
+            allowed, retry_after = bot.consume_api_rate_limit(3001, now=61.0)
+
+        self.assertTrue(allowed)
+        self.assertEqual(retry_after, 0)
+        self.assertEqual(buckets[3001], [61.0])
+
+
 if __name__ == "__main__":
     unittest.main()
