@@ -56,16 +56,15 @@ def is_admin(user_id):
         return False
 
 
-def is_admin_message(message):
-    """Allow privileged bot commands only from configured admins in private chats."""
+def is_admin_message(message, allow_groups=False):
+    """Allow configured admins in private chats; selected commands may opt into groups."""
     sender = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
-    return (
-        sender is not None
-        and chat is not None
-        and getattr(chat, "type", None) == "private"
-        and is_admin(getattr(sender, "id", None))
+    chat_type = getattr(chat, "type", None) if chat is not None else None
+    allowed_chat = chat_type == "private" or (
+        allow_groups and chat_type in {"group", "supergroup"}
     )
+    return sender is not None and allowed_chat and is_admin(getattr(sender, "id", None))
 ANNOUNCE_CHANNEL = os.environ.get("ANNOUNCE_CHANNEL", "").strip()
 PORT = int(os.environ.get("PORT", 8080))
 PROCESS_STARTED_MONOTONIC = time.monotonic()
@@ -4767,7 +4766,7 @@ if dp:
     @dp.message(Command("assign"))
     async def cmd_assign(msg: Message):
         """Give a country to a player who joined after country selection closed."""
-        if not is_admin_message(msg):
+        if not is_admin_message(msg, allow_groups=True):
             return await msg.answer("این دستور فقط برای مدیران بازی در دسترس است.")
         parts = (msg.text or "").split()[1:]
         reply_user = msg.reply_to_message.from_user if msg.reply_to_message and msg.reply_to_message.from_user else None
