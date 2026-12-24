@@ -85,6 +85,67 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertEqual(limited.headers.get("Retry-After"), str(payload["retry_after"]))
         membership_mock.assert_not_awaited()
 
+    async def test_secure_session_exchange_is_disabled_by_default(self):
+        with (
+            patch.object(bot, "SECURE_SESSIONS_ENABLED", False),
+            patch.object(bot, "auth") as auth_mock,
+        ):
+            response = await self.client.request(
+                "POST", "/api/session", json={"init": "unused-test-init-data"}
+            )
+
+        self.assertEqual(response.status, 404)
+        self.assertTrue((await response.json()).get("secure_sessions_disabled"))
+        auth_mock.assert_not_called()
+
+    async def test_secure_session_exchange_issues_opaque_token_and_rejects_replay(self):
+        uid = 83001
+        init_data = urlencode({
+            "auth_date": str(int(time.time())),
+            "query_id": f"session-test-{uid}-{time.time_ns()}",
+            "user": json.dumps({"id": uid}),
+        })
+        with (
+            patch.object(bot, "SECURE_SESSIONS_ENABLED", True),
+            patch.object(bot, "auth", return_value={"id": uid}),
+        ):
+            first = await self.client.request("POST", "/api/session", json={"init": init_data})
+            first_payload = await first.json()
+            # Telegram signs a canonical field set, not the query-string order.
+            # Reordering parameters must not create a second exchange opportunity.
+            reordered_init_data = "&".join(reversed(init_data.split("&")))
+            replay = await self.client.request(
+                "POST", "/api/session", json={"init": reordered_init_data}
+            )
+            replay_payload = await replay.json()
+
+        self.assertEqual(first.status, 200, repr(first_payload))
+        token = first_payload.get("session_token")
+        self.assertIsInstance(token, str)
+        self.assertGreaterEqual(len(token), 40)
+        self.assertNotEqual(token, init_data)
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        self.assertEqual(database.get_auth_session(token_hash), uid)
+        self.assertIsNone(database.get_auth_session(token_hash, now=first_payload["expires_at"]))
+        self.assertEqual(first.headers.get("Cache-Control"), "no-store")
+        self.assertEqual(replay.status, 409, repr(replay_payload))
+        self.assertTrue(replay_payload.get("init_data_replayed"))
+
+    async def test_secure_api_rejects_missing_bearer_session_without_falling_back_to_init_data(self):
+        with (
+            patch.object(bot, "SECURE_SESSIONS_ENABLED", True),
+            patch.object(bot, "get_auth_session", return_value=None),
+            patch.object(bot, "auth") as auth_mock,
+            patch.object(bot, "check_user_membership", new=AsyncMock()) as membership_mock,
+        ):
+            response = await self.client.request(
+                "POST", "/api/state", json={"init": "legacy-init-data"}
+            )
+
+        self.assertEqual(response.status, 401)
+        auth_mock.assert_not_called()
+        membership_mock.assert_not_awaited()
+
     async def test_api_rejects_missing_telegram_init_data_with_json_401(self):
         # Production rejects empty initData when a bot token is configured.
         # Force that production auth mode only for this request; the rest of the
