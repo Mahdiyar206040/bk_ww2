@@ -373,6 +373,14 @@ class TelegramAuthTests(unittest.TestCase):
                 "BK_ALLOW_INSECURE_DEV_AUTH": "true",
             })
 
+    def test_production_marker_cannot_be_overridden_by_development_marker(self):
+        with self.assertRaisesRegex(RuntimeError, "BOT_TOKEN is required"):
+            bot.validate_runtime_security_config({
+                "BK_ENV": "development",
+                "APP_ENV": "production",
+                "BK_ALLOW_INSECURE_DEV_AUTH": "true",
+            })
+
     def test_production_environment_accepts_configured_telegram_token(self):
         bot.validate_runtime_security_config({
             "APP_ENV": "production",
