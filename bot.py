@@ -3676,17 +3676,28 @@ async def intel_seal_handler(request):
     return web.Response(text=_intel_seal_svg(code), content_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 
+def apply_api_security_headers(response):
+    """Prevent personalized game/API responses from being cached by browsers or proxies."""
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
 async def api_handler(request):
     """Reject untrusted browser origins before parsing or processing API actions."""
     if not is_allowed_api_origin(request):
-        return web.json_response({"err": "مبدأ درخواست مجاز نیست.", "origin_not_allowed": True}, status=403)
+        return apply_api_security_headers(web.json_response(
+            {"err": "مبدأ درخواست مجاز نیست.", "origin_not_allowed": True}, status=403
+        ))
     try:
         response = await _api_handler_impl(request)
         origin = str(request.headers.get("Origin") or "").strip()
         if origin:
             response.headers["Access-Control-Allow-Origin"] = origin
             response.headers["Vary"] = "Origin"
-        return response
+        return apply_api_security_headers(response)
     except web.HTTPException:
         raise
     except Exception as exc:
@@ -3697,8 +3708,10 @@ async def api_handler(request):
             season = kget("season", "pick")
         except Exception:
             season = ""
-        return web.json_response({"err": "خطای موقت سرور؛ چند لحظه بعد دوباره تلاش کنید.", "server_error": True,
-                                  "s": {"season": season}}, status=500)
+        return apply_api_security_headers(web.json_response(
+            {"err": "خطای موقت سرور؛ چند لحظه بعد دوباره تلاش کنید.", "server_error": True,
+             "s": {"season": season}}, status=500
+        ))
 
 
 async def _api_handler_impl(request):
