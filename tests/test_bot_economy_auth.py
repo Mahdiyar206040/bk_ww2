@@ -30,6 +30,27 @@ import world_events  # noqa: E402
 
 
 class EconomyActionTests(unittest.TestCase):
+    def test_diplomacy_transaction_rolls_back_player_when_state_write_fails(self):
+        uid = 919000001
+        original_player = {"c": "IR", "money": 100_000}
+        updated_player = {"c": "IR", "money": 50_000}
+        database.pset(uid, original_player)
+        original_diplomacy = database.kget("diplomacy_state", "{}")
+
+        def write_diplomacy_then_fail(state):
+            bot.kset("diplomacy_state", json.dumps(state, ensure_ascii=False))
+            raise RuntimeError("simulated diplomacy persistence failure")
+
+        with mock.patch.object(bot, "save_diplomacy", side_effect=write_diplomacy_then_fail):
+            with self.assertRaisesRegex(RuntimeError, "simulated diplomacy persistence failure"):
+                bot.persist_diplomacy_transaction(
+                    {uid: updated_player},
+                    {"money_transfers": [{"from": uid, "to": 919000002, "status": "accepted"}]},
+                )
+
+        self.assertEqual(database.pget(uid), original_player)
+        self.assertEqual(database.kget("diplomacy_state", "{}"), original_diplomacy)
+
     def make_player(self, **overrides):
         player = {
             "c": "IR",
@@ -957,6 +978,22 @@ class DatabasePersistenceIntegrationTests(unittest.TestCase):
             database.db.execute(f"DELETE FROM {table}")
         database.db.commit()
         database.init_db()
+
+    def test_atomic_rolls_back_player_and_settings_writes_together(self):
+        uid = 910000099
+        original = {"c": "IR", "money": 80_000}
+        database.pset(uid, original)
+
+        with self.assertRaisesRegex(RuntimeError, "simulated transfer failure"):
+            with database.atomic():
+                database.pset(uid, {"c": "IR", "money": 30_000})
+                database.kset("atomic_transfer_marker", "accepted")
+                raise RuntimeError("simulated transfer failure")
+
+        self.assertEqual(database.pget(uid), original)
+        self.assertIsNone(database.kget("atomic_transfer_marker"))
+        database.kset("atomic_recovery_marker", "ok")
+        self.assertEqual(database.kget("atomic_recovery_marker"), "ok")
 
     def test_schema_initialization_is_idempotent(self):
         database.init_db()
