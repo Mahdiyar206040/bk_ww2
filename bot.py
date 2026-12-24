@@ -1255,9 +1255,6 @@ def trade_context():
                                   resource_stock, change_resource, COUNTRIES, all_players)
 
 
-MILITARY_FACTORY_BUILD_LIMIT = 10
-
-
 def resource_stock(player, key):
     if key in ("oil", "food"):
         return safe_int(player.get(key))
@@ -1277,7 +1274,7 @@ def military_factory_build(player, body):
     item_id = str(body.get("item_id") or "").strip()
     amount = safe_int(body.get("amount", 1))
     item = military_catalog_for(player).get(item_id)
-    if not item or not 1 <= amount <= MILITARY_FACTORY_BUILD_LIMIT:
+    if not item or amount < 1:
         return "محصول یا تعداد کارخانهٔ انتخاب‌شده معتبر نیست."
     if item.get("foreign"):
         return "این تجهیزات از راه تجارت وارد شده است؛ نقشهٔ ساخت آن را ندارید و فقط می‌توانید از موجودی آن استفاده کنید."
