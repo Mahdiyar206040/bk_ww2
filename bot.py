@@ -5153,7 +5153,8 @@ async def main():
 
     runner = web.AppRunner(app)
     await runner.setup()
-    site = web.TCPSite(runner, "0.0.0.0", PORT)
+    # Render routes traffic to the container port, so binding all interfaces is required.
+    site = web.TCPSite(runner, "0.0.0.0", PORT)  # nosec B104
 
     try:
         await site.start()
