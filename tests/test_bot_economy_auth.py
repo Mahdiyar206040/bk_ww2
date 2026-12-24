@@ -1303,6 +1303,60 @@ class PoliticalBalanceRegressionTests(unittest.TestCase):
                 self.assertAlmostEqual(sum(first.values()), 100.0, delta=0.2)
 
 
+class ApiIpRateLimitTests(unittest.TestCase):
+    def setUp(self):
+        self.original_buckets = bot._API_IP_REQUEST_TIMESTAMPS
+        bot._API_IP_REQUEST_TIMESTAMPS = OrderedDict()
+
+    def tearDown(self):
+        bot._API_IP_REQUEST_TIMESTAMPS = self.original_buckets
+
+    def test_only_valid_cloudflare_client_ip_header_is_used(self):
+        self.assertEqual(
+            bot.trusted_api_client_ip({"CF-Connecting-IP": "2001:db8::1"}),
+            "2001:db8::1",
+        )
+        self.assertEqual(
+            bot.trusted_api_client_ip({"CF-Connecting-IP": "203.0.113.8"}),
+            "203.0.113.8",
+        )
+        self.assertIsNone(bot.trusted_api_client_ip({
+            "CF-Connecting-IP": "not-an-ip",
+            "X-Forwarded-For": "203.0.113.8",
+        }))
+        self.assertIsNone(bot.trusted_api_client_ip({
+            "X-Forwarded-For": "203.0.113.8",
+        }))
+
+    def test_ip_limit_blocks_excess_requests_and_returns_retry_after(self):
+        with (
+            mock.patch.object(bot, "API_IP_RATE_LIMIT_REQUESTS", 2),
+            mock.patch.object(bot, "API_IP_RATE_LIMIT_WINDOW_SECONDS", 60.0),
+        ):
+            self.assertEqual(bot.consume_api_ip_rate_limit("203.0.113.9", now=10.0), (True, 0))
+            self.assertEqual(bot.consume_api_ip_rate_limit("203.0.113.9", now=11.0), (True, 0))
+            allowed, retry_after = bot.consume_api_ip_rate_limit("203.0.113.9", now=12.0)
+
+        self.assertFalse(allowed)
+        self.assertEqual(retry_after, 58)
+
+    def test_expired_ip_bucket_starts_a_fresh_window(self):
+        with (
+            mock.patch.object(bot, "API_IP_RATE_LIMIT_REQUESTS", 1),
+            mock.patch.object(bot, "API_IP_RATE_LIMIT_WINDOW_SECONDS", 60.0),
+        ):
+            self.assertEqual(bot.consume_api_ip_rate_limit("203.0.113.10", now=1.0), (True, 0))
+            self.assertEqual(bot.consume_api_ip_rate_limit("203.0.113.10", now=61.0), (True, 0))
+
+    def test_ip_bucket_storage_is_bounded(self):
+        with mock.patch.object(bot, "API_IP_RATE_LIMIT_MAX_BUCKETS", 2):
+            for ip in ("203.0.113.1", "203.0.113.2", "203.0.113.3"):
+                self.assertEqual(bot.consume_api_ip_rate_limit(ip, now=10.0), (True, 0))
+
+        self.assertEqual(len(bot._API_IP_REQUEST_TIMESTAMPS), 2)
+        self.assertNotIn("203.0.113.1", bot._API_IP_REQUEST_TIMESTAMPS)
+
+
 class ApiRateLimitMemoryTests(unittest.TestCase):
     def test_expired_user_buckets_are_pruned_before_new_bucket_is_added(self):
         buckets = OrderedDict({
