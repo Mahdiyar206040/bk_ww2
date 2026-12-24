@@ -195,7 +195,7 @@ REQUIRED_CHANNELS = [
 ]
 
 from database import (
-    all_players, find_player_by_country, find_uid_by_username, kget, kset, pdel, pget, pset, reset_season,
+    all_players, atomic, find_player_by_country, find_uid_by_username, kget, kset, pdel, pget, pset, reset_season,
     sync_country_catalog, load_country_politics, save_country_politics
 )
 from world_events import prestige_power_bonus, world_event_join, world_events_process, world_events_snapshot
@@ -1912,6 +1912,15 @@ def load_diplomacy():
 def save_diplomacy(value):
     kset("diplomacy_state", json.dumps(value, ensure_ascii=False))
 
+
+def persist_diplomacy_transaction(player_updates, diplomacy_state):
+    """Persist all affected player snapshots and diplomacy state in one commit."""
+    if not isinstance(player_updates, dict) or not isinstance(diplomacy_state, dict):
+        raise ValueError("Player updates and diplomacy state must be dictionaries.")
+    with atomic():
+        for player_uid in sorted(player_updates, key=int):
+            pset(int(player_uid), player_updates[player_uid])
+        save_diplomacy(diplomacy_state)
 
 
 FACTION_LEADERS_1934 = {"axis": "DE", "allies": "GB", "comintern": "SU"}
@@ -3814,6 +3823,9 @@ async def _api_handler_impl(request):
         if player and absorb_party_bonus(player):
             pset(uid, player)
         error = None
+        pending_player_updates = {}
+        pending_notifications = []
+        diplomacy_changed = False
 
         if action == "state":
             if player and player.get("c"):
@@ -4102,7 +4114,7 @@ async def _api_handler_impl(request):
                         error = "درخواست سفارت با این کشور قبلاً ارسال شده یا از طرف آن کشور منتظر پاسخ شماست."
                     else:
                         dstate["embassies"].append({"from": uid, "to": target_uid, "status": "pending", "created": now})
-                        save_diplomacy(dstate)
+                        diplomacy_changed = True
                         # Embassy requests are delivered only through the in-app Announcements panel.
                         print(f"[embassy-request] from={uid} to={target_uid} status=pending")
                 elif action == "embassy_close":
@@ -4126,12 +4138,8 @@ async def _api_handler_impl(request):
                             if same_user_pair(transfer, uid, target_uid) and transfer.get("status") == "pending":
                                 transfer["status"] = "cancelled"
                                 transfer["responded"] = now
-                        save_diplomacy(dstate)
-                        if bot:
-                            try:
-                                await bot.send_message(target_uid, f"🏛 کشور {player.get('c')} سفارت متقابل را تعطیل کرد. پیمان‌ها و درخواست‌های در انتظار این رابطه نیز لغو شدند.")
-                            except Exception as exc:
-                                print(f"[embassy-close-notification-error] {exc}")
+                        diplomacy_changed = True
+                        pending_notifications.append((target_uid, f"🏛 کشور {player.get('c')} سفارت متقابل را تعطیل کرد. پیمان‌ها و درخواست‌های در انتظار این رابطه نیز لغو شدند."))
                 elif action == "embassy_respond":
                     sender_uid = safe_int(body.get("from"))
                     decision = str(body.get("decision", ""))
@@ -4142,12 +4150,8 @@ async def _api_handler_impl(request):
                     elif decision == "decline":
                         req["status"] = "declined"
                         req["responded"] = now
-                        save_diplomacy(dstate)
-                        if bot:
-                            try:
-                                await bot.send_message(sender_uid, f"🏛 درخواست سفارت متقابل شما توسط کشور {player.get('c')} رد شد.")
-                            except Exception as exc:
-                                print(f"[embassy-decline-notification-error] {exc}")
+                        diplomacy_changed = True
+                        pending_notifications.append((sender_uid, f"🏛 درخواست سفارت متقابل شما توسط کشور {player.get('c')} رد شد."))
                     elif not sender or safe_int(sender.get("money")) < EMBASSY_MONEY_COST or safe_int(player.get("money")) < EMBASSY_MONEY_COST or safe_int(sender.get("power")) < EMBASSY_POWER_COST or safe_int(player.get("power")) < EMBASSY_POWER_COST:
                         error = "برای تأسیس سفارت، هر دو کشور باید ۵٬۰۰۰ دلار و ۵ واحد قدرت سیاسی داشته باشند."
                     else:
@@ -4155,15 +4159,11 @@ async def _api_handler_impl(request):
                         player["money"] -= EMBASSY_MONEY_COST
                         sender["power"] -= EMBASSY_POWER_COST
                         player["power"] -= EMBASSY_POWER_COST
-                        pset(sender_uid, sender)
+                        pending_player_updates[sender_uid] = sender
                         req["status"] = "active"
                         req["responded"] = now
-                        save_diplomacy(dstate)
-                        if bot:
-                            try:
-                                await bot.send_message(sender_uid, f"🏛 درخواست سفارت متقابل شما توسط کشور {player.get('c')} پذیرفته شد.")
-                            except Exception as exc:
-                                print(f"[embassy-response-notification-error] {exc}")
+                        diplomacy_changed = True
+                        pending_notifications.append((sender_uid, f"🏛 درخواست سفارت متقابل شما توسط کشور {player.get('c')} پذیرفته شد."))
                 elif action == "diplomacy_transfer":
                     target_uid = safe_int(body.get("target_uid"))
                     amount = safe_int(body.get("amount"))
@@ -4182,12 +4182,8 @@ async def _api_handler_impl(request):
                         error = "برای این کشور درخواست انتقال وجه در انتظار پاسخ دارید."
                     else:
                         dstate.setdefault("money_transfers", []).append({"from": uid, "to": target_uid, "amount": amount, "note": note, "status": "pending", "created": now})
-                        save_diplomacy(dstate)
-                        if bot:
-                            try:
-                                await bot.send_message(target_uid, f"💰 کشور {player.get('c')} درخواست انتقال {amount:,} دلار فرستاده است. برای تأیید یا رد، بخش اعلانات مینی‌اپ را باز کنید.")
-                            except Exception as exc:
-                                print(f"[money-transfer-notification-error] {exc}")
+                        diplomacy_changed = True
+                        pending_notifications.append((target_uid, f"💰 کشور {player.get('c')} درخواست انتقال {amount:,} دلار فرستاده است. برای تأیید یا رد، بخش اعلانات مینی‌اپ را باز کنید."))
                 elif action == "diplomacy_money_respond":
                     sender_uid = safe_int(body.get("from"))
                     decision = str(body.get("decision", ""))
@@ -4199,26 +4195,18 @@ async def _api_handler_impl(request):
                     elif decision == "decline":
                         transfer["status"] = "declined"
                         transfer["responded"] = now
-                        save_diplomacy(dstate)
-                        if bot:
-                            try:
-                                await bot.send_message(sender_uid, f"💰 درخواست انتقال وجه شما توسط کشور {player.get('c')} رد شد.")
-                            except Exception as exc:
-                                print(f"[money-transfer-decline-notification-error] {exc}")
+                        diplomacy_changed = True
+                        pending_notifications.append((sender_uid, f"💰 درخواست انتقال وجه شما توسط کشور {player.get('c')} رد شد."))
                     elif safe_int(sender.get("money")) < amount or safe_int(sender.get("buildings", {}).get("bank")) < 1 or safe_int(player.get("buildings", {}).get("bank")) < 1:
                         error = "موجودی فرستنده یا بانک یکی از دو کشور برای تکمیل انتقال کافی نیست."
                     else:
                         sender["money"] -= amount
                         player["money"] = safe_int(player.get("money")) + amount
-                        pset(sender_uid, sender)
+                        pending_player_updates[sender_uid] = sender
                         transfer["status"] = "accepted"
                         transfer["responded"] = now
-                        save_diplomacy(dstate)
-                        if bot:
-                            try:
-                                await bot.send_message(sender_uid, f"💰 انتقال {amount:,} دلار به کشور {player.get('c')} تأیید و انجام شد.")
-                            except Exception as exc:
-                                print(f"[money-transfer-accept-notification-error] {exc}")
+                        diplomacy_changed = True
+                        pending_notifications.append((sender_uid, f"💰 انتقال {amount:,} دلار به کشور {player.get('c')} تأیید و انجام شد."))
                 elif action == "diplomacy_pact":
                     target_uid = safe_int(body.get("target_uid"))
                     years = safe_int(body.get("years"))
@@ -4233,12 +4221,8 @@ async def _api_handler_impl(request):
                         error = "درخواست پیمان قبلاً ارسال شده و منتظر پاسخ است."
                     else:
                         dstate["pacts"].append({"from": uid, "to": target_uid, "years": years, "note": note, "status": "pending", "created": now})
-                        save_diplomacy(dstate)
-                        if bot:
-                            try:
-                                await bot.send_message(target_uid, f"📜 کشور {player.get('c')} پیشنهاد پیمان عدم تجاوز برای {years} سال فرستاده است. برای پذیرش یا رد، بخش اعلانات خانه را باز کنید.")
-                            except Exception as exc:
-                                print(f"[pact-notification-error] {exc}")
+                        diplomacy_changed = True
+                        pending_notifications.append((target_uid, f"📜 کشور {player.get('c')} پیشنهاد پیمان عدم تجاوز برای {years} سال فرستاده است. برای پذیرش یا رد، بخش اعلانات خانه را باز کنید."))
                 elif action == "diplomacy_pact_respond":
                     sender_uid = safe_int(body.get("from"))
                     decision = str(body.get("decision", ""))
@@ -4252,16 +4236,21 @@ async def _api_handler_impl(request):
                         if decision == "accept":
                             relation["pact_until"] = now + safe_int(proposal.get("years")) * 365 * 86400
                             relation["pact_years"] = safe_int(proposal.get("years"))
-                        save_diplomacy(dstate)
-                        if bot:
-                            try:
-                                status_text = "پذیرفته شد" if decision == "accept" else "رد شد"
-                                await bot.send_message(sender_uid, f"📜 پیشنهاد پیمان عدم تجاوز شما توسط کشور {player.get('c')} {status_text}.")
-                            except Exception as exc:
-                                print(f"[pact-response-notification-error] {exc}")
+                        diplomacy_changed = True
+                        pending_notifications.append((sender_uid, f"📜 پیشنهاد پیمان عدم تجاوز شما توسط کشور {player.get('c')} {status_text}."))
 
                 if error is None:
-                    pset(uid, player)
+                    if diplomacy_changed:
+                        pending_player_updates[uid] = player
+                        persist_diplomacy_transaction(pending_player_updates, dstate)
+                    else:
+                        pset(uid, player)
+                    if bot:
+                        for notification_uid, notification_message in pending_notifications:
+                            try:
+                                await bot.send_message(notification_uid, notification_message)
+                            except Exception as exc:
+                                print(f"[diplomacy-notification-error] {exc}")
 
         elif action == "statement":
             if not player or not player.get("c"):
