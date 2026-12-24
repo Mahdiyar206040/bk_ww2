@@ -75,6 +75,9 @@ PROCESS_STARTED_MONOTONIC = time.monotonic()
 # multi-instance deployments should move this counter to a shared store.
 API_RATE_LIMIT_WINDOW_SECONDS = 60.0
 API_RATE_LIMIT_REQUESTS = 90
+# Bound process-local state so bursts of distinct authenticated users cannot
+# grow the rate-limit table without limit. Oldest active buckets are evicted first.
+API_RATE_LIMIT_MAX_USERS = 10_000
 API_MAX_BODY_BYTES = 128 * 1024
 API_BODY_READ_CHUNK_BYTES = 16 * 1024
 # Secure sessions are staged behind an explicit opt-in. Keep disabled until the
@@ -109,6 +112,8 @@ def consume_api_rate_limit(user_id, now=None):
 
     timestamps.append(current)
     _API_REQUEST_TIMESTAMPS[uid] = timestamps
+    while len(_API_REQUEST_TIMESTAMPS) > API_RATE_LIMIT_MAX_USERS:
+        _API_REQUEST_TIMESTAMPS.popitem(last=False)
     return True, 0
 
 
@@ -1843,9 +1848,26 @@ def auth(init_data):
 
 # Telegram membership lookups are slow during API outages. Cache successful
 # checks so the 15-30 second Mini App refresh does not call Telegram every time.
-_MEMBERSHIP_CACHE = {}
+# Keep this process-local cache bounded and LRU-ordered; Telegram IDs are
+# authenticated, but a long-lived process should not retain unlimited entries.
+_MEMBERSHIP_CACHE = OrderedDict()
 _MEMBERSHIP_CACHE_TTL = 180
+_MEMBERSHIP_CACHE_MAX_ENTRIES = 5_000
 _MEMBERSHIP_CHECK_TIMEOUT = 4
+
+
+def cache_membership_result(uid, is_member, missing, now=None):
+    current = time.monotonic() if now is None else float(now)
+    uid = int(uid)
+    _MEMBERSHIP_CACHE.pop(uid, None)
+    _MEMBERSHIP_CACHE[uid] = (current, bool(is_member), list(missing))
+    while _MEMBERSHIP_CACHE:
+        oldest_uid, oldest_value = next(iter(_MEMBERSHIP_CACHE.items()))
+        expired = current - oldest_value[0] >= _MEMBERSHIP_CACHE_TTL
+        over_capacity = len(_MEMBERSHIP_CACHE) > _MEMBERSHIP_CACHE_MAX_ENTRIES
+        if not expired and not over_capacity:
+            break
+        _MEMBERSHIP_CACHE.popitem(last=False)
 
 
 async def check_user_membership(uid: int, force: bool = False):
@@ -1856,7 +1878,11 @@ async def check_user_membership(uid: int, force: bool = False):
         return True, []
 
     now = time.monotonic()
-    cached = _MEMBERSHIP_CACHE.get(int(uid))
+    cached = _MEMBERSHIP_CACHE.pop(int(uid), None)
+    if cached:
+        # A cache hit becomes most-recently-used. Keep the local copy even if
+        # stale so a transient Telegram outage can preserve the last decision.
+        _MEMBERSHIP_CACHE[int(uid)] = cached
     if not force and cached and now - cached[0] < _MEMBERSHIP_CACHE_TTL:
         return cached[1], list(cached[2])
 
@@ -1898,11 +1924,11 @@ async def check_user_membership(uid: int, force: bool = False):
         # Bot API itself is unreachable, temporarily keep the Mini App usable
         # rather than treating a network outage as proof that the user is absent.
         print(f"[membership-check-unavailable] uid={uid}; temporary access while Telegram API is unreachable")
-        _MEMBERSHIP_CACHE[int(uid)] = (time.monotonic(), True, [])
+        cache_membership_result(uid, True, [])
         return True, []
 
     is_member = not missing
-    _MEMBERSHIP_CACHE[int(uid)] = (time.monotonic(), is_member, list(missing))
+    cache_membership_result(uid, is_member, missing)
     return is_member, missing
 
 
