@@ -415,9 +415,9 @@ class TelegramAuthTests(unittest.TestCase):
     def tearDown(self):
         bot.TOKEN = self.original_token
 
-    def make_signed_init_data(self, user):
+    def make_signed_init_data(self, user, auth_date=None):
         fields = {
-            "auth_date": str(int(bot.time.time())),
+            "auth_date": str(int(bot.time.time()) if auth_date is None else auth_date),
             "query_id": "AAExampleQuery",
             "user": json.dumps(user, separators=(",", ":"), ensure_ascii=False),
         }
@@ -445,6 +445,52 @@ class TelegramAuthTests(unittest.TestCase):
         tampered = init_data.replace("123456", "654321")
 
         self.assertIsNone(bot.auth(tampered))
+
+    def test_telegram_init_data_older_than_24_hours_is_rejected(self):
+        now = 1_800_000_000
+        init_data = self.make_signed_init_data(
+            {"id": 123456}, auth_date=now - 24 * 60 * 60 - 1
+        )
+
+        with mock.patch.object(bot.time, "time", return_value=now):
+            self.assertIsNone(bot.auth(init_data))
+
+    def test_telegram_init_data_at_24_hour_boundary_is_accepted(self):
+        now = 1_800_000_000
+        user = {"id": 123456}
+        init_data = self.make_signed_init_data(
+            user, auth_date=now - 24 * 60 * 60
+        )
+
+        with mock.patch.object(bot.time, "time", return_value=now):
+            self.assertEqual(bot.auth(init_data), user)
+
+    def test_telegram_init_data_more_than_60_seconds_in_future_is_rejected(self):
+        now = 1_800_000_000
+        init_data = self.make_signed_init_data(
+            {"id": 123456}, auth_date=now + 61
+        )
+
+        with mock.patch.object(bot.time, "time", return_value=now):
+            self.assertIsNone(bot.auth(init_data))
+
+    def test_telegram_init_data_with_missing_auth_date_is_rejected(self):
+        init_data = urlencode({
+            "user": json.dumps({"id": 123456}, separators=(",", ":")),
+            "query_id": "AAExampleQuery",
+        })
+        fields = dict(__import__("urllib.parse", fromlist=["parse_qsl"]).parse_qsl(init_data))
+        secret = hmac.new(
+            b"WebAppData", bot.TOKEN.encode("utf-8"), hashlib.sha256
+        ).digest()
+        check_string = "\\n".join(
+            f"{key}={value}" for key, value in sorted(fields.items())
+        )
+        fields["hash"] = hmac.new(
+            secret, check_string.encode("utf-8"), hashlib.sha256
+        ).hexdigest()
+
+        self.assertIsNone(bot.auth(urlencode(fields)))
 
     def test_missing_init_data_is_rejected_when_token_is_configured(self):
         self.assertIsNone(bot.auth(""))
