@@ -3752,6 +3752,9 @@ async def _api_handler_impl(request):
         try:
             fields = dict(parse_qsl(init_data, keep_blank_values=True, max_num_fields=64))
             auth_timestamp = int(fields.get("auth_date", ""))
+            canonical_init_data = "\\n".join(
+                f"{key}={value}" for key, value in sorted(fields.items())
+            )
         except (TypeError, ValueError):
             return web.json_response({"err": "زمان اعتبار دادهٔ تلگرام نامعتبر است."}, status=401)
         now = int(time.time())
@@ -3770,7 +3773,7 @@ async def _api_handler_impl(request):
             return response
         raw_session_token = secrets.token_urlsafe(32)
         session_hash = hashlib.sha256(raw_session_token.encode("utf-8")).hexdigest()
-        init_data_hash = hashlib.sha256(init_data.encode("utf-8")).hexdigest()
+        init_data_hash = hashlib.sha256(canonical_init_data.encode("utf-8")).hexdigest()
         created = create_auth_session(
             session_hash, init_data_hash, int(user["id"]), now, expires_at, init_data_expires_at
         )
@@ -3780,10 +3783,13 @@ async def _api_handler_impl(request):
                  "init_data_replayed": True},
                 status=409,
             )
-        return web.json_response({
+        response = web.json_response({
             "ok": True, "session_token": raw_session_token, "expires_at": expires_at,
             "token_type": "Bearer",
         })
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+        return response
 
     if SECURE_SESSIONS_ENABLED:
         authorization = str(request.headers.get("Authorization") or "").strip()
