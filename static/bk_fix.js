@@ -35,7 +35,10 @@
     if (!value) value = fromSearch();
 
     if (value) {
-      save(value);
+      try {
+        if (sessionStorage.getItem('bk_auth_session')) sessionStorage.removeItem(KEY);
+        else save(value);
+      } catch (e) { save(value); }
       return value;
     }
     return stored();
@@ -198,7 +201,10 @@
 
   function saveSession(token, expiresAt) {
     memorySession = { token: token, expires_at: Number(expiresAt) };
-    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(memorySession)); } catch (e) {}
+    try {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(memorySession));
+      sessionStorage.removeItem(KEY);
+    } catch (e) {}
   }
 
   function authFailureResponse(status, message) {
