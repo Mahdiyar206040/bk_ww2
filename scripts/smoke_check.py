@@ -101,7 +101,7 @@ def main() -> int:
     try:
         run_with_retries(args.base_url, args.retries, args.interval, args.timeout)
     except SmokeCheckError as exc:
-        parser.exit(1, f"SMOKE CHECK FAILED: {exc}\\n")
+        parser.exit(1, f"SMOKE CHECK FAILED: {exc}\n")
     print("SMOKE CHECK PASSED: /health and /api/catalog are responding correctly.")
     return 0
 
