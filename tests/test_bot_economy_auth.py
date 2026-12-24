@@ -336,6 +336,10 @@ class FactionActionRegressionTests(unittest.TestCase):
 
 
 class TelegramAuthTests(unittest.TestCase):
+    def test_unknown_environment_requires_telegram_token_by_default(self):
+        with self.assertRaisesRegex(RuntimeError, "BOT_TOKEN is required"):
+            bot.validate_runtime_security_config({})
+
     def test_production_environment_requires_telegram_token(self):
         with self.assertRaisesRegex(RuntimeError, "BOT_TOKEN is required"):
             bot.validate_runtime_security_config({"BK_ENV": "production"})
@@ -344,8 +348,30 @@ class TelegramAuthTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "BOT_TOKEN is required"):
             bot.validate_runtime_security_config({"RENDER_SERVICE_ID": "srv-test"})
 
-    def test_local_environment_allows_tokenless_development(self):
-        bot.validate_runtime_security_config({"APP_ENV": "development"})
+    def test_local_environment_requires_explicit_tokenless_opt_in(self):
+        with self.assertRaisesRegex(RuntimeError, "BOT_TOKEN is required"):
+            bot.validate_runtime_security_config({"APP_ENV": "development"})
+
+    def test_explicit_local_development_opt_in_allows_tokenless_mode(self):
+        bot.validate_runtime_security_config({
+            "APP_ENV": "development",
+            "BK_ALLOW_INSECURE_DEV_AUTH": "true",
+        })
+
+    def test_tokenless_opt_in_is_rejected_on_render(self):
+        with self.assertRaisesRegex(RuntimeError, "BOT_TOKEN is required"):
+            bot.validate_runtime_security_config({
+                "APP_ENV": "development",
+                "BK_ALLOW_INSECURE_DEV_AUTH": "true",
+                "RENDER_SERVICE_ID": "srv-test",
+            })
+
+    def test_tokenless_opt_in_is_rejected_in_production(self):
+        with self.assertRaisesRegex(RuntimeError, "BOT_TOKEN is required"):
+            bot.validate_runtime_security_config({
+                "BK_ENV": "production",
+                "BK_ALLOW_INSECURE_DEV_AUTH": "true",
+            })
 
     def test_production_environment_accepts_configured_telegram_token(self):
         bot.validate_runtime_security_config({
@@ -393,6 +419,30 @@ class TelegramAuthTests(unittest.TestCase):
 
     def test_missing_init_data_is_rejected_when_token_is_configured(self):
         self.assertIsNone(bot.auth(""))
+
+    def test_tokenless_auth_is_rejected_without_explicit_local_opt_in(self):
+        with mock.patch.object(bot, "TOKEN", ""), mock.patch.dict(os.environ, {}, clear=True):
+            self.assertIsNone(bot.auth(""))
+
+    def test_tokenless_auth_requires_local_opt_in_even_for_supplied_user_data(self):
+        init_data = urlencode({
+            "auth_date": str(int(bot.time.time())),
+            "user": json.dumps({"id": 123456}),
+        })
+        with mock.patch.object(bot, "TOKEN", ""), mock.patch.dict(
+            os.environ, {"APP_ENV": "production", "BK_ALLOW_INSECURE_DEV_AUTH": "true"},
+            clear=True,
+        ):
+            self.assertIsNone(bot.auth(init_data))
+
+    def test_tokenless_auth_works_only_with_explicit_local_opt_in(self):
+        with mock.patch.object(bot, "TOKEN", ""), mock.patch.dict(
+            os.environ,
+            {"APP_ENV": "development", "BK_ALLOW_INSECURE_DEV_AUTH": "true"},
+            clear=True,
+        ):
+            result = bot.auth("")
+        self.assertEqual(result["id"], 1001)
 
     def test_missing_hash_is_rejected(self):
         init_data = urlencode({
