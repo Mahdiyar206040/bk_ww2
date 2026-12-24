@@ -141,6 +141,10 @@
     return /\/api\//.test(url) && !/\/api\/catalog(?:[/?#]|$)/.test(url);
   }
 
+  var SESSION_KEY = 'bk_auth_session';
+  var memorySession = null;
+  var pendingSession = null;
+
   function addInitToJson(bodyText) {
     var body;
     try {
@@ -153,6 +157,102 @@
     if (!body.init) body.init = getInitData();
 
     try { return JSON.stringify(body); } catch (e) { return null; }
+  }
+
+  function removeInitFromJson(bodyText) {
+    var body;
+    try {
+      body = bodyText ? JSON.parse(bodyText) : {};
+    } catch (e) {
+      return null;
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+    delete body.init;
+    try { return JSON.stringify(body); } catch (e) { return null; }
+  }
+
+  function clearStoredSession() {
+    memorySession = null;
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+  }
+
+  function readStoredSession() {
+    var raw = '';
+    try { raw = sessionStorage.getItem(SESSION_KEY) || ''; } catch (e) {}
+    if (!raw && memorySession) return memorySession;
+    if (!raw) return null;
+    try {
+      var saved = JSON.parse(raw);
+      var expiry = Number(saved && saved.expires_at);
+      if (saved && typeof saved.token === 'string' && saved.token && expiry > Math.floor(Date.now() / 1000) + 2) {
+        memorySession = { token: saved.token, expires_at: expiry };
+        return memorySession;
+      }
+      clearStoredSession();
+      return { expired: true };
+    } catch (e) {
+      clearStoredSession();
+      return { expired: true };
+    }
+  }
+
+  function saveSession(token, expiresAt) {
+    memorySession = { token: token, expires_at: Number(expiresAt) };
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(memorySession)); } catch (e) {}
+  }
+
+  function authFailureResponse(status, message) {
+    try {
+      return new Response(JSON.stringify({ err: message || 'نشست ورود معتبر نیست.' }), {
+        status: status || 401,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    } catch (e) { return null; }
+  }
+
+  function ensureSession() {
+    var saved = readStoredSession();
+    if (saved && saved.token) {
+      return Promise.resolve({ mode: 'secure', token: saved.token });
+    }
+    if (saved && saved.expired) {
+      showProblem();
+      return Promise.resolve({ mode: 'error', response: authFailureResponse(401, 'نشست بازی منقضی شده است؛ بازی را دوباره از ربات باز کنید.') });
+    }
+    if (pendingSession) return pendingSession;
+
+    var initData = getInitData();
+    if (!initData) return Promise.resolve({ mode: 'legacy' });
+
+    pendingSession = originalFetch.call(window, '/api/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ init: initData })
+    }).then(function (response) {
+      if (response.status === 404) return { mode: 'legacy' };
+      return response.clone().json().then(function (payload) {
+        if (!response.ok || !payload || typeof payload.session_token !== 'string' || !payload.session_token || !payload.expires_at) {
+          showProblem();
+          return { mode: 'error', response: response };
+        }
+        saveSession(payload.session_token, payload.expires_at);
+        return { mode: 'secure', token: payload.session_token };
+      }).catch(function () {
+        showProblem();
+        return { mode: 'error', response: response };
+      });
+    }).catch(function () {
+      showProblem();
+      return { mode: 'error', response: authFailureResponse(503, 'ارتباط امن با سرور برقرار نشد؛ دوباره تلاش کنید.') };
+    }).then(function (result) {
+      pendingSession = null;
+      return result;
+    }, function (error) {
+      pendingSession = null;
+      throw error;
+    });
+
+    return pendingSession;
   }
 
   function watchResponse(promise, gameApi) {
@@ -176,6 +276,42 @@
 
   var originalFetch = window.fetch;
 
+  function dispatchGameRequest(input, init, bodyText, session, fetchContext) {
+    if (session.mode === 'error') {
+      return watchResponse(Promise.resolve(session.response || authFailureResponse(401)), true);
+    }
+
+    var updatedBody = null;
+    if (bodyText !== null) {
+      updatedBody = session.mode === 'secure'
+        ? removeInitFromJson(bodyText)
+        : addInitToJson(bodyText);
+    }
+
+    var nextInit = Object.assign({}, init || {});
+    var headers;
+    try {
+      var baseHeaders = (init && init.headers) || (typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined);
+      headers = new Headers(baseHeaders);
+      if (session.mode === 'secure') headers.set('Authorization', 'Bearer ' + session.token);
+    } catch (e) {
+      return watchResponse(originalFetch.call(fetchContext, input, init), true);
+    }
+
+    nextInit.headers = headers;
+    if (updatedBody !== null) nextInit.body = updatedBody;
+
+    if (typeof Request !== 'undefined' && input instanceof Request) {
+      try {
+        var nextRequest = new Request(input, nextInit);
+        return watchResponse(originalFetch.call(window, nextRequest), true);
+      } catch (e) {
+        return watchResponse(originalFetch.call(window, input, init), true);
+      }
+    }
+    return watchResponse(originalFetch.call(fetchContext, input, nextInit), true);
+  }
+
   window.fetch = function (input, init) {
     var url = '';
     try {
@@ -187,35 +323,27 @@
       return originalFetch.call(this, input, init);
     }
 
-    // Standard fetch(url, { body: JSON.stringify(...) }) path.
+    var fetchContext = this;
     if (init && typeof init.body === 'string') {
-      var updatedBody = addInitToJson(init.body);
-      if (updatedBody !== null) {
-        var nextInit = Object.assign({}, init, { body: updatedBody });
-        return watchResponse(originalFetch.call(this, input, nextInit), true);
-      }
-    }
-
-    // Also support fetch(new Request(...)) where the body is stored on Request.
-    if (typeof Request !== 'undefined' && input instanceof Request) {
-      return input.clone().text().then(function (requestBody) {
-        var updatedRequestBody = addInitToJson(requestBody);
-        if (updatedRequestBody === null || !requestBody) {
-          return watchResponse(originalFetch.call(window, input, init), true);
-        }
-
-        try {
-          var requestOptions = Object.assign({}, init || {}, { body: updatedRequestBody });
-          var nextRequest = new Request(input, requestOptions);
-          return watchResponse(originalFetch.call(window, nextRequest), true);
-        } catch (e) {
-          return watchResponse(originalFetch.call(window, input, init), true);
-        }
-      }).catch(function () {
-        return watchResponse(originalFetch.call(window, input, init), true);
+      return ensureSession().then(function (session) {
+        return dispatchGameRequest(input, init, init.body, session, fetchContext);
       });
     }
 
-    return watchResponse(originalFetch.call(this, input, init), true);
+    if (typeof Request !== 'undefined' && input instanceof Request) {
+      return input.clone().text().then(function (requestBody) {
+        return ensureSession().then(function (session) {
+          return dispatchGameRequest(input, init, requestBody ? requestBody : null, session, fetchContext);
+        });
+      }).catch(function () {
+        return ensureSession().then(function (session) {
+          return dispatchGameRequest(input, init, null, session, fetchContext);
+        });
+      });
+    }
+
+    return ensureSession().then(function (session) {
+      return dispatchGameRequest(input, init, null, session, fetchContext);
+    });
   };
 })();
