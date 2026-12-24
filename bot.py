@@ -1,5 +1,6 @@
 # Burnt Kingdoms WW2 (1934) Bot & Server
 import asyncio
+from collections import OrderedDict
 import base64
 import hashlib
 import hmac
@@ -73,21 +74,34 @@ PROCESS_STARTED_MONOTONIC = time.monotonic()
 # multi-instance deployments should move this counter to a shared store.
 API_RATE_LIMIT_WINDOW_SECONDS = 60.0
 API_RATE_LIMIT_REQUESTS = 90
-_API_REQUEST_TIMESTAMPS = {}
+_API_REQUEST_TIMESTAMPS = OrderedDict()
 
 
 def consume_api_rate_limit(user_id, now=None):
-    """Return (allowed, retry_after_seconds) for an authenticated Telegram user."""
+    """Return (allowed, retry_after_seconds) and discard expired user buckets."""
     uid = int(user_id)
     current = time.monotonic() if now is None else float(now)
-    timestamps = _API_REQUEST_TIMESTAMPS.setdefault(uid, [])
     cutoff = current - API_RATE_LIMIT_WINDOW_SECONDS
+
+    # Buckets are ordered by most recent request. Expired users therefore form
+    # a prefix, allowing cleanup without scanning every active user on each call.
+    while _API_REQUEST_TIMESTAMPS:
+        _, oldest_timestamps = next(iter(_API_REQUEST_TIMESTAMPS.items()))
+        if oldest_timestamps and oldest_timestamps[-1] > cutoff:
+            break
+        _API_REQUEST_TIMESTAMPS.popitem(last=False)
+
+    timestamps = _API_REQUEST_TIMESTAMPS.pop(uid, [])
     while timestamps and timestamps[0] <= cutoff:
         timestamps.pop(0)
+
     if len(timestamps) >= API_RATE_LIMIT_REQUESTS:
         retry_after = max(1, math.ceil(API_RATE_LIMIT_WINDOW_SECONDS - (current - timestamps[0])))
+        _API_REQUEST_TIMESTAMPS[uid] = timestamps
         return False, retry_after
+
     timestamps.append(current)
+    _API_REQUEST_TIMESTAMPS[uid] = timestamps
     return True, 0
 
 
