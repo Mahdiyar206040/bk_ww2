@@ -10,6 +10,7 @@ import math
 import os
 import re
 import random
+import secrets
 import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -76,6 +77,10 @@ API_RATE_LIMIT_WINDOW_SECONDS = 60.0
 API_RATE_LIMIT_REQUESTS = 90
 API_MAX_BODY_BYTES = 128 * 1024
 API_BODY_READ_CHUNK_BYTES = 16 * 1024
+# Secure sessions are staged behind an explicit opt-in. Keep disabled until the
+# Mini App client has been updated to exchange initData and send Bearer tokens.
+SECURE_SESSIONS_ENABLED = os.environ.get("BK_ENABLE_SECURE_SESSIONS", "").strip().lower() in {"1", "true", "yes", "on"}
+AUTH_SESSION_TTL_SECONDS = 12 * 60 * 60
 _API_REQUEST_TIMESTAMPS = OrderedDict()
 
 
@@ -195,7 +200,8 @@ REQUIRED_CHANNELS = [
 ]
 
 from database import (
-    all_players, atomic, find_player_by_country, find_uid_by_username, kget, kset, pdel, pget, pset, reset_season,
+    all_players, atomic, create_auth_session, find_player_by_country, find_uid_by_username,
+    get_auth_session, kget, kset, pdel, pget, pset, reset_season,
     sync_country_catalog, load_country_politics, save_country_politics
 )
 from world_events import prestige_power_bonus, world_event_join, world_events_process, world_events_snapshot
@@ -3732,10 +3738,66 @@ async def _api_handler_impl(request):
         )
 
     action = request.match_info.get("a", "state")
-    init_data = body.get("init", "")
-    user = auth(init_data)
+
+    if action == "session":
+        if not SECURE_SESSIONS_ENABLED:
+            return web.json_response(
+                {"ok": False, "err": "نشست امن هنوز فعال نشده است.", "secure_sessions_disabled": True},
+                status=404,
+            )
+        init_data = str(body.get("init") or "")
+        user = auth(init_data)
+        if not init_data or not isinstance(user, dict) or not str(user.get("id", "")).isdigit():
+            return web.json_response({"err": "داده‌های ورود تلگرام نامعتبر است."}, status=401)
+        try:
+            fields = dict(parse_qsl(init_data, keep_blank_values=True, max_num_fields=64))
+            auth_timestamp = int(fields.get("auth_date", ""))
+        except (TypeError, ValueError):
+            return web.json_response({"err": "زمان اعتبار دادهٔ تلگرام نامعتبر است."}, status=401)
+        now = int(time.time())
+        init_data_expires_at = auth_timestamp + 24 * 60 * 60
+        expires_at = min(now + AUTH_SESSION_TTL_SECONDS, init_data_expires_at)
+        if expires_at <= now:
+            return web.json_response({"err": "اعتبار ورود تلگرام به پایان رسیده است."}, status=401)
+        rate_allowed, retry_after = consume_api_rate_limit(int(user["id"]))
+        if not rate_allowed:
+            response = web.json_response(
+                {"ok": False, "err": "تعداد درخواست‌ها بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.",
+                 "rate_limited": True, "retry_after": retry_after},
+                status=429,
+            )
+            response.headers["Retry-After"] = str(retry_after)
+            return response
+        raw_session_token = secrets.token_urlsafe(32)
+        session_hash = hashlib.sha256(raw_session_token.encode("utf-8")).hexdigest()
+        init_data_hash = hashlib.sha256(init_data.encode("utf-8")).hexdigest()
+        created = create_auth_session(
+            session_hash, init_data_hash, int(user["id"]), now, expires_at, init_data_expires_at
+        )
+        if not created:
+            return web.json_response(
+                {"ok": False, "err": "این دادهٔ ورود قبلاً استفاده شده است؛ بازی را دوباره از ربات باز کنید.",
+                 "init_data_replayed": True},
+                status=409,
+            )
+        return web.json_response({
+            "ok": True, "session_token": raw_session_token, "expires_at": expires_at,
+            "token_type": "Bearer",
+        })
+
+    if SECURE_SESSIONS_ENABLED:
+        authorization = str(request.headers.get("Authorization") or "").strip()
+        scheme, separator, raw_token = authorization.partition(" ")
+        session_uid = None
+        if separator and scheme.lower() == "bearer" and raw_token.strip():
+            token_hash = hashlib.sha256(raw_token.strip().encode("utf-8")).hexdigest()
+            session_uid = get_auth_session(token_hash, int(time.time()))
+        user = {"id": session_uid} if session_uid is not None else None
+    else:
+        user = auth(body.get("init", ""))
+
     if not isinstance(user, dict) or not str(user.get("id", "")).isdigit():
-        return web.json_response({"err": "داده‌های ورود تلگرام نامعتبر است."}, status=401)
+        return web.json_response({"err": "نشست ورود معتبر نیست؛ بازی را دوباره از ربات باز کنید."}, status=401)
 
     uid = int(user["id"])
     rate_allowed, retry_after = consume_api_rate_limit(uid)
