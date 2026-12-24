@@ -1,0 +1,7 @@
+title = "BK WW2 Gitleaks configuration"
+
+[[allowlists]]
+description = "Historical signed WixMP CDN URL for a public flag image; not an application credential. Suppress only this exact historical finding."
+fingerprints = [
+  "cc29755542d9907fdde4135176c4203e86ad79ea:bot.py:jwt:143",
+]
