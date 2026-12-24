@@ -58,6 +58,27 @@ ANNOUNCE_CHANNEL = os.environ.get("ANNOUNCE_CHANNEL", "").strip()
 PORT = int(os.environ.get("PORT", 8080))
 PROCESS_STARTED_MONOTONIC = time.monotonic()
 
+# Per-authenticated-Telegram-user API budget. This is process-local by design;
+# multi-instance deployments should move this counter to a shared store.
+API_RATE_LIMIT_WINDOW_SECONDS = 60.0
+API_RATE_LIMIT_REQUESTS = 90
+_API_REQUEST_TIMESTAMPS = {}
+
+
+def consume_api_rate_limit(user_id, now=None):
+    """Return (allowed, retry_after_seconds) for an authenticated Telegram user."""
+    uid = int(user_id)
+    current = time.monotonic() if now is None else float(now)
+    timestamps = _API_REQUEST_TIMESTAMPS.setdefault(uid, [])
+    cutoff = current - API_RATE_LIMIT_WINDOW_SECONDS
+    while timestamps and timestamps[0] <= cutoff:
+        timestamps.pop(0)
+    if len(timestamps) >= API_RATE_LIMIT_REQUESTS:
+        retry_after = max(1, math.ceil(API_RATE_LIMIT_WINDOW_SECONDS - (current - timestamps[0])))
+        return False, retry_after
+    timestamps.append(current)
+    return True, 0
+
 
 def is_production_environment(environ=None):
     """Detect explicitly configured production environments and Render services."""
@@ -3572,6 +3593,19 @@ async def _api_handler_impl(request):
         return web.json_response({"err": "داده‌های ورود تلگرام نامعتبر است."}, status=401)
 
     uid = int(user["id"])
+    rate_allowed, retry_after = consume_api_rate_limit(uid)
+    if not rate_allowed:
+        response = web.json_response(
+            {
+                "ok": False,
+                "err": "تعداد درخواست‌ها بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.",
+                "rate_limited": True,
+                "retry_after": retry_after,
+            },
+            status=429,
+        )
+        response.headers["Retry-After"] = str(retry_after)
+        return response
     supported_actions = {
         "state", "check_membership", "feedback_submit", "world_event_join",
         "cabinet_appoint", "cabinet_dismiss", "election_endorse", "election_campaign",
