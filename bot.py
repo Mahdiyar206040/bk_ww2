@@ -3432,11 +3432,46 @@ async def health_handler(request):
     })
 
 
+def is_allowed_api_origin(request):
+    """Allow same-host browser requests and explicitly configured trusted origins."""
+    origin = str(request.headers.get("Origin") or "").strip()
+    if not origin:
+        return True
+
+    try:
+        from urllib.parse import urlsplit
+        parsed = urlsplit(origin)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            return False
+        if parsed.username or parsed.password or parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
+            return False
+        origin_host = parsed.netloc.lower()
+    except ValueError:
+        return False
+
+    if origin_host == str(request.host).lower():
+        return True
+
+    configured = {
+        item.strip().rstrip("/").lower()
+        for item in os.environ.get("BK_ALLOWED_ORIGINS", "").split(",")
+        if item.strip()
+    }
+    return origin.rstrip("/").lower() in configured
+
+
 async def options_handler(request):
+    origin = str(request.headers.get("Origin") or "").strip()
+    if not is_allowed_api_origin(request):
+        return web.json_response({"err": "مبدأ درخواست مجاز نیست.", "origin_not_allowed": True}, status=403)
+
     resp = web.Response(status=204)
-    resp.headers["Access-Control-Allow-Origin"] = "*"
+    if origin:
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Vary"] = "Origin"
     resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    resp.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+    resp.headers["Access-Control-Max-Age"] = "600"
     return resp
 
 
@@ -3576,10 +3611,9 @@ async def intel_seal_handler(request):
 
 
 async def api_handler(request):
-    """Never let a server error reach the Mini App as an HTML 500 page: the client
-    could not parse it and kept showing the default "season not started" screen
-    even while the season was live. Always answer with JSON that carries the
-    real season phase."""
+    """Reject untrusted browser origins before parsing or processing API actions."""
+    if not is_allowed_api_origin(request):
+        return web.json_response({"err": "مبدأ درخواست مجاز نیست.", "origin_not_allowed": True}, status=403)
     try:
         return await _api_handler_impl(request)
     except web.HTTPException:
