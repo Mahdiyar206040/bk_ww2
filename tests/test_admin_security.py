@@ -23,6 +23,21 @@ def test_admin_command_rejected_for_configured_admin_in_group_chat():
         assert not bot.is_admin_message(make_message(12345, "group"))
 
 
+def test_assign_policy_allows_configured_admin_in_group_chat():
+    with patch.object(bot, "ADMIN_IDS", {12345}):
+        assert bot.is_admin_message(make_message(12345, "group"), allow_groups=True)
+
+
+def test_assign_policy_allows_configured_admin_in_supergroup():
+    with patch.object(bot, "ADMIN_IDS", {12345}):
+        assert bot.is_admin_message(make_message(12345, "supergroup"), allow_groups=True)
+
+
+def test_assign_policy_still_rejects_non_admin_in_group_chat():
+    with patch.object(bot, "ADMIN_IDS", {12345}):
+        assert not bot.is_admin_message(make_message(54321, "group"), allow_groups=True)
+
+
 def test_admin_command_rejected_for_non_admin_in_private_chat():
     with patch.object(bot, "ADMIN_IDS", {12345}):
         assert not bot.is_admin_message(make_message(54321))
