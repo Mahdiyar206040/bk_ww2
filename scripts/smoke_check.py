@@ -50,8 +50,8 @@ def fetch_json(url: str, timeout: float = 8.0) -> dict:
     validate_request_url(url)
     request = Request(url, headers={"Accept": "application/json", "User-Agent": "BK-WW2-SmokeCheck/1.0"})
     try:
-        # nosec B310: validate_request_url restricts requests to HTTP(S), and remote HTTP is rejected.
-        with urlopen(request, timeout=timeout) as response:
+        # validate_request_url restricts requests to HTTP(S); remote HTTP is rejected.
+        with urlopen(request, timeout=timeout) as response:  # nosec B310
             if response.status != 200:
                 raise SmokeCheckError(f"{url} returned HTTP {response.status}.")
             payload = json.loads(response.read().decode("utf-8"))
