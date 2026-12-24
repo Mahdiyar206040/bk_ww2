@@ -483,7 +483,7 @@
         '<div class="mil-sub">تولید روزانه: ' + fa(daily) + ' واحد' + (factories && last === 0 ? ' · <em class="mil-warn">دیروز به‌دلیل کمبود منابع تولیدی نداشت</em>' : "") + '</div>' +
         '<div class="mil-sub">هزینهٔ ساخت هر کارخانه: ' + fa(sc.factory_cost) + ' دلار</div>' +
         (locked ? '<button class="btn" disabled style="margin-top:4px;opacity:.6">قفل: ابتدا پژوهش کنید</button>' :
-        '<div class="military-buy-row" style="margin-top:0"><input id="military-factory-qty-' + sid + '" type="number" min="1" max="10" value="1" inputmode="numeric" aria-label="تعداد کارخانه">' +
+        '<div class="military-buy-row" style="margin-top:0"><input id="military-factory-qty-' + sid + '" type="number" min="1" value="1" inputmode="numeric" aria-label="تعداد کارخانه">' +
         '<button class="btn btn-gold" onclick="buildMilitaryFactory(\'' + sid + '\')">ساخت کارخانه</button></div>');
     } else {
       prod = '<div class="mil-sub mil-warn">اطلاعات تولید این مورد از سرور دریافت نشد.</div>';
@@ -717,7 +717,7 @@
 
   window.buildMilitaryFactory = function (id) {
     var input = document.getElementById("military-factory-qty-" + id);
-    var amount = Math.max(1, Math.min(10, parseInt(input && input.value, 10) || 1));
+    var amount = Math.max(1, parseInt(input && input.value, 10) || 1);
     if (typeof gameAction === "function") gameAction("military_factory_build", { item_id: id, amount: amount });
   };
 
