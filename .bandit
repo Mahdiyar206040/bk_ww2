@@ -1,4 +1,2 @@
-exclude_dirs:
-  - tests
-  - .venv
-  - venv
+[bandit]
+exclude = tests,.venv,venv
