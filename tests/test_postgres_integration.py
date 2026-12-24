@@ -60,6 +60,22 @@ class PostgreSQLPersistenceIntegrationTests(unittest.TestCase):
         self.assertEqual(database.find_player_by_country("ir"), (920000001, player))
         self.assertEqual(database.find_uid_by_username("@postgrestester"), 920000001)
 
+    def test_atomic_rolls_back_player_and_settings_writes_together(self):
+        uid = 920000099
+        original = {"c": "IR", "money": 80000}
+        database.pset(uid, original)
+
+        with self.assertRaisesRegex(RuntimeError, "simulated transfer failure"):
+            with database.atomic():
+                database.pset(uid, {"c": "IR", "money": 30000})
+                database.kset("atomic_transfer_marker", "accepted")
+                raise RuntimeError("simulated transfer failure")
+
+        self.assertEqual(database.pget(uid), original)
+        self.assertIsNone(database.kget("atomic_transfer_marker"))
+        database.kset("atomic_recovery_marker", "ok")
+        self.assertEqual(database.kget("atomic_recovery_marker"), "ok")
+
     def test_player_upsert_unique_country_and_connection_recovery(self):
         import psycopg
 
