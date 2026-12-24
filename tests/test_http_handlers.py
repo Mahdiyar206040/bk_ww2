@@ -28,6 +28,15 @@ import bot  # noqa: E402
 
 
 class HTTPHandlerRegressionTests(AioHTTPTestCase):
+    async def asyncSetUp(self):
+        # Legacy endpoint tests exercise the compatibility path. Dedicated
+        # tests explicitly enable secure sessions and verify the production
+        # default separately.
+        self._secure_sessions_patch = patch.object(bot, "SECURE_SESSIONS_ENABLED", False)
+        self._secure_sessions_patch.start()
+        self.addCleanup(self._secure_sessions_patch.stop)
+        await super().asyncSetUp()
+
     async def get_application(self):
         app = web.Application()
         app.router.add_get("/health", bot.health_handler)
@@ -85,7 +94,13 @@ class HTTPHandlerRegressionTests(AioHTTPTestCase):
         self.assertEqual(limited.headers.get("Retry-After"), str(payload["retry_after"]))
         membership_mock.assert_not_awaited()
 
-    async def test_secure_session_exchange_is_disabled_by_default(self):
+    def test_secure_sessions_are_enabled_by_default_with_explicit_emergency_opt_out(self):
+        self.assertTrue(bot.secure_sessions_enabled({}))
+        self.assertTrue(bot.secure_sessions_enabled({"BK_ENABLE_SECURE_SESSIONS": "true"}))
+        self.assertFalse(bot.secure_sessions_enabled({"BK_ENABLE_SECURE_SESSIONS": "false"}))
+        self.assertFalse(bot.secure_sessions_enabled({"BK_ENABLE_SECURE_SESSIONS": "0"}))
+
+    async def test_secure_session_exchange_can_be_disabled_for_emergency_rollback(self):
         with (
             patch.object(bot, "SECURE_SESSIONS_ENABLED", False),
             patch.object(bot, "auth") as auth_mock,

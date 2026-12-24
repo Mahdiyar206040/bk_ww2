@@ -78,9 +78,18 @@ API_RATE_LIMIT_WINDOW_SECONDS = 60.0
 API_RATE_LIMIT_REQUESTS = 90
 API_MAX_BODY_BYTES = 128 * 1024
 API_BODY_READ_CHUNK_BYTES = 16 * 1024
-# Secure sessions are staged behind an explicit opt-in. Keep disabled until the
-# Mini App client has been updated to exchange initData and send Bearer tokens.
-SECURE_SESSIONS_ENABLED = os.environ.get("BK_ENABLE_SECURE_SESSIONS", "").strip().lower() in {"1", "true", "yes", "on"}
+# The Mini App client exchanges Telegram initData once, then uses a short-lived
+# opaque Bearer token. Secure sessions are on by default; the explicit false
+# values below provide an emergency compatibility rollback without code edits.
+def secure_sessions_enabled(environ=None):
+    config = os.environ if environ is None else environ
+    value = config.get("BK_ENABLE_SECURE_SESSIONS")
+    if value is None:
+        return True
+    return str(value).strip().lower() not in {"0", "false", "no", "off"}
+
+
+SECURE_SESSIONS_ENABLED = secure_sessions_enabled()
 AUTH_SESSION_TTL_SECONDS = 12 * 60 * 60
 _API_REQUEST_TIMESTAMPS = OrderedDict()
 
