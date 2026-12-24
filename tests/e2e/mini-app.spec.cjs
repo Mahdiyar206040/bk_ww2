@@ -24,6 +24,9 @@ async function installTelegramBridge(page) {
       `,
     })
   );
+  await page.route("**/api/session", route =>
+    route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ secure_sessions_disabled: true }) })
+  );
   await page.route("**/api/catalog", route =>
     route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "catalog fallback test" }) })
   );
@@ -115,4 +118,77 @@ test("country selection stays closed while the season is waiting", async ({ page
   await expect(page.locator("#season-screen-title")).toHaveText("سیزن هنوز شروع نشده است");
   await expect(page.locator("#section-selection")).toBeHidden();
   await expect(page.locator(".claim-btn")).toHaveCount(0);
+});
+
+
+test("secure session exchange is reused and initData is removed from game requests", async ({ page }) => {
+  let sessionExchanges = 0;
+  let sessionInitReceived = false;
+  let stateHasBearer = false;
+  let stateHasInit = true;
+  let claimHasBearer = false;
+  let claimHasInit = true;
+  const sessionToken = "e2e-secure-session-token-0123456789";
+
+  await installTelegramBridge(page);
+  await page.route("**/api/session", async route => {
+    sessionExchanges += 1;
+    const payload = route.request().postDataJSON();
+    sessionInitReceived = Boolean(payload && payload.init);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        session_token: sessionToken,
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        token_type: "Bearer",
+      }),
+    });
+  });
+  await page.route("**/api/state", async route => {
+    const request = route.request();
+    const payload = request.postDataJSON();
+    stateHasBearer = request.headers().authorization === "Bearer " + sessionToken;
+    stateHasInit = Boolean(payload && payload.init);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        s: {
+          season: "pick", p: null, taken: [], owners: {}, active_countries: [],
+          membership: { ok: true, missing: [], channels: [] },
+        },
+      }),
+    });
+  });
+  await page.route("**/api/claim", async route => {
+    const request = route.request();
+    const payload = request.postDataJSON();
+    claimHasBearer = request.headers().authorization === "Bearer " + sessionToken;
+    claimHasInit = Boolean(payload && payload.init);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        s: { season: "pick", p: { c: payload.country }, taken: [payload.country], owners: {}, active_countries: [] },
+      }),
+    });
+  });
+
+  await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#section-selection")).toBeVisible();
+  await expect.poll(() => sessionExchanges).toBe(1);
+  await page.locator(".claim-btn").first().click();
+  await expect(page.locator("#claim-modal")).toBeVisible();
+  await page.locator("#btn-confirm-claim").click();
+  await expect(page.locator("#section-waiting-room")).toBeVisible();
+
+  expect(sessionInitReceived).toBe(true);
+  expect(stateHasBearer).toBe(true);
+  expect(stateHasInit).toBe(false);
+  expect(claimHasBearer).toBe(true);
+  expect(claimHasInit).toBe(false);
+  expect(sessionExchanges).toBe(1);
 });
